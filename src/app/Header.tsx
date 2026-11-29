@@ -1,0 +1,188 @@
+import { useEffect, useId, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Calendar03Icon, Cancel01Icon, Home01Icon, Image02Icon, Menu01Icon, Search01Icon, UserCircleIcon } from '@hugeicons/core-free-icons';
+import { accountEntry, adminEntry, galleryEntry, groups, legacyHref, navHref, utilityEntries, type NavEntry } from './navigation';
+import { SiteSearch } from './SiteSearch';
+
+type OpenNavMenu = { label: string; source: 'hover' | 'press' };
+
+export function Destination({entry, children, className, onClick}: {entry:NavEntry; children:ReactNode; className?:string; onClick?:()=>void}) {
+  const href = navHref(entry);
+  if (!href) return null;
+  return entry.internal ? <NavLink to={href} className={className} onClick={onClick}>{children}</NavLink> :
+    <a href={href} className={className} onClick={onClick}>{children}</a>;
+}
+
+export function Header({search, openSearch, closeSearch}: { search:boolean; openSearch:()=>void; closeSearch:()=>void }) {
+  const { pathname } = useLocation();
+  const reduced = useReducedMotion();
+  const popoverBaseId = useId();
+  const drawerId = useId();
+  const [menu, setMenu] = useState<OpenNavMenu | null>(null);
+  const [hovered, setHovered] = useState('');
+  const [focused, setFocused] = useState('');
+  const [drawer, setDrawer] = useState(false);
+  const [scrolled, setScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 8);
+  const root = useRef<HTMLElement>(null);
+  const hoverClose = useRef<number | undefined>(undefined);
+  const searchTrigger = useRef<HTMLButtonElement | null>(null);
+  const gallery = pathname.startsWith('/media');
+  const calendar = pathname.startsWith('/calendar');
+  const charactersHref = legacyHref('/characters');
+  const highlighted = focused || hovered || menu?.label;
+
+  function navItem(label: string, hasMenu = false) {
+    return {
+      onPointerEnter: (event: ReactPointerEvent) => {
+        if (event.pointerType !== 'mouse') return;
+        cancelHoverClose();
+        setFocused('');
+        setHovered(label);
+        setMenu(hasMenu ? { label, source: 'hover' } : null);
+      },
+      onFocus: (event: FocusEvent) => {
+        if (event.currentTarget.matches(':focus-visible')) setFocused(label);
+      },
+      onBlur: () => setFocused(''),
+    };
+  }
+
+  function highlight(label: string) {
+    return highlighted === label && <motion.span className="nav-highlight" aria-hidden="true"
+      layoutId={reduced ? undefined : 'desktop-nav-highlight'}
+      transition={{ type: 'spring', stiffness: 620, damping: 42 }} />;
+  }
+
+  function cancelHoverClose() { window.clearTimeout(hoverClose.current); }
+
+  function leaveNav(event: ReactPointerEvent) {
+    if (event.pointerType !== 'mouse') return;
+    setHovered('');
+    cancelHoverClose();
+    hoverClose.current = window.setTimeout(() => {
+      const focusInPopover = document.activeElement?.closest('.desktop-nav .nav-popover');
+      setMenu(open => open?.source === 'hover' && !focusInPopover ? null : open);
+    }, 160);
+  }
+
+  function dismiss() { cancelHoverClose(); setMenu(null); setDrawer(false); }
+  function find(button: HTMLButtonElement) { searchTrigger.current = button; dismiss(); openSearch(); }
+  function close() { closeSearch(); requestAnimationFrame(() => {
+    const trigger = searchTrigger.current;
+    if (trigger?.isConnected) trigger.focus();
+    else document.querySelector<HTMLButtonElement>(window.matchMedia('(max-width: 960px)').matches ? '.mobile-find' : '.utility-find')?.focus();
+  }); }
+
+  useEffect(() => { dismiss(); }, [pathname, search]);
+  useEffect(() => { setHovered(''); setFocused(''); }, [search]);
+  useEffect(() => {
+    const syncScroll = () => setScrolled(window.scrollY > 8);
+    syncScroll();
+    window.addEventListener('scroll', syncScroll, { passive: true });
+    return () => window.removeEventListener('scroll', syncScroll);
+  }, [pathname]);
+  useEffect(() => {
+    const outside = (e:PointerEvent) => { if (!root.current?.contains(e.target as Node)) dismiss(); };
+    const escape = (e:KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const trigger = root.current?.querySelector<HTMLButtonElement>('.nav-link[aria-expanded="true"], .mobile-menu[aria-expanded="true"]');
+      const panel = document.getElementById(trigger?.getAttribute('aria-controls') ?? '');
+      if (panel?.contains(document.activeElement)) trigger?.focus();
+      dismiss();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      cancelHoverClose();
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, []);
+
+  return <header className="site-header" data-scrolled={scrolled || undefined} data-drawer={drawer || undefined} ref={root}>
+    {search ? <SiteSearch close={close} /> : <>
+      <div className="desktop-header">
+        <Link to="/" className="brand" aria-label="Paimon — на главную">PAIMON</Link>
+        <nav aria-label="Основная навигация" className="desktop-nav header-pill" onPointerEnter={cancelHoverClose} onPointerLeave={leaveNav}>
+          <Link className="nav-link" aria-current={gallery ? 'page' : undefined} to="/media" {...navItem(galleryEntry.label)}>
+            {highlight(galleryEntry.label)}<span className="nav-label"><span>{galleryEntry.label}</span></span>
+          </Link>
+          {groups.map((entry, index) => {
+            const popoverId = `${popoverBaseId}-${index}`;
+            const open = menu?.label === entry.label;
+            return <div className="nav-group" key={entry.label} onBlur={event => {
+              if (!open || event.currentTarget.contains(event.relatedTarget)) return;
+              if (menu.source === 'press' || !event.currentTarget.matches(':hover')) setMenu(null);
+            }}>
+              <button type="button" className="nav-link"
+                data-current={entry.entries.some(link => link.internal && (pathname === link.href || pathname.startsWith(link.href + '/'))) ? '' : undefined}
+                aria-expanded={open} aria-controls={popoverId} {...navItem(entry.label, true)} onClick={event => {
+                  if (open && event.detail > 0 && hovered === entry.label) return;
+                  setMenu(open ? null : { label: entry.label, source: 'press' });
+                }}>
+                {highlight(entry.label)}<span className="nav-label"><span>{entry.label}</span></span>
+              </button>
+              {open && <div className="nav-popover-wrap">
+                <motion.div id={popoverId} className="nav-popover surface-panel"
+                  initial={reduced ? false : {opacity:0,y:-4}}
+                  animate={{opacity:1,y:0}}
+                  transition={reduced ? {duration:0} : {duration:0.14, ease:[0.22,1,0.36,1]}}>
+                  {entry.entries.map(link => <Destination key={link.href} entry={link} className="nav-option" onClick={dismiss}>
+                    <HugeiconsIcon icon={link.icon} size={20} aria-hidden="true" /><span>{link.label}<small>{link.description}</small></span>
+                  </Destination>)}
+                </motion.div>
+              </div>}
+            </div>;
+          })}
+        </nav>
+        <div className="right-nav">
+          <motion.div layoutId="search-pill" className="header-actions header-pill">
+            {[adminEntry, ...utilityEntries].map(link => <Destination key={link.href} entry={link} className="icon-button">
+              <HugeiconsIcon icon={link.icon} size={17} aria-hidden="true" /><span className="sr-only">{link.label}</span><span aria-hidden="true" className="icon-tip">{link.label}</span>
+            </Destination>)}
+            <button type="button" className="icon-button utility-find" aria-label="Поиск" onClick={e=>find(e.currentTarget)}>
+              <HugeiconsIcon icon={Search01Icon} size={17} aria-hidden="true" />
+              <span aria-hidden="true" className="icon-tip">Поиск</span>
+            </button>
+          </motion.div>
+          <Destination entry={accountEntry} className="account-link">
+            <img className="account-avatar" src="/assets/paimon-avatar.png" alt="" width={736} height={736} />
+            <span className="sr-only">{accountEntry.label}</span>
+            <span aria-hidden="true" className="icon-tip">{accountEntry.label}</span>
+          </Destination>
+        </div>
+      </div>
+      <button type="button" className="mobile-menu header-pill" aria-label={drawer ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={drawer} aria-controls={drawerId} onClick={()=>setDrawer(!drawer)}>
+        <HugeiconsIcon icon={drawer ? Cancel01Icon : Menu01Icon} size={20} aria-hidden="true" />
+      </button>
+      <AnimatePresence>
+        {drawer && <motion.nav id={drawerId} className="mobile-drawer surface-panel" aria-label="Все разделы"
+          initial={reduced ? false : {opacity:0,y:-6,scale:0.98}}
+          animate={{opacity:1,y:0,scale:1}}
+          exit={reduced ? {opacity:0} : {opacity:0,y:-4,scale:0.98}}
+          transition={reduced ? {duration:0} : {duration:0.16, ease:[0.22,1,0.36,1]}}>
+          <div className="mobile-drawer-top">
+            <Link to="/" onClick={dismiss} className="brand">PAIMON</Link>
+            <Destination entry={accountEntry} className="mobile-account" onClick={dismiss}>
+              <img className="account-avatar" src="/assets/paimon-avatar.png" alt="" width={736} height={736} />
+              <span className="sr-only">{accountEntry.label}</span>
+            </Destination>
+          </div>
+          <Destination entry={galleryEntry} onClick={dismiss}>Галерея</Destination>
+          {groups.map(entry => <section key={entry.label}><h2>{entry.label}</h2>{entry.entries.map(link => <Destination key={link.href} entry={link} onClick={dismiss}>{link.label}</Destination>)}</section>)}
+          <section><h2>Справка</h2>{[...utilityEntries, adminEntry].map(link => <Destination key={link.href} entry={link} onClick={dismiss}>{link.label}</Destination>)}</section>
+        </motion.nav>}
+      </AnimatePresence>
+      <nav className="mobile-bar" aria-label="Быстрая навигация"><div className="mobile-tabs island">
+        <Link to="/" aria-label="Главная" aria-current={pathname === '/' ? 'page' : undefined}><HugeiconsIcon icon={Home01Icon} size={20} aria-hidden="true" /></Link>
+        <Link to="/media" aria-label="Галерея" aria-current={gallery ? 'page' : undefined}><HugeiconsIcon icon={Image02Icon} size={20} aria-hidden="true" /></Link>
+        {charactersHref ?
+          <a href={charactersHref} aria-label="Персонажи"><HugeiconsIcon icon={UserCircleIcon} size={20} aria-hidden="true" /></a> :
+          <NavLink to="/users" aria-label="Игроки"><HugeiconsIcon icon={UserCircleIcon} size={20} aria-hidden="true" /></NavLink>}
+        <Link to="/calendar" aria-label="Календарь" aria-current={calendar ? 'page' : undefined}><HugeiconsIcon icon={Calendar03Icon} size={20} aria-hidden="true" /></Link>
+      </div><button type="button" aria-label="Поиск" className="mobile-find island" onClick={e=>find(e.currentTarget)}><HugeiconsIcon icon={Search01Icon} size={20} aria-hidden="true" /></button></nav>
+    </>}
+  </header>;
+}
