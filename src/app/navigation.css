@@ -37,12 +37,8 @@
 
 .desktop-header > .brand {
   justify-self: start;
-  display: grid;
-  place-items: center;
   height: var(--nav-height);
-  font-size: clamp(1.2rem, 1.17vw, 1.85rem);
-  text-shadow: 0 2px 12px var(--bg), 0 1px 3px var(--bg);
-  white-space: nowrap;
+  filter: drop-shadow(0 1px 3px var(--bg));
 }
 
 .desktop-nav, .header-actions, .right-nav { display: flex; align-items: center; }
@@ -92,13 +88,11 @@
   z-index: -1;
   pointer-events: none;
   border-radius: var(--radius-pill);
-  background: white;
+  background: var(--pill);
 }
 
 .nav-label { position: relative; }
 .nav-label > span { display: block; mix-blend-mode: difference; }
-.desktop-nav .nav-link:focus-visible { outline-offset: 2px; }
-
 .nav-link:is([aria-current], [data-current]) .nav-label::after {
   content: "";
   position: absolute;
@@ -107,8 +101,14 @@
   bottom: -.28em;
   height: 2px;
   border-radius: var(--radius-pill);
-  background: var(--ink-gradient);
+  background: var(--amber);
 }
+
+.nav-link:is([aria-current], [data-current]):is(:hover, :active):not(:has(> .nav-highlight)) .nav-label::after {
+  background: var(--amber-press);
+}
+
+.nav-link:has(> .nav-highlight) .nav-label::after { opacity: 0; }
 
 .nav-group { position: relative; }
 
@@ -261,7 +261,12 @@
 }
 
 .search-field input::placeholder { color: var(--muted); }
-.search-field:focus-within { border-color: var(--hairline-hover); }
+.search-field:focus-within {
+  border-color: var(--hairline-hover);
+  outline: 2px solid var(--pill);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--bg);
+}
 
 .results-pane {
   position: absolute;
@@ -345,7 +350,8 @@
 
   .mobile-tabs { border-radius: var(--radius-pill); corner-shape: round; padding: 3px 5px; display: flex; }
   .mobile-tabs a { width: clamp(44px, 12vw, 56px); height: 38px; color: var(--ink-dim); }
-  .mobile-tabs a[aria-current] { background: var(--tint-active); color: var(--heading); }
+  .mobile-tabs a[aria-current] { background: var(--pill); color: var(--bg); }
+  .mobile-tabs a[aria-current]:active { background: var(--pill-pressed); color: var(--bg); }
 
   .site-search { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); inset-inline: var(--gutter); width: auto; }
   .results-pane { top: auto; bottom: calc(100% + 8px); }

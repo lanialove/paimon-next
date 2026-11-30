@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BrandLink } from '../components/BrandLink';
 import { Link, Route, Routes, useLocation } from 'react-router';
 import { MotionConfig } from 'motion/react';
 import { Destination, Header } from './Header';
@@ -33,7 +34,7 @@ export function App() {
       <Route path="/help" element={<HelpPage />} />
       <Route path="*" element={<main id="main" className="inner-page"><h1>Страница не найдена</h1><Link to="/">На главную</Link></main>} />
     </Routes>
-    {!gallery && !calendar && <footer className="footer"><Link className="brand" to="/">PAIMON</Link>
+    {!gallery && !calendar && <footer className="footer"><BrandLink />
       <nav>{utilityEntries.map(entry=><Destination entry={entry} key={entry.href}>{entry.label}</Destination>)}</nav><em>Берегите воспоминания и друг друга</em></footer>}
   </MotionConfig>;
 }

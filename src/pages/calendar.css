@@ -64,7 +64,7 @@
   pointer-events: none;
 }
 
-.calendar-mark.is-today { background: color-mix(in oklab, var(--accent-gold) 8%, transparent); }
+.calendar-mark.is-today { background: color-mix(in oklab, var(--amber) 10%, transparent); }
 
 .calendar-date {
   position: sticky;
@@ -97,11 +97,12 @@
 
 .calendar-date-birthday {
   display: inline-flex;
-  color: var(--accent-pink);
+  color: var(--like);
 }
 
 .calendar-date-month { font-size: 0.78rem; letter-spacing: 0.02em; }
-.calendar-date.is-today .calendar-date-day { color: var(--accent-gold); }
+.calendar-date.is-today { background: color-mix(in oklab, var(--amber) 10%, var(--bg)); }
+.calendar-date.is-today .calendar-date-day { color: var(--amber); }
 
 .calendar-lane { display: contents; }
 
@@ -128,7 +129,7 @@
   line-height: 1.15;
 }
 
-.calendar-lane-heading h2 > svg { color: var(--accent-pink); }
+.calendar-lane-heading h2 > svg { color: var(--like); }
 
 .calendar-lane-heading[data-game] h2 {
   gap: 0.6rem;
@@ -150,11 +151,11 @@
   border-bottom: 1px solid var(--line);
 }
 
-.calendar-page [data-kind='event'] { --calendar-kind-accent: oklch(79% 0.105 301); }
-.calendar-page [data-kind='banner'] { --calendar-kind-accent: var(--accent-gold); }
-.calendar-page [data-kind='stream'] { --calendar-kind-accent: oklch(81% 0.10 181); }
-.calendar-page [data-kind='player_birthday'] { --calendar-kind-accent: var(--accent-pink); }
-.calendar-page [data-kind='character_birthday'] { --calendar-kind-accent: var(--accent-light); }
+.calendar-page [data-kind='event'],
+.calendar-page [data-kind='banner'],
+.calendar-page [data-kind='stream'] { --calendar-kind-accent: var(--line-strong); }
+.calendar-page [data-kind='player_birthday'],
+.calendar-page [data-kind='character_birthday'] { --calendar-kind-accent: var(--like); }
 
 .calendar-bar {
   display: flex;
@@ -178,6 +179,21 @@
 
 @supports (corner-shape: squircle) {
   .calendar-bar { border-radius: 22px; }
+}
+
+.calendar-bar:is([data-kind='event'], [data-kind='banner'], [data-kind='stream']) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--heading);
+}
+
+.calendar-bar:is([data-kind='event'], [data-kind='banner'], [data-kind='stream']) .calendar-bar-copy::before {
+  background: var(--muted);
+}
+
+.calendar-bar:is([data-kind='event'], [data-kind='banner'], [data-kind='stream']) :is(.calendar-avatar, .calendar-cycle) {
+  background: var(--tint-active);
+  color: var(--text);
 }
 
 .calendar-bar:hover,
@@ -382,8 +398,8 @@
   font-size: 0.9rem;
 }
 
-.calendar-picker-grid .is-today { color: var(--accent-gold); }
-.calendar-picker-grid .is-selected { background: var(--accent); color: var(--heading); }
+.calendar-picker-grid .is-today { color: var(--amber); }
+.calendar-picker-grid .is-selected { background: var(--amber); color: var(--bg); }
 
 .calendar-game-pill {
   display: flex;
@@ -493,7 +509,7 @@
   color: var(--heading);
 }
 
-.calendar-filter.has-filter { color: var(--accent-pink); }
+.calendar-filter.has-filter { color: var(--amber); }
 
 .calendar-menu {
   position: absolute;
@@ -590,7 +606,7 @@
   display: grid;
   place-items: center;
   background: var(--tint-active);
-  color: var(--accent-peach);
+  color: var(--text);
   font-size: 0.5rem;
   font-weight: 700;
 }

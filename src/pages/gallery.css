@@ -16,7 +16,10 @@
 .artist-avatar { width:clamp(46px,5vw,128px); aspect-ratio:1; border-radius:50%; }
 .art-info h2 { margin:0; font:400 clamp(1.25rem,2.5vw,4rem)/1.25 var(--display); overflow-wrap:anywhere; }
 .art-actions,.art-tags { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:clamp(5px,.75vw,24px); }
-.art-actions > * { min-height:clamp(30px,1.85vw,48px); padding:0; color:var(--ink-inverse); background:var(--surface-inverse); border:none; border-radius:var(--radius-pill); corner-shape:round; display:grid; place-items:center; }
+.art-actions > * { min-height:clamp(30px,1.85vw,48px); padding:0; color:var(--bg); background:var(--pill); border:none; border-radius:var(--radius-pill); corner-shape:round; display:grid; place-items:center; }
+.art-actions > :is(:hover, :active) { box-shadow: inset 0 0 0 1.5px var(--amber-press); }
+.art-actions > :active { background: var(--pill-pressed); }
+.art-actions > :focus-visible { box-shadow: 0 0 0 2px var(--bg); }
 .artist-profile { padding-inline:clamp(9px,.625vw,16px); font-size:clamp(12px,.94vw,24px); }
 .art-actions .reaction { width:clamp(30px,1.85vw,48px); }
 .reaction[aria-pressed=true] { background:var(--reaction-bg); color:var(--reaction-ink); }
@@ -29,7 +32,7 @@
 .gallery-pill button { width:clamp(40px,2.1vw,54px); height:clamp(40px,2.1vw,54px); display:grid; place-items:center; border-radius:50%; border:none; background:none; }
 .gallery-pill button:hover,.gallery-pill button[aria-expanded=true] { background:var(--tint-hover); }
 .gallery-pill svg { width:clamp(18px,.94vw,24px); }
-.gallery-pill .has-filter { color:var(--accent-pink); }
+.gallery-pill .has-filter { color:var(--amber); }
 .gallery-panel { position:absolute; bottom:calc(100% + 10px); left:50%; translate:-50%; width:min(24rem,calc(100vw - 2 * var(--gutter))); border-radius:var(--popover-radius); corner-shape:squircle; padding:16px; color:var(--text); }
 .gallery-panel form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .gallery-panel label { display:grid; gap:6px; color:var(--muted); font-size:var(--menu-detail-size); }

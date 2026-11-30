@@ -65,6 +65,91 @@ export function collectCharacters(players: PlayerSummary[]): PlayerCharacter[] {
   return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 }
 
+const CYRILLIC_LETTERS = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+
+export function sectionLetter(name: string): string | null {
+  const first = Array.from(name.trim())[0];
+  if (!first) return null;
+  const upper = first.toLocaleUpperCase('ru');
+  if (!/^\p{L}$/u.test(upper)) return null;
+  return upper;
+}
+
+function sectionOrder(letter: string | null): number {
+  if (!letter) return 10_000;
+  const cyrillic = CYRILLIC_LETTERS.indexOf(letter);
+  if (cyrillic >= 0) return cyrillic;
+  if (letter >= 'A' && letter <= 'Z') return 100 + letter.charCodeAt(0) - 65;
+  return 300 + (letter.codePointAt(0) ?? 0);
+}
+
+export function comparePlayerNames(left: string, right: string): number {
+  const bySection = sectionOrder(sectionLetter(left)) - sectionOrder(sectionLetter(right));
+  if (bySection !== 0) return bySection;
+  return left.localeCompare(right, 'ru', { sensitivity: 'variant' });
+}
+
+function compareSlugs(left: string, right: string): number {
+  return left.localeCompare(right, 'en');
+}
+
+export function comparePlayers(left: PlayerSummary, right: PlayerSummary, sort: PlayerSort): number {
+  if (sort === 'role') {
+    const byRank = getTitleRank(left.role) - getTitleRank(right.role);
+    if (byRank !== 0) return byRank;
+  } else if (sort === 'characters') {
+    const byCount = right.characters.length - left.characters.length;
+    if (byCount !== 0) return byCount;
+  } else if (sort === 'name-desc') {
+    const byName = comparePlayerNames(right.name, left.name);
+    if (byName !== 0) return byName;
+    return compareSlugs(right.slug, left.slug);
+  }
+  const byName = comparePlayerNames(left.name, right.name);
+  if (byName !== 0) return byName;
+  return compareSlugs(left.slug, right.slug);
+}
+
+export interface PlayerCatalogGroup {
+  title: string;
+  players: PlayerSummary[];
+}
+
+const ROLE_GROUP_TITLES = ['Архонты', 'Старшие титулы', 'Путники', 'Без титула'] as const;
+
+export function groupPlayers(players: PlayerSummary[], filters: PlayersCatalogFilters): PlayerCatalogGroup[] {
+  if (filters.query.trim() || filters.sort === 'characters') {
+    return [{ title: '', players }];
+  }
+  if (filters.sort === 'role') {
+    return ROLE_GROUP_TITLES.map((title, rank) => ({
+      title,
+      players: players.filter(player => getTitleRank(player.role) === rank),
+    })).filter(group => group.players.length > 0);
+  }
+  const groups: PlayerCatalogGroup[] = [];
+  for (const player of players) {
+    const title = sectionLetter(player.name) ?? '';
+    const current = groups[groups.length - 1];
+    if (current && current.title === title) current.players.push(player);
+    else groups.push({ title, players: [player] });
+  }
+  return groups;
+}
+
+export function playerCatalogLine(player: PlayerSummary, query: string): { text: string; titled: boolean } {
+  const term = query.trim().replace(/^@/, '').toLocaleLowerCase('ru');
+  const special = player.role && getTitleTier(player.role) !== 'traveler' ? player.role : '';
+  const matched = term
+    ? player.characters.find(character => character.name.toLocaleLowerCase('ru').includes(term))
+    : undefined;
+  const character = matched?.name ?? player.characters.find(item => item.primary)?.name ?? '';
+  return {
+    text: [character, special].filter(Boolean).join(' · '),
+    titled: Boolean(special),
+  };
+}
+
 export function filterAndSortPlayers(
   players: PlayerSummary[],
   filters: PlayersCatalogFilters,
@@ -107,16 +192,5 @@ export function filterAndSortPlayers(
     return true;
   });
 
-  return [...filtered].sort((a, b) => {
-    if (filters.sort === 'name-desc') return b.name.localeCompare(a.name, 'ru');
-    if (filters.sort === 'role') {
-      const rankDiff = getTitleRank(a.role) - getTitleRank(b.role);
-      if (rankDiff !== 0) return rankDiff;
-    }
-    if (filters.sort === 'characters') {
-      const charDiff = b.characters.length - a.characters.length;
-      if (charDiff !== 0) return charDiff;
-    }
-    return a.name.localeCompare(b.name, 'ru');
-  });
+  return [...filtered].sort((left, right) => comparePlayers(left, right, filters.sort));
 }

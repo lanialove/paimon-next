@@ -30,7 +30,9 @@ import {
   collectSpecialRoles,
   filterAndSortPlayers,
   getTitleTier,
+  groupPlayers,
   normalizePlayerSort,
+  playerCatalogLine,
   type PlayerSort,
 } from './playersCatalog';
 import './players.css';
@@ -77,15 +79,55 @@ const CHAR_PRESENCE_OPTIONS: { value: string; label: string; icon: IconSvgElemen
   { value: 'without', label: 'Без персонажей', icon: UserRemove01Icon },
 ];
 
-const SORT_OPTIONS: { value: PlayerSort; label: string; icon: IconSvgElement }[] = [
-  { value: 'name-asc', label: 'По имени, А–Я', icon: AArrowDownIcon },
-  { value: 'name-desc', label: 'По имени, Я–А', icon: AArrowUpIcon },
-  { value: 'role', label: 'Сначала особые титулы', icon: Crown02Icon },
-  { value: 'characters', label: 'Сначала с персонажами', icon: UserStar01Icon },
+const SORT_OPTIONS: { value: PlayerSort; label: string; short: string; icon: IconSvgElement }[] = [
+  { value: 'name-asc', label: 'По имени, А–Я', short: 'по имени', icon: AArrowDownIcon },
+  { value: 'name-desc', label: 'По имени, Я–А', short: 'по имени, Я–А', icon: AArrowUpIcon },
+  { value: 'role', label: 'Сначала особые титулы', short: 'по титулу', icon: Crown02Icon },
+  { value: 'characters', label: 'Сначала с персонажами', short: 'по числу персонажей', icon: UserStar01Icon },
 ];
 
-function PlayerPortrait({ name, src, character = false, primary = false }: {
-  name: string; src?: string; character?: boolean; primary?: boolean;
+const CATALOG_SCROLL_KEY = 'paimon:users-catalog-scroll';
+
+function peopleCount(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  const noun = mod10 === 1 && mod100 !== 11
+    ? 'человек'
+    : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+      ? 'человека'
+      : 'человек';
+  return `${count} ${noun}`;
+}
+
+function rememberCatalogPlace(search: string) {
+  sessionStorage.setItem(CATALOG_SCROLL_KEY, JSON.stringify({ search, y: window.scrollY }));
+}
+
+function RowCharacters({ characters }: { characters: PlayerSummary['characters'] }) {
+  const ordered = [...characters].sort((left, right) => Number(!!right.primary) - Number(!!left.primary));
+  if (!ordered.length) return null;
+  const desktopExtra = Math.max(0, ordered.length - 2);
+  const phoneExtra = Math.max(0, ordered.length - 1);
+  return (
+    <span className="player-row-characters">
+      <span className="sr-only">Персонажи: {ordered.map(character => character.name).join(', ')}</span>
+      {ordered.map(character => (
+        <PlayerPortrait
+          key={character.href ?? character.name}
+          name={character.name}
+          src={character.portrait}
+          primary={character.primary}
+          className="player-mini"
+        />
+      ))}
+      {desktopExtra > 0 && <span className="player-more player-more-desktop">+{desktopExtra}</span>}
+      {phoneExtra > 0 && <span className="player-more player-more-phone">+{phoneExtra}</span>}
+    </span>
+  );
+}
+
+function PlayerPortrait({ name, src, character = false, primary = false, className = '' }: {
+  name: string; src?: string; character?: boolean; primary?: boolean; className?: string;
 }) {
   const [failedSrc, setFailedSrc] = useState<string>();
 
@@ -95,6 +137,7 @@ function PlayerPortrait({ name, src, character = false, primary = false }: {
         'player-portrait'
         + (character ? ' player-portrait-character' : '')
         + (primary ? ' player-portrait-primary' : '')
+        + (className ? ' ' + className : '')
       }
       aria-hidden="true"
     >
@@ -124,12 +167,15 @@ export function PlayersPage() {
   const [players, setPlayers] = useState<PlayerSummary[]>();
   const [failed, setFailed] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
   const [menuView, setMenuView] = useState<FilterMenuView>('root');
   const [charSearch, setCharSearch] = useState('');
   const [statusAnnouncement, setStatusAnnouncement] = useState('');
 
   const input = useRef<HTMLInputElement>(null);
   const controls = useRef<HTMLDivElement>(null);
+  const sortWrap = useRef<HTMLDivElement>(null);
+  const restoredScroll = useRef(false);
   const filterButton = useRef<HTMLButtonElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const charSearchInput = useRef<HTMLInputElement>(null);
@@ -155,22 +201,31 @@ export function PlayersPage() {
     return characters.filter(character => character.name.toLocaleLowerCase('ru').includes(term));
   }, [characters, charSearch]);
 
+  const catalogFilters = useMemo(() => ({
+    query,
+    role: roleFilter,
+    game: gameFilter,
+    character: charFilter,
+    sort: sortFilter,
+  }), [query, roleFilter, gameFilter, charFilter, sortFilter]);
+
   const found = useMemo(
-    () =>
-      players
-        ? filterAndSortPlayers(players, {
-            query,
-            role: roleFilter,
-            game: gameFilter,
-            character: charFilter,
-            sort: sortFilter,
-          })
-        : undefined,
-    [players, query, roleFilter, gameFilter, charFilter, sortFilter],
+    () => (players ? filterAndSortPlayers(players, catalogFilters) : undefined),
+    [players, catalogFilters],
+  );
+  const groups = useMemo(
+    () => (found ? groupPlayers(found, catalogFilters) : undefined),
+    [found, catalogFilters],
   );
 
-  const hasActiveFilters = Boolean(roleFilter || gameFilter || charFilter) || sortFilter !== 'name-asc';
+  const hasActiveFilters = Boolean(roleFilter || gameFilter || charFilter);
   const hasQueryOrFilters = Boolean(query.trim()) || hasActiveFilters;
+  const sortOption = SORT_OPTIONS.find(option => option.value === sortFilter) ?? SORT_OPTIONS[0];
+  const sortSummary = found && hasQueryOrFilters
+    ? `${peopleCount(found.length)} · ${sortOption.short}`
+    : sortOption.label;
+  const showLetterIndex = Boolean(groups && !query.trim() && (sortFilter === 'name-asc' || sortFilter === 'name-desc'));
+  const letters = showLetterIndex ? groups!.flatMap(group => group.title ? [group.title] : []) : [];
 
   const roleSummary =
     roleFilter === 'special' ? 'Особые'
@@ -194,13 +249,19 @@ export function PlayersPage() {
   }, []);
 
   useEffect(() => {
-    if (!filtersOpen) return;
+    if (!filtersOpen && !sortOpen) return;
     const handlePointerDown = (event: PointerEvent) => {
-      if (!controls.current?.contains(event.target as Node)) setFiltersOpen(false);
+      const target = event.target as Node;
+      if (!controls.current?.contains(target)) setFiltersOpen(false);
+      if (!sortWrap.current?.contains(target)) setSortOpen(false);
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault();
+        if (sortOpen) {
+          setSortOpen(false);
+          return;
+        }
         if (menuView !== 'root') {
           setMenuView('root');
           setCharSearch('');
@@ -216,7 +277,7 @@ export function PlayersPage() {
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [filtersOpen, menuView]);
+  }, [filtersOpen, sortOpen, menuView]);
 
   useEffect(() => {
     if (!filtersOpen) return;
@@ -226,6 +287,31 @@ export function PlayersPage() {
       requestAnimationFrame(() => backButton.current?.focus());
     }
   }, [filtersOpen, menuView]);
+
+  useEffect(() => {
+    if (!found || restoredScroll.current) return;
+    restoredScroll.current = true;
+    const raw = sessionStorage.getItem(CATALOG_SCROLL_KEY);
+    sessionStorage.removeItem(CATALOG_SCROLL_KEY);
+    if (!raw) return;
+    let saved: { search?: string; y?: number };
+    try {
+      saved = JSON.parse(raw) as { search?: string; y?: number };
+    } catch {
+      return;
+    }
+    if (saved.search !== window.location.search || typeof saved.y !== 'number') return;
+    const top = saved.y;
+    let frame = 0;
+    let id = 0;
+    const tick = () => {
+      window.scrollTo({ top, behavior: 'instant' });
+      frame += 1;
+      if (frame < 3) id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [found]);
 
   useEffect(() => {
     if (!found || !players) return;
@@ -255,6 +341,7 @@ export function PlayersPage() {
   }
 
   function toggleMenu() {
+    setSortOpen(false);
     setFiltersOpen(open => {
       if (!open) {
         setMenuView('root');
@@ -358,36 +445,6 @@ export function PlayersPage() {
                           </button>
                         </div>
                       </div>
-
-                      <fieldset className="players-filter-section">
-                        <legend>Сортировка</legend>
-                        <div className="players-menu-list">
-                          {SORT_OPTIONS.map(option => {
-                            const optionId = `${sortGroupId}-${option.value}`;
-                            const active = sortFilter === option.value;
-                            return (
-                              <span key={option.value} className="players-menu-option">
-                                <input
-                                  id={optionId}
-                                  className="visually-hidden"
-                                  type="radio"
-                                  name="sort"
-                                  value={option.value}
-                                  checked={active}
-                                  onChange={() => updateParams({ sort: option.value === 'name-asc' ? '' : option.value })}
-                                />
-                                <label htmlFor={optionId}>
-                                  <HugeiconsIcon icon={option.icon} size={15} className="players-menu-icon" aria-hidden="true" />
-                                  <span className="players-menu-label">{option.label}</span>
-                                  {active && (
-                                    <HugeiconsIcon icon={Tick02Icon} size={15} className="players-menu-tick" aria-hidden="true" />
-                                  )}
-                                </label>
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </fieldset>
 
                       {hasActiveFilters && (
                         <div className="players-popover-reset-wrap">
@@ -602,6 +659,60 @@ export function PlayersPage() {
             </AnimatePresence>
           </div>
         </form>
+        <div className="players-sort-wrap" ref={sortWrap}>
+          <button
+            type="button"
+            className="players-sort"
+            aria-expanded={sortOpen}
+            aria-controls={sortGroupId}
+            onClick={() => {
+              setFiltersOpen(false);
+              setSortOpen(open => !open);
+            }}
+          >
+            {sortSummary}
+          </button>
+          <AnimatePresence>
+            {sortOpen && (
+              <motion.div
+                id={sortGroupId}
+                className="players-sort-menu"
+                role="group"
+                aria-label="Сортировка"
+                initial={reduced ? false : { opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
+                transition={reduced ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {SORT_OPTIONS.map(option => {
+                  const optionId = `${sortGroupId}-${option.value}`;
+                  const active = sortFilter === option.value;
+                  return (
+                    <span key={option.value} className="players-menu-option">
+                      <input
+                        id={optionId}
+                        className="visually-hidden"
+                        type="radio"
+                        name="sort"
+                        value={option.value}
+                        checked={active}
+                        onChange={() => {
+                          updateParams({ sort: option.value === 'name-asc' ? '' : option.value });
+                          setSortOpen(false);
+                        }}
+                      />
+                      <label htmlFor={optionId}>
+                        <HugeiconsIcon icon={option.icon} size={15} className="players-menu-icon" aria-hidden="true" />
+                        <span className="players-menu-label">{option.label}</span>
+                        {active && <HugeiconsIcon icon={Tick02Icon} size={15} className="players-menu-tick" aria-hidden="true" />}
+                      </label>
+                    </span>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </search>
 
       {failed ? (
@@ -612,38 +723,67 @@ export function PlayersPage() {
         <>
           <p role="status" className="sr-only">{statusAnnouncement}</p>
           {found.length ? (
-            <ul className="players-list" aria-label="Игроки">
-              {found.map(player => (
-                <li key={player.slug}>
-                  <Link to={'/users/' + player.slug} state={{ catalogSearch: search }} className="player-row">
-                    <PlayerPortrait name={player.name} src={player.avatar} />
-
-                    <span className="player-row-identity">
-                      <strong className="player-row-name">{player.name}</strong>
-                      {player.role && <PlayerTitle role={player.role} />}
-                    </span>
-
-                    {player.characters.length > 0 && (
-                      <span className="player-row-characters">
-                        <span className="sr-only">
-                          Персонажи: {player.characters.map(character => character.name).join(', ')}
-                        </span>
-                        {player.characters.map(character => (
-                          <PlayerPortrait
-                            key={character.href ?? character.name}
-                            name={character.name}
-                            src={character.portrait}
-                            primary={character.primary}
-                          />
-                        ))}
-                      </span>
-                    )}
-
-                    <HugeiconsIcon icon={ArrowRight01Icon} size={22} className="player-row-arrow" aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="players-directory">
+              <div className="players-directory-main">
+                {groups?.map(group => (
+                  <section
+                    key={group.title || 'results'}
+                    className="players-section"
+                    id={group.title ? 'players-letter-' + group.title : undefined}
+                    aria-labelledby={group.title ? 'players-letter-label-' + group.title : undefined}
+                  >
+                    {group.title ? (
+                      <h2 className="players-section-title" id={'players-letter-label-' + group.title}>{group.title}</h2>
+                    ) : null}
+                    <ul className="players-list">
+                      {group.players.map(player => {
+                        const line = playerCatalogLine(player, query);
+                        return (
+                          <li key={player.slug}>
+                            <Link
+                              to={'/users/' + player.slug}
+                              state={{ catalogSearch: search }}
+                              className="player-row"
+                              onClick={event => {
+                                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                rememberCatalogPlace(search);
+                              }}
+                            >
+                              <PlayerPortrait name={player.name} src={player.avatar} />
+                              <span className="player-row-identity">
+                                <strong className="player-row-name">{player.name}</strong>
+                                {line.text ? (
+                                  <span className={'player-row-meta' + (line.titled ? ' is-titled' : '')}>{line.text}</span>
+                                ) : null}
+                              </span>
+                              <RowCharacters characters={player.characters} />
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+              {letters.length > 0 && (
+                <nav className="players-index" aria-label="Алфавитный указатель">
+                  {letters.map(letter => (
+                    <button
+                      key={letter}
+                      type="button"
+                      onClick={() => {
+                        document.getElementById('players-letter-' + letter)?.scrollIntoView({
+                          behavior: reduced ? 'auto' : 'smooth',
+                          block: 'start',
+                        });
+                      }}
+                    >
+                      {letter}
+                    </button>
+                  ))}
+                </nav>
+              )}
+            </div>
           ) : (
             <div className="players-message players-empty">
               <h2>{hasQueryOrFilters ? 'Никого не нашли' : 'В каталоге пока нет игроков'}</h2>

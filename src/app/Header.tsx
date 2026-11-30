@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { BrandLink } from '../components/BrandLink';
 import { Link, NavLink, useLocation } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -104,7 +105,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
   return <header className="site-header" data-scrolled={scrolled || undefined} data-drawer={drawer || undefined} ref={root}>
     {search ? <SiteSearch close={close} /> : <>
       <div className="desktop-header">
-        <Link to="/" className="brand" aria-label="Paimon — на главную">PAIMON</Link>
+        <BrandLink />
         <nav aria-label="Основная навигация" className="desktop-nav header-pill" onPointerEnter={cancelHoverClose} onPointerLeave={leaveNav}>
           <Link className="nav-link" aria-current={gallery ? 'page' : undefined} to="/media" {...navItem(galleryEntry.label)}>
             {highlight(galleryEntry.label)}<span className="nav-label"><span>{galleryEntry.label}</span></span>
@@ -164,7 +165,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
           exit={reduced ? {opacity:0} : {opacity:0,y:-4,scale:0.98}}
           transition={reduced ? {duration:0} : {duration:0.16, ease:[0.22,1,0.36,1]}}>
           <div className="mobile-drawer-top">
-            <Link to="/" onClick={dismiss} className="brand">PAIMON</Link>
+            <BrandLink onClick={dismiss} />
             <Destination entry={accountEntry} className="mobile-account" onClick={dismiss}>
               <img className="account-avatar" src="/assets/paimon-avatar.png" alt="" width={736} height={736} />
               <span className="sr-only">{accountEntry.label}</span>
