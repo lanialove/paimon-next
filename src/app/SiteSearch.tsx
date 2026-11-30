@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { allEntries, homeEntry, navHref } from './navigation';
+import { botCommandCategories, commandHref } from '../data/botCommands';
 import { repository } from '../data/repository';
 
 type Result = { href: string; title: string; group: string; terms: string };
@@ -21,8 +22,8 @@ export function SiteSearch({ close }: { close: () => void }) {
   useEffect(() => {
     let active = true;
     Promise.allSettled([
-      repository.listMedia({sort:'newest'}), repository.listNews(), repository.listPlayers(),
-    ]).then(([media, news, players]) => {
+      repository.listMedia({sort:'newest'}), repository.listNews(), repository.listPlayers(), repository.listBotCommands(),
+    ]).then(([media, news, players, commands]) => {
       const results = new Map(sections.map(entry => [entry.href, entry]));
       for (const item of media.status === 'fulfilled' ? media.value : []) {
         const href = '/media/' + item.id;
@@ -43,9 +44,19 @@ export function SiteSearch({ close }: { close: () => void }) {
         const href = '/users/' + player.slug;
         results.set(href, {href, title:player.name, group:'Игроки', terms:player.role ?? ''});
       }
+      for (const command of commands.status === 'fulfilled' ? commands.value : []) {
+        const href = commandHref(command);
+        const category = botCommandCategories.find(entry => entry.id === command.category)?.label ?? '';
+        results.set(href, {
+          href,
+          title: command.arguments ? command.name + ' ' + command.arguments : command.name,
+          group: 'Команды',
+          terms: [command.title, command.description, command.arguments ?? '', category].join(' '),
+        });
+      }
       if (active) {
         setRecords([...results.values()]);
-        setFailed([media, news, players].some(response => response.status === 'rejected'));
+        setFailed([media, news, players, commands].some(response => response.status === 'rejected'));
       }
     });
     return () => { active = false; };

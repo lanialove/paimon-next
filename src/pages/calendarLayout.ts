@@ -227,12 +227,3 @@ export function shiftPeriod(anchor: string, period: CalendarPeriod, direction: n
   if (date.getUTCMonth() !== month) date.setUTCDate(0);
   return date.toISOString().slice(0, 10);
 }
-
-export function listCalendarGroups(events: CalendarEvent[], start: string, end: string, games: string[] = [], types: CalendarKind[] = []) {
-  const visible = events.filter(event => calendarEventMatches(event, games, types) && event.start <= end && event.end >= start);
-  const birthdays = visible.filter(event => event.kind === 'player_birthday' || event.kind === 'character_birthday').sort(byStart);
-  const gaming = visible.filter(event => event.kind !== 'player_birthday' && event.kind !== 'character_birthday');
-  const ongoing = gaming.filter(event => event.start < start).sort((a, b) => a.end.localeCompare(b.end) || byStart(a, b));
-  const upcoming = gaming.filter(event => event.start >= start).sort(byStart);
-  return { ongoing, upcoming, birthdays };
-}

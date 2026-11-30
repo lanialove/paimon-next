@@ -15,6 +15,11 @@ import {
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
 import type { CalendarEvent, CalendarKind, PlayerSummary } from '../data/types';
+import { ModalDialog } from '../components/ModalDialog';
+import { GameMark } from './CalendarGameMark';
+import { CalendarConstellation } from './CalendarConstellation';
+import { CalendarGamePicker, CalendarListSections, CalendarVersions } from './CalendarList';
+import { calendarListSections, currentCalendarVersions } from './calendarListLayout';
 import {
   addDays,
   calendarBounds,
@@ -27,21 +32,11 @@ import {
   formatCalendarRange,
   isISODate,
   layoutCalendar,
-  listCalendarGroups,
-  periodBounds,
-  shiftPeriod,
-  type CalendarPeriod,
   todayISO,
   type CalendarLane,
   type CalendarSpan,
 } from './calendarLayout';
 import './calendar.css';
-
-const gameAvatars: Record<string, string> = {
-  'Genshin Impact': '/assets/games/genshin.webp',
-  'Honkai: Star Rail': '/assets/games/hsr.webp',
-  'Wuthering Waves': '/assets/games/wuwa.webp',
-};
 
 type FilterView = 'root' | 'game' | 'type';
 
@@ -65,28 +60,29 @@ export function CalendarPage() {
   const drag = useRef<{ pointerId: number; x: number; left: number; moved: boolean } | null>(null);
   const [frame, setFrame] = useState<{ start: string; end: string } | null>(null);
   const [detail, setDetail] = useState<{ id: string; top?: number; bottom?: number; left: number } | null>(null);
+  const [listDetail, setListDetail] = useState<CalendarEvent | null>(null);
+  const [now, setNow] = useState(Date.now);
   const detailRef = useRef<HTMLElement | null>(null);
   const detailSource = useRef<HTMLButtonElement | null>(null);
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 960px)').matches);
   useEffect(() => { const media = window.matchMedia('(max-width: 960px)'); const update = () => setMobile(media.matches); media.addEventListener('change', update); return () => media.removeEventListener('change', update); }, []);
   const menuId = useId();
-  const today = todayISO();
+  const today = todayISO(new Date(now));
 
   const dateParam = params.get('date') ?? '';
   const anchor = isISODate(dateParam) ? dateParam : today;
   const games = useMemo(() => events ? collectCalendarGames(events) : [], [events]);
   const selectedGames = params.getAll('game').filter((value, index, all) => games.includes(value) && all.indexOf(value) === index);
+  const selectedListGame = games.includes(params.get('game') ?? '') ? params.get('game') ?? '' : games[0] ?? '';
+  const listGames = selectedListGame ? [selectedListGame] : [];
   const selectedTypes = params.getAll('type').filter((value, index, all): value is CalendarKind => calendarKinds.includes(value as CalendarKind) && all.indexOf(value) === index);
   const explicitView = params.get('view');
   const view = explicitView === 'list' || explicitView === 'timeline' ? explicitView : mobile ? 'list' : 'timeline';
-  const periodParam = params.get('period');
-  const period: CalendarPeriod = periodParam === 'day' || periodParam === 'month' ? periodParam : 'week';
-  const range = periodBounds(anchor, period);
   const bounds = useMemo(() => events ? calendarBounds(events, anchor, selectedGames, selectedTypes) : null, [events, anchor, params, games]);
   const layout = useMemo(() => events && bounds ? layoutCalendar(events, { ...bounds, game: selectedGames, type: selectedTypes }) : null, [events, bounds, params, games]);
-  const groups = events ? listCalendarGroups(events, range.start, range.end, selectedGames, selectedTypes) : null;
-  const unfiltered = events ? listCalendarGroups(events, range.start, range.end) : null;
-  const hasItems = (group: typeof groups) => !!group && !!(group.ongoing.length + group.upcoming.length + group.birthdays.length);
+  const sections = events && view === 'list' ? calendarListSections(events, listGames, selectedTypes, now) : [];
+  const matchingEvents = events?.some(event => calendarEventMatches(event, listGames, selectedTypes)) ?? false;
+  const versions = events && view === 'list' ? currentCalendarVersions(events, listGames, now) : [];
   const birthdayDays = useMemo(() => {
     const birthdays = layout?.lanes.find(lane => lane.id === 'birthdays');
     return new Set(birthdays?.spans.map(span => span.startIndex));
@@ -94,6 +90,16 @@ export function CalendarPage() {
   const away = frame !== null && (today < frame.start || today > frame.end);
 
   useEffect(() => { document.title = 'Календарь — Paimon'; }, []);
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    refresh();
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
   useEffect(() => {
     let active = true;
     repository.listCalendarEvents().then(
@@ -153,15 +159,15 @@ export function CalendarPage() {
   useEffect(() => {
     if (!detail || !events) return;
     const current = events.find(event => event.id === detail.id);
-    if (!current || !calendarEventMatches(current, selectedGames, selectedTypes)) setDetail(null);
-  }, [detail, events, params, games]);
+    if (view !== 'timeline' || !current || !calendarEventMatches(current, selectedGames, selectedTypes)) setDetail(null);
+  }, [detail, events, params, games, view]);
   useEffect(() => {
     if (!detail) return;
     detailRef.current?.querySelector<HTMLButtonElement>('.calendar-popover-close')?.focus();
     const close = (event: PointerEvent) => {
       const target = event.target as Node;
       if (detailRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest('.calendar-bar, .calendar-list-row')) return;
+      if (target instanceof Element && target.closest('.calendar-bar')) return;
       setDetail(null);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -187,6 +193,16 @@ export function CalendarPage() {
     }, { replace: true });
   }
 
+  function chooseListGame(game: string) {
+    setParams(current => {
+      const next = new URLSearchParams(current);
+      next.delete('game');
+      next.set('game', game);
+      return next;
+    }, { replace: true });
+    setListDetail(null);
+  }
+
   function move(nextAnchor: string) {
     const clamped = nextAnchor;
     const node = scroller.current;
@@ -207,7 +223,7 @@ export function CalendarPage() {
   function resetFilters() {
     setParams(current => {
       const next = new URLSearchParams(current);
-      next.delete('game');
+      if (view !== 'list') next.delete('game');
       next.delete('type');
       return next;
     }, { replace: true });
@@ -260,34 +276,40 @@ export function CalendarPage() {
   }
 
   return (
-    <main id="main" className="calendar-page">
-      <h1 className="sr-only">Календарь</h1>
+    <main id="main" className="calendar-page" data-view={view}>
+      <h1 className="sr-only">Игровые события</h1>
+      {view === 'list' ? <CalendarConstellation game={selectedListGame} /> : null}
       {failed ? <p className="calendar-message" role="alert">Не удалось загрузить календарь.</p> : null}
       {!failed && !layout ? <p className="calendar-message">Загрузка…</p> : null}
 
-      {view === 'list' && groups ? (
-        <section className="calendar-list" aria-label="Список событий">
+      {view === 'list' && events ? (
+        <section className="calendar-list" aria-label="Список игровых событий">
           <div className="calendar-list-controls">
-            <div className="calendar-period" aria-label="Период">
-              {(['day', 'week', 'month'] as const).map(value => <button key={value} type="button" aria-pressed={period === value} onClick={() => write('period', value)}>{value === 'day' ? 'День' : value === 'week' ? 'Неделя' : 'Месяц'}</button>)}
-            </div>
-            <div className="calendar-list-navigation">
-              <button type="button" aria-label="Предыдущий период" onClick={() => move(shiftPeriod(anchor, period, -1))}><HugeiconsIcon icon={ArrowLeft01Icon} size={18} /></button>
-              <span>{formatCalendarRange(range.start, range.end)}</span>
-              <button type="button" aria-label="Следующий период" onClick={() => move(shiftPeriod(anchor, period, 1))}><HugeiconsIcon icon={ArrowRight01Icon} size={18} /></button>
-              <button type="button" onClick={() => move(today)}>Сегодня</button>
+            <div className="calendar-list-heading">
+              <p className="calendar-list-kicker">Активные и ближайшие события</p>
+              <CalendarGamePicker games={games} selectedGame={selectedListGame} onSelect={chooseListGame} />
             </div>
           </div>
-          {([['Сейчас идут', groups.ongoing], ['Начинаются', groups.upcoming], ['Дни рождения', groups.birthdays]] as const).map(([label, items]) => items.length ? (
-            <section className="calendar-list-group" key={label}><h2>{label}</h2>
-              {items.map(event => <button type="button" className="calendar-list-row" data-kind={event.kind} key={event.id} aria-expanded={detail?.id === event.id} onClick={e => openDetail(event, e.currentTarget)}>
-                {event.image ? <img className="calendar-list-image" src={event.image} alt="" loading="lazy" onError={e => { e.currentTarget.hidden = true; }} /> : null}
-                <span className="calendar-list-copy"><strong>{event.title}</strong><span>{[event.game, calendarKindLabel[event.kind]].filter(Boolean).join(' · ')}</span></span>
-                <span className="calendar-list-date">{listDateLabel(event, label === 'Сейчас идут', today, range.start)}</span>
-              </button>)}
-            </section>
-          ) : null)}
-          {!hasItems(groups) ? <div className="calendar-empty"><p>{hasItems(unfiltered) ? 'По выбранным фильтрам событий нет.' : 'В этом периоде событий нет.'}</p>{hasItems(unfiltered) ? <button type="button" onClick={resetFilters}>Сбросить фильтры</button> : <button type="button" onClick={() => move(shiftPeriod(anchor, period, 1))}>Следующий период</button>}</div> : null}
+          <CalendarVersions versions={versions} />
+          <CalendarListSections
+            sections={sections}
+            openedId={listDetail?.id}
+            onOpen={(event, source) => {
+              source.focus({ preventScroll: true });
+              setListDetail(event);
+              setFiltersOpen(false);
+              setPickerOpen(false);
+            }}
+            portrait={event => portraitOf(event, players)}
+          />
+          {!sections.length ? <div className="calendar-empty"><p>{selectedTypes.length ? 'По выбранному типу сейчас нет событий.' : matchingEvents ? 'Сейчас нет активных или будущих событий.' : 'Для этой игры событий нет.'}</p>{selectedTypes.length ? <button type="button" onClick={resetFilters}>Сбросить фильтры</button> : null}</div> : null}
+          <AnimatePresence>
+            {listDetail ? (
+              <ModalDialog key={listDetail.id} labelledBy="calendar-dialog-title" className="calendar-list-dialog" onClose={() => setListDetail(null)}>
+                <EventDetails event={listDetail} titleId="calendar-dialog-title" onClose={() => setListDetail(null)} exact />
+              </ModalDialog>
+            ) : null}
+          </AnimatePresence>
         </section>
       ) : null}
       {layout && view === 'timeline' ? (
@@ -314,7 +336,6 @@ export function CalendarPage() {
               return `${headingHeight} repeat(${lane.trackCount}, var(--calendar-track-height))`;
             }).join(' '),
           } as CSSProperties}>
-            {layout.dates.map((date, index) => date === today ? <div key="today-mark" className="calendar-mark is-today" style={markStyle(index)} /> : null)}
             {layout.dates.map((date, index) => {
               const label = calendarColumnLabel(date);
               const hasBirthday = birthdayDays.has(index);
@@ -364,12 +385,14 @@ export function CalendarPage() {
               {menuView === 'root' ? (
                 <>
                   <div className="calendar-menu-list">
-                    <button type="button" className="calendar-menu-row" onClick={() => setMenuView('game')}>
-                      <GameMark name={selectedGames[0] ?? ''} />
-                      <span className="calendar-menu-label">Игра</span>
-                      <span className={'calendar-menu-value' + (selectedGames.length ? ' is-set' : '')}>{selectedGames.length ? selectedGames.join(', ') : 'Все'}</span>
-                      <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="calendar-menu-chevron" aria-hidden="true" />
-                    </button>
+                    {view === 'timeline' ? (
+                      <button type="button" className="calendar-menu-row" onClick={() => setMenuView('game')}>
+                        <GameMark name={selectedGames[0] ?? ''} />
+                        <span className="calendar-menu-label">Игра</span>
+                        <span className={'calendar-menu-value' + (selectedGames.length ? ' is-set' : '')}>{selectedGames.length ? selectedGames.join(', ') : 'Все'}</span>
+                        <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="calendar-menu-chevron" aria-hidden="true" />
+                      </button>
+                    ) : null}
                     <button type="button" className="calendar-menu-row" onClick={() => setMenuView('type')}>
                       <HugeiconsIcon icon={Calendar03Icon} size={15} className="calendar-menu-icon" aria-hidden="true" />
                       <span className="calendar-menu-label">Тип</span>
@@ -377,7 +400,7 @@ export function CalendarPage() {
                       <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="calendar-menu-chevron" aria-hidden="true" />
                     </button>
                   </div>
-                  {selectedGames.length || selectedTypes.length ? (
+                  {(view === 'timeline' && selectedGames.length || selectedTypes.length) ? (
                     <button type="button" className="calendar-menu-row calendar-menu-reset" onClick={resetFilters}>
                       <HugeiconsIcon icon={FilterResetIcon} size={15} className="calendar-menu-icon" aria-hidden="true" />
                       <span className="calendar-menu-label">Сбросить</span>
@@ -443,39 +466,43 @@ export function CalendarPage() {
             <button type="button" aria-pressed={view === 'list'} onClick={() => write('view', 'list')}>Список</button>
             <button type="button" aria-pressed={view === 'timeline'} onClick={() => write('view', 'timeline')}>Шкала</button>
           </div>
-          <button
-            type="button"
-            className={'calendar-jump' + (pickerOpen ? ' is-open' : '')}
-            aria-expanded={pickerOpen}
-            aria-label={`Перейти к дате, сейчас ${formatCalendarDate(anchor, true)}`}
-            onClick={() => {
-              setPickerOpen(open => !open);
-              setPickerMonth(anchor.slice(0, 7));
-              setFiltersOpen(false);
-            }}
-          >
-            <HugeiconsIcon icon={Calendar03Icon} size={18} aria-hidden="true" />
-            <span>{formatCalendarDate(anchor)}</span>
-          </button>
-          {pickerOpen && bounds ? (
-            <DatePicker
-              month={pickerMonth}
-              anchor={anchor}
-              today={today}
-              start="1900-01-01"
-              end="2100-12-31"
-              onMonth={setPickerMonth}
-              onPick={value => {
-                move(value);
-                setPickerOpen(false);
-              }}
-            />
+          {view === 'timeline' ? (
+            <>
+              <button
+                type="button"
+                className={'calendar-jump' + (pickerOpen ? ' is-open' : '')}
+                aria-expanded={pickerOpen}
+                aria-label={`Перейти к дате, сейчас ${formatCalendarDate(anchor, true)}`}
+                onClick={() => {
+                  setPickerOpen(open => !open);
+                  setPickerMonth(anchor.slice(0, 7));
+                  setFiltersOpen(false);
+                }}
+              >
+                <HugeiconsIcon icon={Calendar03Icon} size={18} aria-hidden="true" />
+                <span>{formatCalendarDate(anchor)}</span>
+              </button>
+              {pickerOpen && bounds ? (
+                <DatePicker
+                  month={pickerMonth}
+                  anchor={anchor}
+                  today={today}
+                  start="1900-01-01"
+                  end="2100-12-31"
+                  onMonth={setPickerMonth}
+                  onPick={value => {
+                    move(value);
+                    setPickerOpen(false);
+                  }}
+                />
+              ) : null}
+            </>
           ) : null}
           <button
             type="button"
             ref={filterButton}
-            className={'calendar-filter' + (selectedGames.length || selectedTypes.length ? ' has-filter' : '') + (filtersOpen ? ' is-open' : '')}
-            aria-label="Фильтры"
+            className={'calendar-filter' + (((view === 'timeline' && selectedGames.length) || selectedTypes.length) ? ' has-filter' : '') + (filtersOpen ? ' is-open' : '')}
+            aria-label={view === 'list' ? 'Фильтры событий' : 'Фильтры'}
             aria-expanded={filtersOpen}
             aria-controls={menuId}
             onClick={() => {
@@ -489,7 +516,7 @@ export function CalendarPage() {
         </motion.div>
       </div>
 
-      {detail && events ? <EventPopover event={events.find(item => item.id === detail.id) ?? null} style={detail} panelRef={detailRef} onClose={() => { setDetail(null); detailSource.current?.focus(); }} /> : null}
+      {view === 'timeline' && detail && events ? <EventPopover event={events.find(item => item.id === detail.id) ?? null} style={detail} panelRef={detailRef} onClose={() => { setDetail(null); detailSource.current?.focus(); }} /> : null}
     </main>
   );
 }
@@ -560,13 +587,6 @@ function FilterChoice({ label, selected, onChoose, children }: {
       {selected ? <HugeiconsIcon icon={Tick02Icon} size={15} className="calendar-menu-tick" aria-hidden="true" /> : null}
     </button>
   );
-}
-
-function GameMark({ name }: { name: string }) {
-  const src = gameAvatars[name];
-  if (name === 'Zenless Zone Zero') return <span className="calendar-menu-avatar calendar-zzz-mark" aria-hidden="true">ZZZ</span>;
-  if (!src) return <HugeiconsIcon icon={GameController01Icon} size={15} className="calendar-menu-icon" aria-hidden="true" />;
-  return <span className="calendar-menu-avatar" aria-hidden="true"><img src={src} alt="" /></span>;
 }
 
 function TimelineRows({ lanes, players, openedId, onOpen }: {
@@ -640,7 +660,6 @@ function EventPopover({ event, style, panelRef, onClose }: {
   onClose: () => void;
 }) {
   if (!event) return null;
-  const birthday = birthdayHref(event);
   return (
     <article
       ref={panelRef}
@@ -649,6 +668,25 @@ function EventPopover({ event, style, panelRef, onClose }: {
       role="dialog"
       aria-labelledby="calendar-popover-title"
     >
+      <EventDetails event={event} titleId="calendar-popover-title" onClose={onClose} />
+    </article>
+  );
+}
+
+const exactDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function EventDetails({ event, titleId, onClose, exact = false }: {
+  event: CalendarEvent;
+  titleId: string;
+  onClose: () => void;
+  exact?: boolean;
+}) {
+  const birthday = birthdayHref(event);
+  const date = exact && event.startsAt !== undefined && event.endsAt !== undefined
+    ? exactDate.formatRange(event.startsAt, event.endsAt)
+    : formatCalendarRange(event.start, event.end);
+  return (
+    <>
       <div className="calendar-popover-head">
         <span className="calendar-swatch" data-kind={event.kind} />
         <span>{calendarKindLabel[event.kind]}</span>
@@ -657,13 +695,13 @@ function EventPopover({ event, style, panelRef, onClose }: {
           <HugeiconsIcon icon={Cancel01Icon} size={16} aria-hidden="true" />
         </button>
       </div>
-      {event.image ? <img className="calendar-popover-image" src={event.image} alt="" onError={e => { e.currentTarget.hidden = true; }} /> : null}
-      <h2 id="calendar-popover-title">{event.title}</h2>
-      <p className="calendar-popover-meta">{[event.game, formatCalendarRange(event.start, event.end)].filter(Boolean).join(' · ')}</p>
+      {event.image ? <img className="calendar-popover-image" data-icon={event.kind === 'banner' && !event.banner?.artwork || undefined} src={event.image} alt="" onError={e => { e.currentTarget.hidden = true; }} /> : null}
+      <h2 id={titleId}>{event.title}</h2>
+      <p className="calendar-popover-meta">{[event.game, date].filter(Boolean).join(' · ')}</p>
       {event.description ? <p>{event.description}</p> : null}
       {birthday?.internal ? <Link to={birthday.href}>Профиль игрока</Link> : null}
       {birthday && !birthday.internal ? <a href={birthday.href}>На действующем сайте</a> : null}
-    </article>
+    </>
   );
 }
 
@@ -715,22 +753,4 @@ function rememberFrame(node: HTMLElement, update: (value: { start: string; end: 
   const next = readFrame(node);
   if (!next) return;
   update(current => current?.start === next.start && current.end === next.end ? current : next);
-}
-
-function markStyle(index: number): CSSProperties {
-  return {
-    left: `calc(${index} * 100% / var(--days))`,
-    width: 'calc(100% / var(--days))',
-  };
-}
-
-function listDateLabel(event: CalendarEvent, ongoing: boolean, today: string, periodStart: string): string {
-  const date = ongoing ? event.end : event.start;
-  const prefix = ongoing ? 'До ' : event.kind.includes('birthday') ? '' : 'С ';
-  let relative = '';
-  if (periodStart === today) {
-    if (date === today) relative = ongoing ? ' · заканчивается сегодня' : ' · сегодня';
-    else if (date === addDays(today, 1)) relative = ongoing ? ' · заканчивается завтра' : ' · завтра';
-  }
-  return prefix + formatCalendarDate(date) + relative;
 }

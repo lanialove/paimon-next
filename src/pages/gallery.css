@@ -74,8 +74,6 @@
 .image-viewer.is-closing::backdrop { animation:viewer-backdrop-exit 180ms ease-in both; }
 .viewer-top { display:flex; justify-content:flex-end; padding:max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 12px; }
 .viewer-bottom { position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; padding:12px max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); color:#eeeef0; font-size:14px; }
-.viewer-toast { position:absolute; bottom:calc(100% + 12px); left:50%; translate:-50% 0; z-index:2; width:max-content; max-width:calc(100vw - 32px); text-align:center; pointer-events:none; }
-.viewer-toast span { display:block; padding:10px 18px; border:1px solid rgba(255,255,255,.12); border-radius:999px; background:#29292e; box-shadow:0 8px 24px rgba(0,0,0,.25); }
  .viewer-actions { display:flex; align-items:center; justify-content:center; gap:16px; }
 .viewer-pill,.viewer-close,.viewer-arrow { min-width:48px; height:48px; display:grid; place-items:center; padding:0; border:1px solid rgba(255,255,255,.12); border-radius:999px; color:#fff; background:rgba(34,34,39,.85); }
 .viewer-actions :is(button,a),.viewer-close,.viewer-arrow { cursor:pointer; transition:background-color 160ms ease; }

@@ -8,6 +8,7 @@ import { HomePage } from '../pages/HomePage';
 import { GalleryPage } from '../pages/GalleryPage';
 import { PlayerRoute, PlayersPage } from '../pages/PlayersPage';
 import { CalendarPage } from '../pages/CalendarPage';
+import { CommandsPage } from '../pages/CommandsPage';
 
 function HelpPage() {
   useEffect(() => { document.title = 'Центр помощи — Paimon'; }, []);
@@ -17,11 +18,14 @@ function HelpPage() {
 
 export function App() {
   const [search, setSearch] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const gallery = pathname === '/media' || pathname.startsWith('/media/');
   const calendar = pathname.startsWith('/calendar');
   const page = gallery ? '/media' : pathname;
-  useEffect(() => { window.scrollTo({ top:0, behavior:'instant' }); }, [page]);
+  useEffect(() => {
+    if (hash) return;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [page, hash]);
   return <MotionConfig reducedMotion="user" transition={{ type:'spring', stiffness:380, damping:36 }}>
     <a className="skip-link" href="#main">К содержимому</a>
     <Header search={search} openSearch={()=>setSearch(true)} closeSearch={()=>setSearch(false)} />
@@ -32,6 +36,7 @@ export function App() {
       <Route path="/users/:slug" element={<PlayerRoute />} />
       <Route path="/calendar" element={<CalendarPage />} />
       <Route path="/help" element={<HelpPage />} />
+      <Route path="/commands" element={<CommandsPage />} />
       <Route path="*" element={<main id="main" className="inner-page"><h1>Страница не найдена</h1><Link to="/">На главную</Link></main>} />
     </Routes>
     {!gallery && !calendar && <footer className="footer"><BrandLink />

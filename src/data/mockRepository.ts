@@ -1,4 +1,5 @@
 import type { GalleryQuery, MediaItem, NewsItem, PaimonRepository } from './types';
+import { botCommands } from './botCommands';
 import { calendarEvents } from './mockCalendar';
 import { galleryAuthor, players } from './mockPlayers';
 
@@ -88,5 +89,9 @@ export const mockRepository: PaimonRepository = {
   },
   async listCalendarEvents() {
     return [...calendarEvents].sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title, 'ru'));
+  },
+  async getCalendarVersionNote() { return null; },
+  async listBotCommands() {
+    return botCommands.map(command => ({ ...command, example: { ...command.example } }));
   },
 };

@@ -45,7 +45,7 @@ export const groups = navGroups.map(group => ({
 })).filter(group => group.entries.length > 0);
 export const helpEntry: NavEntry = { label: 'Центр помощи', href: '/help', description: 'Как устроен сайт', icon: HelpCircleIcon, internal: true };
 export const utilityEntries = ([
-  { label: 'Команды бота', href: '/commands', description: 'Справочник команд Паймон', icon: Command },
+  { label: 'Команды бота', href: '/commands', description: 'Справочник команд Паймон', icon: Command, internal: true },
   helpEntry,
 ] satisfies NavEntry[]).filter(navHref);
 export const allEntries = [galleryEntry, ...groups.flatMap(group => group.entries), ...utilityEntries];

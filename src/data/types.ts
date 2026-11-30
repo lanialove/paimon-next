@@ -23,6 +23,18 @@ export interface GalleryQuery {
 
 export type CalendarKind = 'event' | 'banner' | 'stream' | 'player_birthday' | 'character_birthday';
 
+export interface CalendarBanner {
+  category: 'character' | 'weapon' | 'other';
+  version?: string;
+  artwork?: string;
+  featured: Array<{ name: string; image?: string }>;
+}
+
+export interface CalendarVersionNote {
+  title: string;
+  href: string;
+}
+
 export interface CalendarEvent {
   id: string;
   kind: CalendarKind;
@@ -30,6 +42,9 @@ export interface CalendarEvent {
   game?: string;
   start: string;
   end: string;
+  startsAt?: number;
+  endsAt?: number;
+  banner?: CalendarBanner;
   description?: string;
   image?: string;
   cycle?: boolean;
@@ -78,6 +93,21 @@ export interface PlayerProfile extends PlayerSummary {
   news: NewsItem[];
 }
 
+export type BotCommandCategory = 'tags' | 'profile' | 'games';
+
+export interface BotCommand {
+  name: string;
+  title: string;
+  arguments?: string;
+  description: string;
+  category: BotCommandCategory;
+  example: {
+    value?: string;
+    reply: string;
+    hint?: string;
+  };
+}
+
 // This interface describes what the UI needs. The eventual API contract remains to be agreed.
 export interface PaimonRepository {
   listMedia(query: GalleryQuery): Promise<MediaItem[]>;
@@ -86,4 +116,6 @@ export interface PaimonRepository {
   listPlayers(): Promise<PlayerSummary[]>;
   getPlayer(slug: string): Promise<PlayerProfile | null>;
   listCalendarEvents(): Promise<CalendarEvent[]>;
+  getCalendarVersionNote(game: string, version: string): Promise<CalendarVersionNote | null>;
+  listBotCommands(): Promise<BotCommand[]>;
 }

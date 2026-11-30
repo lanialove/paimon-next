@@ -1,12 +1,15 @@
 import { expect, it } from 'vitest';
 import { mockRepository } from '../data/mockRepository';
 import type { CalendarEvent } from '../data/types';
+import { calendarListSections, calendarTiming, currentCalendarVersions } from './calendarListLayout';
 import {
   calendarBounds,
   calendarEventMatches,
   calendarRangeEnd,
   collectCalendarGames,
   layoutCalendar,
+  periodBounds,
+  shiftPeriod,
 } from './calendarLayout';
 
 const events: CalendarEvent[] = [
@@ -78,22 +81,62 @@ it('builds the calendar fixture with local birthdays and November banners', asyn
   expect(listed.findIndex(event => event.id === 'imaginarium')).toBeLessThan(listed.findIndex(event => event.id === 'vega-birthday'));
 });
 
-it('groups inclusive periods across months without repeating long events', async () => {
-  const { listCalendarGroups, periodBounds, shiftPeriod } = await import('./calendarLayout');
+it('groups inclusive periods across months without repeating long events', () => {
   expect(periodBounds('2026-11-28', 'week')).toEqual({ start: '2026-11-28', end: '2026-12-04' });
   expect(shiftPeriod('2026-01-31', 'month', 1)).toBe('2026-02-28');
-  const result = listCalendarGroups([...events, { id: 'one', kind: 'banner', title: 'One', game: 'Genshin Impact', start: '2026-12-01', end: '2026-12-01' }], '2026-11-30', '2026-12-04');
-  expect(result.ongoing.map(event => event.id)).toEqual(['theater', 'raid']);
-  expect(result.upcoming.map(event => event.id)).toEqual(['one']);
-  expect(listCalendarGroups(events, '2026-11-30', '2026-11-30').ongoing.map(event => event.id)).toContain('theater');
+  const calendar = [...events, { ...events[1], id: 'one', start: '2026-12-01', end: '2026-12-01' }];
+  const now = new Date('2026-11-30T12:00:00').getTime();
+  const sections = calendarListSections(calendar, [], [], now);
+  expect(sections.map(({ id, items }) => [id, items.map(item => [item.event.id, item.timing.state])])).toEqual([
+    ['other', [['one', 'upcoming']]],
+    ['event', [['raid', 'active']]],
+    ['challenge', [['theater', 'active']]],
+  ]);
 });
 
-it('combines multiple games and types while keeping birthdays independent of game', async () => {
-  const { listCalendarGroups } = await import('./calendarLayout');
-  const both = listCalendarGroups(events, '2026-11-10', '2026-11-16', ['Genshin Impact', 'Honkai: Star Rail'], ['banner', 'character_birthday']);
-  expect(both.ongoing.map(event => event.id)).toContain('banner');
-  expect(both.upcoming.map(event => event.id)).toContain('rail');
-  expect(both.birthdays.map(event => event.id)).toEqual(['skirk']);
-  expect(listCalendarGroups(events, '2026-11-10', '2026-11-16', ['Genshin Impact'], ['banner']).birthdays).toEqual([]);
+it('combines game and type filters while placing characters, weapons and birthdays in distinct sections', () => {
+  const now = new Date('2026-11-10T12:00:00').getTime();
+  const versionStart = Date.UTC(2026, 10, 4);
+  const phaseEnd = Date.UTC(2026, 10, 24, 12);
+  const versionEnd = Date.UTC(2026, 11, 15, 12);
+  const characterBanner = {
+    category: 'character' as const,
+    featured: [],
+    version: '7.1',
+    artwork: 'https://example.com/version.webp',
+  };
+  const calendar: CalendarEvent[] = [
+    ...events,
+    { ...events[1], id: 'character', startsAt: versionStart, endsAt: phaseEnd, image: 'https://example.com/phase.webp', banner: characterBanner },
+    { ...events[1], id: 'character-next', start: '2026-11-24', end: '2026-12-15', startsAt: phaseEnd, endsAt: versionEnd, banner: characterBanner },
+    { ...events[3], id: 'weapon', banner: { category: 'weapon', featured: [], version: '4.7' } },
+  ];
+  const games = ['Genshin Impact', 'Honkai: Star Rail'];
+  const sections = calendarListSections(calendar, games, ['banner', 'character_birthday'], now);
+  expect(sections.map(section => section.id)).toEqual(['character', 'weapon', 'other', 'birthday']);
+  expect(sections.at(-1)?.items.map(item => item.event.id)).toEqual(['skirk']);
+  expect(calendarListSections(calendar, games.slice(0, 1), ['banner'], now).map(section => section.id)).toEqual(['character', 'other']);
+  const [version] = currentCalendarVersions(calendar, games, now);
+  expect(version).toMatchObject({
+    game: games[0],
+    version: '7.1',
+    image: 'https://example.com/version.webp',
+    start: versionStart,
+    end: versionEnd,
+    endDate: '2026-12-15',
+    urgent: false,
+  });
+  expect(version.remaining).toBeCloseTo((versionEnd - now) / (versionEnd - versionStart), 5);
   expect(calendarEventMatches(events[3], 'Honkai: Star Rail', 'banner')).toBe(true);
+});
+
+it('shows the exact remaining fraction and turns urgent strictly below 72 hours', () => {
+  const day = 86_400_000;
+  const startsAt = Date.UTC(2026, 10, 20, 12);
+  const endsAt = startsAt + 6 * day;
+  const event = { ...events[2], startsAt, endsAt };
+  expect(calendarTiming(event, startsAt - 1)).toMatchObject({ state: 'upcoming', urgent: false });
+  expect(calendarTiming(event, endsAt - 3 * day)).toMatchObject({ state: 'active', remaining: .5, urgent: false });
+  expect(calendarTiming(event, endsAt - 3 * day + 1)).toMatchObject({ state: 'active', urgent: true });
+  expect(calendarTiming(event, endsAt)).toMatchObject({ state: 'ended', remaining: 0, urgent: false });
 });

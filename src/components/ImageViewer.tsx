@@ -4,14 +4,15 @@ import { Link } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, Copy01Icon, Download01Icon, UserIcon } from '@hugeicons/core-free-icons';
 import type { MediaItem } from '../data/types';
+import { StatusPill, type StatusPillNotice } from './StatusPill';
 
 export function ImageViewer({ item, items, onClose, onSelect }: { item: MediaItem; items: MediaItem[]; onClose: () => void; onSelect: (item: MediaItem) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const backgroundPress = useRef<{ x: number; y: number; id: number } | null>(null);
-  const [message, setMessage] = useState('');
+  const [status, setStatus] = useState<StatusPillNotice | null>(null);
+  const statusSequence = useRef(0);
   const [authorOpen, setAuthorOpen] = useState(false);
-  const messageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const authorRef = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
   const reduced = useReducedMotion();
@@ -27,14 +28,12 @@ export function ImageViewer({ item, items, onClose, onSelect }: { item: MediaIte
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     node.showModal();
-    return () => { clearTimeout(closeTimer.current); clearTimeout(messageTimer.current); node.close(); document.body.style.overflow = oldOverflow; };
+    return () => { clearTimeout(closeTimer.current); node.close(); document.body.style.overflow = oldOverflow; };
   }, []);
-  useEffect(() => { setMessage(''); setAuthorOpen(false); clearTimeout(messageTimer.current); }, [item.id]);
+  useEffect(() => { setStatus(null); setAuthorOpen(false); }, [item.id]);
 
-  function notify(text: string) {
-    clearTimeout(messageTimer.current);
-    setMessage(text);
-    messageTimer.current = setTimeout(() => setMessage(''), 3000);
+  function notify(message: string, tone: 'success' | 'download' | 'error') {
+    setStatus({ id: ++statusSequence.current, message, tone });
   }
 
   function closeViewer() {
@@ -65,8 +64,8 @@ export function ImageViewer({ item, items, onClose, onSelect }: { item: MediaIte
       const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error();
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      notify('Изображение скопировано');
-    } catch { notify('Не удалось скопировать изображение. Попробуйте скачать его.'); }
+      notify('Скопировано', 'success');
+    } catch { notify('Не удалось скопировать', 'error'); }
   }
 
   return <dialog ref={dialog} className={'image-viewer' + (closing ? ' is-closing' : '')} aria-label="Просмотр изображения" onCancel={event => { event.preventDefault(); event.stopPropagation(); closeViewer(); }}
@@ -102,15 +101,15 @@ export function ImageViewer({ item, items, onClose, onSelect }: { item: MediaIte
       <button className="viewer-arrow viewer-next" type="button" disabled={!next} onClick={() => next && onSelect(next)} aria-label="Следующее изображение" title="Следующее изображение"><HugeiconsIcon icon={ArrowRight01Icon} size={22} /></button>
     </div>
     <div className="viewer-bottom">
-      <div className="viewer-toast" role="status" aria-live="polite">{message && <span>{message}</span>}</div>
       <div className="viewer-actions">
         <button className="viewer-pill" type="button" onClick={copyImage} aria-label="Скопировать изображение" title="Скопировать изображение"><HugeiconsIcon icon={Copy01Icon} size={21} /></button>
         <div className="viewer-author-wrap" ref={authorRef}>
           <button className="viewer-author" type="button" aria-label={item.author ? `Автор: ${item.author.name}` : 'Автор не указан'} aria-expanded={authorOpen} aria-controls="viewer-author-popover" onClick={() => setAuthorOpen(open => !open)}>{item.author?.avatar ? <img src={item.author.avatar} alt="" /> : <HugeiconsIcon icon={UserIcon} size={21} />}</button>
           {authorOpen && <div id="viewer-author-popover" className="viewer-author-popover surface-panel"><strong>{item.author?.name ?? 'Автор не указан'}</strong>{item.author && <Link to={item.author.href}>Открыть профиль</Link>}</div>}
         </div>
-        <a className="viewer-pill" href={item.image} download onClick={() => notify('Скачивание началось')} aria-label="Скачать изображение" title="Скачать изображение"><HugeiconsIcon icon={Download01Icon} size={21} /></a>
+        <a className="viewer-pill" href={item.image} download onClick={() => notify('Скачивание началось', 'download')} aria-label="Скачать изображение" title="Скачать изображение"><HugeiconsIcon icon={Download01Icon} size={21} /></a>
       </div>
     </div>
+    <StatusPill notice={status} placement="viewer" />
   </dialog>;
 }
