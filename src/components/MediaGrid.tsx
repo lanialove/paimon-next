@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { Toggle } from '@base-ui/react/toggle';
@@ -27,25 +27,29 @@ function Reaction({ item, saved }: { item: MediaItem; saved?: boolean }) {
   </Toggle>;
 }
 
-function Artwork({ item, search }: { item: MediaItem; search: string }) {
+type Measure = (id: string, width: number, height: number) => void;
+
+function Artwork({ item, search, onMeasure }: { item: MediaItem; search: string; onMeasure: Measure }) {
   return <article className="art-tile" data-art-id={item.id}>
     <Link to={'/media/' + item.id + search} aria-label={'Открыть: ' + item.alt}>
-      <img src={item.image} alt={item.alt} width={item.width} height={item.height} loading="lazy" />
+      <img src={item.image} alt={item.alt} width={item.width ?? 1200} height={item.height ?? 900} loading="lazy"
+        onLoad={event => onMeasure(item.id, event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)} />
       {item.kind !== 'photo' && <span className="media-kind"><HugeiconsIcon icon={item.kind === 'video' ? PlayIcon : LinkSquareIcon} size={18} /></span>}
     </Link>
   </article>;
 }
 
-function SelectedArtwork({ item, search, onView }: { item: MediaItem; search: string; onView?: () => void }) {
+function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem; search: string; onView?: () => void; onMeasure: Measure }) {
   const reduced = useReducedMotion();
   return <motion.article className="selected-art" data-art-id={item.id} aria-label={item.alt}
-    style={{ '--image-ratio': item.width / item.height } as CSSProperties}
+    style={{ '--image-ratio': (item.width ?? 1200) / (item.height ?? 900) } as CSSProperties}
     initial={{ opacity: 0, y: reduced ? 0 : 12 }} animate={{ opacity: 1, y: 0 }}
     transition={{ duration: reduced ? 0 : 0.32, ease: 'easeOut' }}>
     {item.kind === 'video' && item.sourceUrl
       ? <video controls poster={item.image} src={item.sourceUrl} />
       : <div className="selected-image-wrap"><Link className="selected-image" to={'/media' + search} aria-label="Свернуть материал" title="Свернуть материал">
-          <motion.img src={item.image} width={item.width} height={item.height} alt={item.alt}
+          <motion.img src={item.image} width={item.width ?? 1200} height={item.height ?? 900} alt={item.alt}
+            onLoad={event => onMeasure(item.id, event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
             initial={{ opacity: reduced ? 1 : 0.75, scale: reduced ? 1 : 0.94 }}
             animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduced ? 0 : 0.4, ease: 'easeOut' }} />
         </Link>{item.kind === 'photo' && onView && <button className="open-viewer" type="button" onClick={onView} aria-label="Открыть изображение на весь экран" title="Открыть на весь экран"><HugeiconsIcon icon={FullScreenIcon} size={20} /></button>}</div>}
@@ -141,10 +145,19 @@ function useMasonry(items: MediaItem[], selectedId?: string) {
 }
 
 export function MediaGrid({ items, selected, search = '', onView }: { items: MediaItem[]; selected?: MediaItem | null; search?: string; onView?: () => void }) {
-  const { root, rememberPositions } = useMasonry(items, selected?.id);
+  const [dimensions, setDimensions] = useState<Record<string, { width: number; height: number }>>({});
+  const onMeasure = useCallback<Measure>((id, width, height) => {
+    if (!width || !height) return;
+    setDimensions(current => current[id]?.width === width && current[id]?.height === height
+      ? current
+      : { ...current, [id]: { width, height } });
+  }, []);
+  const measuredItems = items.map(item => dimensions[item.id] ? { ...item, ...dimensions[item.id] } : item);
+  const measuredSelected = selected ? measuredItems.find(item => item.id === selected.id) ?? selected : null;
+  const { root, rememberPositions } = useMasonry(measuredItems, measuredSelected?.id);
   return <div ref={root} onClickCapture={rememberPositions} className={'art-wall' + (selected ? ' expanded' : '')}>
-    {selected && <SelectedArtwork item={selected} key={selected.id} search={search} onView={onView} />}
-    {items.filter(item => item.id !== selected?.id).map(item => <Artwork item={item} search={search} key={item.id} />)}
+    {measuredSelected && <SelectedArtwork item={measuredSelected} key={measuredSelected.id} search={search} onView={onView} onMeasure={onMeasure} />}
+    {measuredItems.filter(item => item.id !== selected?.id).map(item => <Artwork item={item} search={search} key={item.id} onMeasure={onMeasure} />)}
   </div>;
 }
 

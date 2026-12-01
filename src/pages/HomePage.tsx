@@ -18,8 +18,8 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
   useEffect(() => {
     document.title = 'Paimon — летопись сообщества';
     let active = true;
-    Promise.all([repository.listMedia({ sort: 'newest' }), repository.listNews()])
-      .then(([items, posts]) => { if (active) { setMedia(items.slice(0, 6)); setNews(posts); } })
+    Promise.all([repository.listMediaPage({ sort: 'newest' }), repository.listNews()])
+      .then(([result, posts]) => { if (active) { setMedia(result.items.slice(0, 6)); setNews(posts); } })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, []);

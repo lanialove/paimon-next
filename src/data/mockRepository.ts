@@ -64,10 +64,18 @@ const news: NewsItem[] = [
   { id: 'gallery', title: 'Новые работы в галерее', description: 'В галерее появились иллюстрации с героями Тейвата и Звёздного экспресса.', publishedAt: '2026-11-20', authorSlug: 'lyra' },
 ];
 
+function filterMedia(query: GalleryQuery) {
+  return media.filter(item => (!query.kind || item.kind === query.kind) && (!query.tag || item.tags.some(tag => tag.toLocaleLowerCase('ru') === query.tag?.toLocaleLowerCase('ru'))) && (!query.from || item.publishedAt >= query.from) && (!query.to || item.publishedAt <= query.to))
+    .sort((a, b) => query.sort === 'oldest' ? a.publishedAt.localeCompare(b.publishedAt) : b.publishedAt.localeCompare(a.publishedAt));
+}
+
 export const mockRepository: PaimonRepository = {
+  async listMediaPage(query: GalleryQuery, page = 1) {
+    const items = filterMedia(query);
+    return { items: items.slice((page - 1) * 24, page * 24), page, pages: Math.max(Math.ceil(items.length / 24), 1), total: items.length };
+  },
   async listMedia(query: GalleryQuery) {
-    return media.filter(item => (!query.kind || item.kind === query.kind) && (!query.tag || item.tags.some(tag => tag.toLocaleLowerCase('ru') === query.tag?.toLocaleLowerCase('ru'))) && (!query.from || item.publishedAt >= query.from) && (!query.to || item.publishedAt <= query.to))
-      .sort((a, b) => query.sort === 'oldest' ? a.publishedAt.localeCompare(b.publishedAt) : b.publishedAt.localeCompare(a.publishedAt));
+    return filterMedia(query);
   },
   async getMedia(id) { return media.find(item => item.id === id) ?? null; },
   async listNews() { return news; },

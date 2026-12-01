@@ -13,6 +13,10 @@ export function GalleryPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [items, setItems] = useState<MediaItem[] | null>(null);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [directItem, setDirectItem] = useState<MediaItem | null | undefined>(undefined);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -30,8 +34,16 @@ export function GalleryPage() {
   useEffect(() => {
     let active = true;
     setFailed(false);
-    repository.listMedia({ kind, tag, from, to, sort }).then(result => {
-      if (active) setItems(result);
+    setItems(null);
+    setPage(1);
+    setPages(1);
+    repository.listMediaPage({ kind, tag, from, to, sort }).then(result => {
+      if (active) {
+        setItems(result.items);
+        setPage(result.page);
+        setPages(result.pages);
+        setTotal(result.total);
+      }
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [kind, tag, from, to, sort]);
@@ -72,6 +84,21 @@ export function GalleryPage() {
     else setParams(next, { replace: true });
   }
 
+  function loadMore() {
+    if (loadingMore || page >= pages) return;
+    setLoadingMore(true);
+    setFailed(false);
+    repository.listMediaPage({ kind, tag, from, to, sort }, page + 1).then(result => {
+      setItems(current => {
+        const existing = new Set((current ?? []).map(item => item.id));
+        return [...(current ?? []), ...result.items.filter(item => !existing.has(item.id))];
+      });
+      setPage(result.page);
+      setPages(result.pages);
+      setTotal(result.total);
+    }).catch(() => setFailed(true)).finally(() => setLoadingMore(false));
+  }
+
   return <main id="main" className="gallery-page">
     <h1 className="sr-only">Галерея</h1>
     {failed ? <p role="alert">Не удалось загрузить галерею.</p> :
@@ -79,6 +106,10 @@ export function GalleryPage() {
       id && directItem === null && !selected ? <div className="gallery-empty"><h2>Материал не найден</h2><Link to={'/media' + suffix}>Вернуться в галерею</Link></div> :
       !items.length && !id ? <div className="gallery-empty"><h2>Ничего не нашлось</h2><button onClick={() => setParams({})}>Сбросить фильтры</button></div> :
       <MediaGrid items={items} selected={selected} search={suffix} onView={() => setViewerOpen(true)} />}
+    {items && page < pages && !id && <div className="gallery-load-more">
+      <button type="button" disabled={loadingMore} onClick={loadMore}>{loadingMore ? 'Загружаем…' : 'Показать ещё'}</button>
+      <span>{items.length} из {total}</span>
+    </div>}
     {viewerOpen && selected && items && <ImageViewer item={selected} items={items} onClose={() => setViewerOpen(false)} onSelect={item => navigate('/media/' + item.id + suffix, { replace: true })} />}
     <div ref={toolbar} className="gallery-tools">
       <div className="gallery-pill island">
