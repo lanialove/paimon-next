@@ -1,0 +1,99 @@
+name: CI and deploy Next
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: paimon-next-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_LEGACY_SITE_URL: https://murrlestia.ru
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paimon-next-dist
+          path: dist
+          retention-days: 1
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: next-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: paimon-next-dist
+          path: dist
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+      - name: Publish release
+        id: publish
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+          archive="$RUNNER_TEMP/paimon-next-$GITHUB_SHA.tar.gz"
+          remote_archive="/tmp/paimon-next-$GITHUB_SHA.tar.gz"
+          tar -czf "$archive" -C dist .
+
+          previous=$(ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "basename \$(readlink -f /opt/paimon/next/current)")
+          printf 'previous_release=%s\n' "$previous" >> "$GITHUB_OUTPUT"
+
+          scp -P "$DEPLOY_PORT" "$archive" "$DEPLOY_USER@$DEPLOY_HOST:$remote_archive"
+          scp -P "$DEPLOY_PORT" deploy/publish.sh "$DEPLOY_USER@$DEPLOY_HOST:/tmp/paimon-next-publish.sh"
+          ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "install -m 755 /tmp/paimon-next-publish.sh /opt/paimon/next/publish.sh && /opt/paimon/next/publish.sh publish '$GITHUB_SHA' '$remote_archive' && rm -f '$remote_archive' /tmp/paimon-next-publish.sh"
+      - name: Verify and roll back on failure
+        if: steps.publish.outcome == 'success'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          NEXT_ADMIN_PASSWORD: ${{ secrets.NEXT_ADMIN_PASSWORD }}
+          PREVIOUS_RELEASE: ${{ steps.publish.outputs.previous_release }}
+        run: |
+          set -euo pipefail
+          healthy=false
+          for attempt in {1..10}; do
+            if curl --fail --silent --show-error --user "admin:$NEXT_ADMIN_PASSWORD" https://next.murrlestia.ru/ > /dev/null; then
+              healthy=true
+              break
+            fi
+            sleep 3
+          done
+
+          if [[ $healthy != true ]]; then
+            ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "/opt/paimon/next/publish.sh rollback '$PREVIOUS_RELEASE'"
+            exit 1
+          fi
+
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' https://next.murrlestia.ru/)
+          [[ $status == 401 ]]
