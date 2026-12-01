@@ -26,6 +26,9 @@
 .art-tags { font-size:clamp(.82rem,.94vw,1.5rem); }
 .art-tags a:hover { text-decoration:underline; }
 .gallery-empty { text-align:center; margin:12vh 0; }
+.gallery-load-more { display:flex; align-items:center; justify-content:center; gap:14px; padding:32px 0 96px; color:var(--muted); }
+.gallery-load-more button { min-height:44px; padding:0 20px; border:1px solid var(--line); border-radius:var(--radius-pill); background:var(--pill); color:var(--bg); }
+.gallery-load-more button:disabled { opacity:.6; }
 .gallery-tools { position:fixed; z-index:29; left:50%; translate:-50%; bottom:clamp(18px,2vw,52px); }
 .gallery-pill { display:flex; align-items:center; gap:clamp(4px,.6vw,16px); padding:clamp(2px,.24vw,6px) clamp(6px,.65vw,16px); border-radius:var(--radius-pill); corner-shape:round; }
 .gallery-pill span { font:400 clamp(16px,.94vw,24px)/1.6 var(--display); }

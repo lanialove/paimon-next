@@ -883,7 +883,7 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                 {media.map(item => (
                   <li key={item.id}>
                     <Link to={'/media/' + item.id} className="player-work">
-                      <img src={item.image} width={item.width} height={item.height} alt="" loading="lazy" />
+                      <img src={item.image} width={item.width ?? 1200} height={item.height ?? 900} alt="" loading="lazy" />
                       <span>{item.alt}<HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden="true" /></span>
                     </Link>
                   </li>

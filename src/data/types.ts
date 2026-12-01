@@ -5,8 +5,8 @@ export interface MediaItem {
   kind: MediaKind;
   image: string;
   alt: string;
-  width: number;
-  height: number;
+  width?: number;
+  height?: number;
   author?: { name: string; href: string; avatar?: string };
   tags: string[];
   publishedAt: string;
@@ -19,6 +19,13 @@ export interface GalleryQuery {
   from?: string;
   to?: string;
   sort: 'newest' | 'oldest';
+}
+
+export interface Page<T> {
+  items: T[];
+  page: number;
+  pages: number;
+  total: number;
 }
 
 export type CalendarKind = 'event' | 'banner' | 'stream' | 'player_birthday' | 'character_birthday';
@@ -108,8 +115,8 @@ export interface BotCommand {
   };
 }
 
-// This interface describes what the UI needs. The eventual API contract remains to be agreed.
 export interface PaimonRepository {
+  listMediaPage(query: GalleryQuery, page?: number): Promise<Page<MediaItem>>;
   listMedia(query: GalleryQuery): Promise<MediaItem[]>;
   getMedia(id: string): Promise<MediaItem | null>;
   listNews(): Promise<NewsItem[]>;

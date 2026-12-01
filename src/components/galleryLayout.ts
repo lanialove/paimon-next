@@ -7,7 +7,7 @@ export function artworkRow(items: MediaItem[], id: string, columns: number, widt
   for (const item of items) {
     const index = heights.indexOf(Math.min(...heights));
     if (item.id === id) return Math.round(heights[index]) + 1;
-    heights[index] += Math.ceil(columnWidth * item.height / item.width + gap);
+    heights[index] += Math.ceil(columnWidth * (item.height ?? 900) / (item.width ?? 1200) + gap);
   }
   return 1;
 }
