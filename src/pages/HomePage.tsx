@@ -3,14 +3,12 @@ import { Link } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDownDoubleIcon, Search01Icon } from '@hugeicons/core-free-icons';
 import { motion } from 'motion/react';
-import { legacyHref } from '../app/navigation';
 import { MediaGrid, MediaGridSkeleton } from '../components/MediaGrid';
 import { Skeleton } from '../components/Skeleton';
 import { repository } from '../data/repository';
 import type { MediaItem, NewsItem } from '../data/types';
 
 const formatDate = (value: string) => new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(value + 'T00:00:00Z'));
-const newsHref = legacyHref('/news');
 
 export function HomePage({ openSearch }: { openSearch: () => void }) {
   const [media, setMedia] = useState<MediaItem[] | null>(null);
@@ -49,7 +47,7 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
     </section>
     {failed && <div className="section load-error" role="status">Не удалось загрузить материалы. Попробуйте обновить страницу.</div>}
     {!failed && (news === null || news.length > 0) && <section className="content-section section" aria-labelledby="news-title" aria-busy={news === null}>
-      <div className="section-heading"><div><p className="section-kicker">Новости сообщества</p><h2 id="news-title">Что нового?</h2></div>{newsHref && <a className="text-link" href={newsHref}>Все новости</a>}</div>
+      <div className="section-heading"><div><p className="section-kicker">Новости сообщества</p><h2 id="news-title">Что нового?</h2></div><Link className="text-link" to="/news">Все новости</Link></div>
       <div className="news-list">
         {news === null
           ? Array.from({ length: 3 }, (_, index) => (
@@ -62,7 +60,7 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
                 </div>
               </div>
             ))
-          : news.map(post => <article className="news-item" key={post.id}><time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time><div><h3>{post.href ? <a href={post.href}>{post.title}</a> : post.title}</h3><p>{post.description}</p></div></article>)}
+          : news.map(post => <article className="news-item" key={post.id}><time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time><div><h3><Link to={'/news/' + encodeURIComponent(post.id)}>{post.title}</Link></h3><p>{post.description}</p></div></article>)}
       </div>
     </section>}
     {!failed && (media === null || media.length > 0) && <section className="content-section section home-gallery" aria-labelledby="gallery-title" aria-busy={media === null}>

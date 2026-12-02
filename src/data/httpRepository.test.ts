@@ -45,6 +45,19 @@ describe('createApiRepository', () => {
 
     await expect(api.getMedia('missing')).resolves.toBeNull();
     await expect(api.getPlayer('missing')).resolves.toBeNull();
+    await expect(api.getNews('missing')).resolves.toBeNull();
+  });
+
+  it('loads full news content, cover and tags, while preserving API errors', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ id: '4', title: 'Календарь', description: 'События', publishedAt: '2026-11-22', authorSlug: '1', content: '**Календарь**', coverImage: '/cover.png', coverAlt: 'События', tags: ['обновление'] }))
+      .mockResolvedValueOnce(response({ detail: 'failed' }, 500));
+    vi.stubGlobal('fetch', fetchMock);
+    const api = createApiRepository('https://murrlestia.ru/api/v1');
+
+    await expect(api.getNews('4')).resolves.toMatchObject({ content: '**Календарь**', coverImage: '/cover.png', coverAlt: 'События', tags: ['обновление'], authorSlug: '1' });
+    await expect(api.getNews('5')).rejects.toThrow('API HTTP 500');
+    expect(new URL(fetchMock.mock.calls[0][0]).pathname).toBe('/api/v1/news/4');
   });
 
   it('normalizes nullable fields in player profiles', async () => {

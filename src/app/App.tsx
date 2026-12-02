@@ -9,6 +9,7 @@ import { GalleryPage } from '../pages/GalleryPage';
 import { PlayerRoute, PlayersPage } from '../pages/PlayersPage';
 import { CalendarPage } from '../pages/CalendarPage';
 import { CommandsPage } from '../pages/CommandsPage';
+import { NewsPage, NewsArticlePage } from '../pages/NewsPage';
 
 function HelpPage() {
   useEffect(() => { document.title = 'Центр помощи — Paimon'; }, []);
@@ -37,6 +38,8 @@ export function App() {
       <Route path="/calendar" element={<CalendarPage />} />
       <Route path="/help" element={<HelpPage />} />
       <Route path="/commands" element={<CommandsPage />} />
+      <Route path="/news" element={<NewsPage />} />
+      <Route path="/news/:id" element={<NewsArticlePage />} />
       <Route path="*" element={<main id="main" className="inner-page"><h1>Страница не найдена</h1><Link to="/">На главную</Link></main>} />
     </Routes>
     {!gallery && !calendar && <footer className="footer"><BrandLink />

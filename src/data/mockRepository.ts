@@ -78,6 +78,10 @@ export const mockRepository: Omit<PaimonRepository, 'listCalendarEvents' | 'getC
   },
   async getMedia(id) { return media.find(item => item.id === id) ?? null; },
   async listNews() { return news; },
+  async getNews(id) {
+    const item = news.find(post => post.id === id);
+    return item ? { ...item, content: item.description, tags: [] } : null;
+  },
   async listPlayers() {
     return players.map(({ slug, name, avatar, role, games, characters }) => ({
       slug, name, avatar, role, games,
