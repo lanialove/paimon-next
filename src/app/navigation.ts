@@ -32,7 +32,7 @@ const navGroups: NavGroup[] = [
     { label: 'Новости', href: '/news', description: 'Что нового на сайте', icon: Newspaper, internal: true },
     { label: 'Календарь', href: '/calendar', description: 'События и дни рождения', icon: CalendarDays, internal: true },
     { label: 'Лор', href: '/lore', description: 'Истории и шутки чата', icon: ScrollText },
-    { label: 'Карта чата', href: '/insights', description: 'Слова и их связи', icon: Map },
+    { label: 'Карта чата', href: '/insights', description: 'Слова и их связи', icon: Map, internal: true },
   ] },
   { label: 'Активности', entries: [
     { label: 'Тирлисты', href: '/tierlists', description: 'Рейтинги игроков', icon: ListFilter },

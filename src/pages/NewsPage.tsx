@@ -20,7 +20,7 @@ export function articleLink(href: string): { href: string; internal: boolean } |
     const url = new URL(href, 'https://murrlestia.ru');
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
     const knownSite = url.hostname === 'murrlestia.ru' || url.hostname === 'next.murrlestia.ru';
-    const migrated = /^\/(?:news|users|media|calendar|commands|help)(?:\/|$)/.test(url.pathname) || url.pathname === '/';
+    const migrated = /^\/(?:news|users|media|calendar|commands|help|insights)(?:\/|$)/.test(url.pathname) || url.pathname === '/';
     if (knownSite && migrated) return { href: url.pathname + url.search + url.hash, internal: true };
     return { href: url.href, internal: false };
   } catch { return null; }

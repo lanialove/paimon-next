@@ -162,6 +162,7 @@ export interface BotCommand {
 }
 
 export interface PaimonRepository {
+  getInsights(period: string): Promise<InsightsResponse>;
   listMediaPage(query: GalleryQuery, page?: number): Promise<Page<MediaItem>>;
   listMedia(query: GalleryQuery): Promise<MediaItem[]>;
   getMedia(id: string): Promise<MediaItem | null>;
@@ -173,4 +174,13 @@ export interface PaimonRepository {
   listCalendarEvents(): Promise<CalendarEvent[]>;
   getCalendarVersion(game: string, date: string, bannerVersion?: string): Promise<CalendarVersion | null>;
   listBotCommands(): Promise<BotCommand[]>;
+}
+
+export interface InsightRelation { word: string; count: number; score: number }
+export interface InsightNode { word: string; count: number; x: number; y: number; related: InsightRelation[] }
+export interface InsightEdge { source: string; target: string; count: number; score: number }
+export interface InsightsResponse {
+  years: string[];
+  selected_period: string;
+  insights: { date_range: string; first_date: string | null; last_date: string | null; map: { nodes: InsightNode[]; edges: InsightEdge[] } };
 }
