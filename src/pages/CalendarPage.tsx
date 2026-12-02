@@ -60,7 +60,8 @@ export function CalendarPage() {
   const backButton = useRef<HTMLButtonElement | null>(null);
   const drag = useRef<{ pointerId: number; x: number; left: number; moved: boolean } | null>(null);
   const [frame, setFrame] = useState<{ start: string; end: string } | null>(null);
-  const [detailId, setDetailId] = useState<string>();
+  const [detailSelection, setDetailSelection] = useState<{ id: string; itemId?: string }>();
+  const detailId = detailSelection?.id;
   const [jumpToBanners, setJumpToBanners] = useState(false);
   const detail = events?.find(event => event.id === detailId);
   const [now, setNow] = useState(Date.now);
@@ -179,7 +180,7 @@ export function CalendarPage() {
       document.removeEventListener('keydown', onKey, true);
     };
   }, [pickerOpen]);
-  useEffect(() => { setDetailId(undefined); }, [view, params]);
+  useEffect(() => { setDetailSelection(undefined); }, [view, params]);
   useEffect(() => {
     if (!jumpToBanners) return;
     const target = document.getElementById('calendar-banners');
@@ -267,10 +268,10 @@ export function CalendarPage() {
     node.scrollLeft = state.left - distance;
   }
 
-  function openDetail(event: CalendarEvent, source: HTMLButtonElement) {
+  function openDetail(event: CalendarEvent, source: HTMLButtonElement, itemId?: string) {
     if (event.kind === 'character_birthday') return;
     source.focus({ preventScroll: true });
-    setDetailId(event.id);
+    setDetailSelection({ id: event.id, itemId });
     setFiltersOpen(false);
     setPickerOpen(false);
   }
@@ -312,6 +313,7 @@ export function CalendarPage() {
           <CalendarListSections
             sections={sections}
             openedId={detailId}
+            openedItemId={detailSelection?.itemId}
             onOpen={openDetail}
             portrait={event => portraitOf(event, players)}
           />
@@ -522,8 +524,8 @@ export function CalendarPage() {
       </div>
 
       <AnimatePresence>
-        {detail && <CalendarEventDialog key={detail.id} event={detail} profile={birthdayHref(detail)}
-          avatar={portraitOf(detail, players)} onClose={() => setDetailId(undefined)} />}
+        {detail && <CalendarEventDialog key={detail.id} event={detail} itemId={detailSelection?.itemId} profile={birthdayHref(detail)}
+          avatar={portraitOf(detail, players)} onClose={() => setDetailSelection(undefined)} />}
       </AnimatePresence>
     </main>
   );

@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { version } from '../../package.json';
-import { BrandLink } from '../components/BrandLink';
 import { Link, Route, Routes, useLocation } from 'react-router';
 import { MotionConfig } from 'motion/react';
-import { Destination, Header } from './Header';
-import { allEntries, utilityEntries } from './navigation';
+import { Header } from './Header';
+import { SiteFooter } from './SiteFooter';
 import { HomePage } from '../pages/HomePage';
 import { GalleryPage } from '../pages/GalleryPage';
 import { PlayerRoute, PlayersPage } from '../pages/PlayersPage';
@@ -12,12 +10,7 @@ import { CalendarPage } from '../pages/CalendarPage';
 import { InsightsPage } from '../pages/InsightsPage';
 import { CommandsPage } from '../pages/CommandsPage';
 import { NewsPage, NewsArticlePage } from '../pages/NewsPage';
-
-function HelpPage() {
-  useEffect(() => { document.title = 'Центр помощи — Paimon'; }, []);
-  return <main id="main" className="inner-page"><h1>Центр помощи</h1><dl>{allEntries.filter(entry=>entry.href !== '/help').map(entry =>
-    <div key={entry.href}><dt><Destination entry={entry}>{entry.label}</Destination></dt><dd>{entry.description}</dd></div>)}</dl></main>;
-}
+import { HelpPage } from '../pages/HelpPage';
 
 export function App() {
   const [search, setSearch] = useState(false);
@@ -60,14 +53,13 @@ export function App() {
       <Route path="/users/:slug" element={<PlayerRoute />} />
       <Route path="/insights" element={<InsightsPage />} />
       <Route path="/calendar" element={<CalendarPage />} />
-      <Route path="/help" element={<HelpPage />} />
+      <Route path="/help" element={<HelpPage openSiteSearch={openSearch} />} />
       <Route path="/commands" element={<CommandsPage />} />
       <Route path="/news" element={<NewsPage />} />
       <Route path="/news/:id" element={<NewsArticlePage />} />
       <Route path="*" element={<main id="main" className="inner-page"><h1>Страница не найдена</h1><Link to="/">На главную</Link></main>} />
     </Routes>
-    {!gallery && !calendar && !insights && <footer className="footer"><div className="footer-brand"><BrandLink /><span>Версия {version}</span></div>
-      <nav>{utilityEntries.map(entry=><Destination entry={entry} key={entry.href}>{entry.label}</Destination>)}</nav><em>Берегите воспоминания и друг друга</em></footer>}
+    {!gallery && !calendar && !insights && <SiteFooter />}
   </MotionConfig>;
 }
 

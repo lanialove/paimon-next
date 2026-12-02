@@ -33,10 +33,10 @@ export function normalizePlayerSort(value: string | null): PlayerSort {
   return 'name-asc';
 }
 
-export function collectSpecialRoles(players: PlayerSummary[]): string[] {
+export function collectRoles(players: PlayerSummary[]): string[] {
   const roles = new Set<string>();
   for (const player of players) {
-    if (player.role && getTitleTier(player.role) !== 'traveler') {
+    if (player.role) {
       roles.add(player.role);
     }
   }
@@ -115,7 +115,7 @@ export interface PlayerCatalogGroup {
   players: PlayerSummary[];
 }
 
-const ROLE_GROUP_TITLES = ['Архонты', 'Старшие титулы', 'Путники', 'Без титула'] as const;
+const ROLE_GROUP_TITLES = ['Архонты', 'Старшие титулы', 'Другие титулы', 'Без титула'] as const;
 
 export function groupPlayers(players: PlayerSummary[], filters: PlayersCatalogFilters): PlayerCatalogGroup[] {
   if (filters.query.trim() || filters.sort === 'characters') {

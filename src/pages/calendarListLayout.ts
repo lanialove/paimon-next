@@ -105,11 +105,11 @@ export function calendarVersionProgress({ start, end }: CalendarVersion, date: s
   return (endDay - Date.parse(date)) / (endDay - startDay);
 }
 
-// A common progress indicator is valid only when both boundaries match.
-export function groupCalendarBanners<T extends { timing: { start: number; end: number } }>(items: T[]): T[][] {
+// Sharing a start heading allows different end dates. Sharing progress requires the same full window.
+export function groupCalendarBanners<T extends { timing: { start: number; end: number } }>(items: T[], by: 'window' | 'start' = 'window'): T[][] {
   const groups = new Map<string, T[]>();
   for (const item of items) {
-    const key = `${item.timing.start}:${item.timing.end}`;
+    const key = by === 'start' ? String(item.timing.start) : `${item.timing.start}:${item.timing.end}`;
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
   return [...groups.values()];

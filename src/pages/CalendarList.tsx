@@ -13,6 +13,7 @@ import {
 import { repository } from '../data/repository';
 import type { CalendarBannerItem, CalendarEvent, CalendarVersion } from '../data/types';
 import { CALENDAR_REFRESH_MS } from '../data/liveCalendar';
+import { CalendarBannerImage } from './CalendarBannerImage';
 import { CalendarDetailDialog } from './CalendarDetailDialog';
 import { measureCard } from '../components/measureCard';
 import { SmoothImage } from '../components/SmoothImage';
@@ -126,16 +127,73 @@ export function CalendarGamePicker({ games, selectedGame, onSelect }: {
   );
 }
 
-export function CalendarListSections({ sections, openedId, onOpen, portrait }: {
+type OpenCalendarEvent = (event: CalendarEvent, source: HTMLButtonElement, itemId?: string) => void;
+type BannerGroupItem = ReturnType<typeof calendarListSections>[number]['items'][number] & { section: CalendarSection };
+type BannerEquipment = { event: CalendarEvent; item: CalendarBannerItem };
+
+function weaponPreview(event: CalendarEvent) {
+  return (event.banner?.items ?? []).filter(item => item.rarity !== '4' && item.rarity !== 'A');
+}
+
+function CalendarBannerGroup({ group, showTiming, openedId, openedItemId, onOpen }: {
+  group: BannerGroupItem[]; showTiming: boolean; openedId?: string; openedItemId?: string; onOpen: OpenCalendarEvent;
+}) {
+  const [first] = group;
+  const game = first.event.game;
+  const genshin = game === 'Genshin Impact';
+  const adaptive = game === 'Honkai: Star Rail' || game === 'Zenless Zone Zero';
+  const equipmentKind = game === 'Honkai: Star Rail' ? 'light_cone' : 'w_engine';
+  const weapons = group.filter(entry => entry.section === 'weapon');
+  const equipment = weapons.flatMap(({ event }) => (genshin ? (event.banner?.featured ?? []).filter(item => item.rarity !== '4') : weaponPreview(event))
+    .filter(item => item.kind === (genshin ? 'weapon' : equipmentKind))
+    .map(item => ({ event, item })));
+  const assigned = new Set<CalendarBannerItem>();
+  const characters = group.filter(entry => entry.section === 'character').flatMap<{ event: CalendarEvent; hero?: CalendarBannerItem; single: boolean }>(({ event }) => {
+    const cast = event.banner?.featured.filter(item => item.kind === 'character') ?? [];
+    return cast.length ? cast.map(hero => ({ event, hero, single: cast.length === 1 })) : [{ event, hero: undefined, single: true }];
+  });
+  const wide = game === 'Honkai: Star Rail' && characters.length === 1;
+  const cards = characters.map(({ event, hero, single }, index) => {
+    // Genshin follows the existing positional pairing. Other games require a signature ID.
+    const weapon = genshin ? equipment[index] : adaptive && hero?.signatureId ? equipment.find(candidate =>
+      candidate.item.id === hero.signatureId && !assigned.has(candidate.item)
+      && (!event.banner?.version || !candidate.event.banner?.version || event.banner.version === candidate.event.banner.version)) : undefined;
+    if (weapon) assigned.add(weapon.item);
+    return <CharacterBanner key={`${event.id}:${hero?.id ?? ''}`} event={event} hero={hero} single={single} wide={wide} weapon={weapon}
+      open={openedId === event.id && (!openedItemId || openedItemId === hero?.id)}
+      weaponOpen={openedId === weapon?.event.id && !!weapon && (!openedItemId || openedItemId === weapon.item.id)} onOpen={onOpen} />;
+  });
+  const previews = weapons.flatMap(entry => {
+    const roster = weaponPreview(entry.event);
+    const remaining = adaptive ? roster.filter(item => !assigned.has(item)) : roster;
+    if (adaptive && roster.length && !remaining.length) return [];
+    if (genshin && cards.length && equipment.length && equipment.length <= cards.length) return [];
+    return [{ ...entry, preview: remaining }];
+  });
+  const lineups = [...previews, ...group.filter(entry => entry.section === 'other').map(entry => ({ ...entry, preview: undefined }))];
+  return <div className="calendar-wish-group" data-zenless-single={game === 'Zenless Zone Zero' && cards.length === 1 || undefined}>
+    {cards.length > 0 && <div className="calendar-wish-heroes" data-adaptive={adaptive || undefined}
+      data-single={cards.length === 1 || undefined} data-three={adaptive && cards.length === 3 || undefined}>{cards}</div>}
+    {lineups.length > 0 && <ul className="calendar-wish-others calendar-wish-equipment">{lineups.map(({ event, section, timing, preview }) =>
+      <li key={event.id}><CalendarCard event={event} section={section} timing={timing} preview={preview}
+        open={openedId === event.id && !openedItemId} onOpen={onOpen} hideTiming /></li>)}</ul>}
+    {showTiming && <div className="calendar-wish-timing"><CardTiming timing={first.timing} date={first.event.start} end={first.event.end} endsAt={first.event.endsAt} /></div>}
+  </div>;
+}
+
+export function CalendarListSections({ sections, openedId, openedItemId, onOpen, portrait }: {
   sections: ReturnType<typeof calendarListSections>;
   openedId?: string;
-  onOpen: (event: CalendarEvent, source: HTMLButtonElement) => void;
+  openedItemId?: string;
+  onOpen: OpenCalendarEvent;
   portrait: (event: CalendarEvent) => string | undefined;
 }) {
   const banners = sections.filter(section => ['character', 'weapon', 'other'].includes(section.id))
     .flatMap(section => section.items.map(item => ({ ...item, section: section.id })));
-  const groups = groupCalendarBanners(banners);
-  const wishHeading = bannerGroupName(banners[0]?.event.game);
+  const game = banners[0]?.event.game;
+  const zenless = game === 'Zenless Zone Zero';
+  const phases = groupCalendarBanners(banners, zenless ? 'start' : 'window');
+  const wishHeading = bannerGroupName(game);
   const activities = sections.filter(section => !['character', 'weapon', 'other'].includes(section.id))
     .flatMap(section => section.items.map(item => ({ ...item, section: section.id })));
   const events = activities.filter(item => calendarActivityGroup(item.event, item.section) === 'event');
@@ -151,32 +209,14 @@ export function CalendarListSections({ sections, openedId, onOpen, portrait }: {
   );
   return <>
     {banners.length ? <section className="calendar-card-section" data-section="banners" id="calendar-banners" tabIndex={-1}><h2>{wishHeading}</h2>
-      {groups.map(group => {
-        const heroes = group.filter(item => item.section === 'character');
-        const others = group.filter(item => item.section === 'other');
-        const weapons = group.filter(item => item.section === 'weapon');
-        const heroCards = heroes.flatMap<{ event: CalendarEvent; hero?: CalendarBannerItem }>(({ event }) => {
-          const featured = event.banner?.featured.filter(item => item.kind === 'character') ?? [];
-          return featured.length > 1 ? featured.map(hero => ({ event, hero })) : [{ event, hero: undefined }];
-        });
-        const genshin = group[0].event.game === 'Genshin Impact';
-        const featuredWeapons = genshin ? weapons.flatMap(({ event }) =>
-          (event.banner?.featured ?? []).filter(item => item.kind === 'weapon' && item.rarity !== '4').map(item => ({ event, item }))
-        ) : [];
-        // The feed does not carry associations; the user chose positional pairing for Genshin.
-        const showWeaponCards = !genshin || !heroCards.length || featuredWeapons.length > heroCards.length || !featuredWeapons.length;
-        return <div className="calendar-wish-group" key={`${group[0].timing.start}:${group[0].timing.end}`}>
-          {heroCards.length ? <div className="calendar-wish-heroes">
-            {heroCards.map(({ event, hero }, index) => <CharacterBanner key={`${event.id}:${hero?.id ?? ''}`} event={event} hero={hero}
-              weapon={featuredWeapons[index]} open={openedId === event.id} weaponOpen={openedId === featuredWeapons[index]?.event.id} onOpen={onOpen} />)}
-          </div> : null}
-          {showWeaponCards && weapons.length ? <ul className="calendar-wish-others calendar-wish-equipment">{weapons.map(item =>
-            <li key={item.event.id}><CalendarCard event={item.event} section={item.section} timing={item.timing}
-              open={openedId === item.event.id} onOpen={onOpen} hideTiming /></li>)}</ul> : null}
-          {others.length ? <ul className="calendar-wish-others calendar-wish-equipment">{others.map(item =>
-            <li key={item.event.id}><CalendarCard event={item.event} section={item.section} timing={item.timing}
-              open={openedId === item.event.id} onOpen={onOpen} hideTiming /></li>)}</ul> : null}
-          <div className="calendar-wish-timing"><CardTiming timing={group[0].timing} date={group[0].event.start} end={group[0].event.end} endsAt={group[0].event.endsAt} /></div>
+      {phases.map(phase => {
+        const [first] = phase;
+        const showStart = zenless && first.timing.state === 'upcoming';
+        const windows = zenless ? groupCalendarBanners(phase) : [phase];
+        return <div className="calendar-wish-phase" key={zenless ? first.timing.start : `${first.timing.start}:${first.timing.end}`}>
+          {showStart && <p className="calendar-wish-start">Старт <time dateTime={first.event.start}>{formatCalendarDate(first.event.start)}</time></p>}
+          <div className="calendar-wish-windows">{windows.map(group => <CalendarBannerGroup key={group[0].timing.end} group={group}
+            showTiming={!showStart} openedId={openedId} openedItemId={openedItemId} onOpen={onOpen} />)}</div>
         </div>;
       })}
     </section> : null}
@@ -196,47 +236,37 @@ export function CalendarListSections({ sections, openedId, onOpen, portrait }: {
   </>;
 }
 
-function CharacterBanner({ event, hero, weapon, open, weaponOpen, onOpen }: {
-  event: CalendarEvent; hero?: CalendarBannerItem; weapon?: { event: CalendarEvent; item: CalendarBannerItem }; open: boolean; weaponOpen: boolean; onOpen: (event: CalendarEvent, source: HTMLButtonElement) => void;
+function CharacterBanner({ event, hero, single, wide, weapon, open, weaponOpen, onOpen }: {
+  event: CalendarEvent; hero?: CalendarBannerItem; single: boolean; wide: boolean; weapon?: BannerEquipment; open: boolean; weaponOpen: boolean; onOpen: OpenCalendarEvent;
 }) {
-  const [brokenCover, setBrokenCover] = useState<string>();
-  const heroes = event.banner?.featured.filter(item => item.kind === 'character') ?? [];
-  const art = hero ? undefined : event.banner?.artwork;
-  const showArt = art && art !== brokenCover;
-  return <div ref={measureCard} className="calendar-wish-hero card-surface" data-game={event.game} data-weapon={!!weapon || undefined}>
-    <button type="button" className="calendar-wish-character" data-banner-art={!!showArt || undefined}
-      aria-haspopup="dialog" aria-expanded={open} onClick={e => onOpen(event, e.currentTarget)}>
-      {showArt ? <SmoothImage src={art} alt="" className="calendar-wish-official" priority referrerPolicy="no-referrer" skeletonShape="inherit" onError={() => setBrokenCover(art)} />
-        : <WishArtwork items={hero ? [hero] : heroes} />}
+  const [failed, setFailed] = useState<string[]>([]);
+  const official = single ? event.banner?.artwork : undefined;
+  const splash = [hero?.illustration, hero?.illustrationFallback];
+  const genshin = event.game === 'Genshin Impact';
+  const sources = genshin ? [official, ...splash] : [...splash, official];
+  const art = sources.find((value): value is string => !!value && !failed.includes(value));
+  const backdrop = wide && art && art !== official ? { '--calendar-wish-backdrop': `url(${JSON.stringify(art)})` } as CSSProperties : undefined;
+  const weaponLabel = weapon?.item.kind === 'light_cone' ? 'открыть прыжок световых конусов'
+    : weapon?.item.kind === 'w_engine' ? 'открыть поиск амплификаторов' : 'открыть молитву оружия';
+  return <div ref={measureCard} className="calendar-wish-hero card-surface" data-game={event.game} data-wide={wide || undefined} data-weapon={!!weapon || undefined}>
+    <button type="button" className="calendar-wish-character"
+      style={backdrop} aria-haspopup="dialog" aria-expanded={open} onClick={e => onOpen(event, e.currentTarget, single ? undefined : hero?.id)}>
+      {art && <SmoothImage key={art} src={art} alt="" className={art === official ? 'calendar-wish-official' : 'calendar-wish-render'}
+        loading="eager" priority={genshin} referrerPolicy="no-referrer" onError={() => setFailed(previous => [...previous, art])} />}
       <span className="calendar-wish-character-name">{hero?.name ?? calendarBannerTitle(event)}</span>
     </button>
-    {weapon && <button type="button" className="calendar-wish-weapon" aria-label={`${weapon.item.name}, открыть молитву оружия`}
-      aria-haspopup="dialog" aria-expanded={weaponOpen} onClick={e => onOpen(weapon.event, e.currentTarget)}>
-      {weapon.item.image && <SmoothImage framed frameClassName="calendar-wish-weapon-image" skeletonShape="circle" src={weapon.item.image} alt="" referrerPolicy="no-referrer" />}
-      <span>{weapon.item.name}</span>
+    {weapon && <button type="button" className="calendar-wish-weapon" aria-label={`${weapon.item.name}, ${weaponLabel}`}
+      aria-haspopup="dialog" aria-expanded={weaponOpen} onClick={e => onOpen(weapon.event, e.currentTarget, weapon.item.id)}>
+      <CalendarBannerImage framed frameClassName="calendar-wish-weapon-image" skeletonShape="circle"
+        sources={[weapon.item.image, weapon.item.imageFallback]} alt="" />
+      <span className="calendar-wish-weapon-name">{weapon.item.name}</span>
     </button>}
   </div>;
 }
 
-function WishArtwork({ items }: { items: CalendarBannerItem[] }) {
-  const cast = items.filter(item => item.illustration);
-  if (!cast.length) return null;
-  return <span className="calendar-wish-artwork" aria-hidden="true" data-ensemble={cast.length > 1 || undefined}>
-    {cast.map(item => <WishCharacterArt key={item.id} item={item} />)}
-  </span>;
-}
-
-function WishCharacterArt({ item }: { item: CalendarBannerItem }) {
-  const [failed, setFailed] = useState<string>();
-  const src = item.illustration;
-  if (!src || src === failed) return null;
-  return <SmoothImage key={src} className="calendar-wish-render" data-illustration
-    src={src} alt="" priority referrerPolicy="no-referrer" skeletonShape="inherit" onError={() => setFailed(src)} />;
-}
-
-function CalendarCard({ event, section, timing, open, onOpen, hideTiming = false }: {
+function CalendarCard({ event, section, timing, open, onOpen, preview, hideTiming = false }: {
   event: CalendarEvent; section: CalendarSection; timing: ReturnType<typeof calendarTiming>;
-  open: boolean; onOpen: (event: CalendarEvent, source: HTMLButtonElement) => void; hideTiming?: boolean;
+  open: boolean; onOpen: OpenCalendarEvent; preview?: CalendarBannerItem[]; hideTiming?: boolean;
 }) {
   const [brokenCover, setBrokenCover] = useState<string>();
   const banner = event.banner;
@@ -245,7 +275,7 @@ function CalendarCard({ event, section, timing, open, onOpen, hideTiming = false
     const heroes = banner.items.filter(item => item.kind === 'character');
     const illustrated = new Map(banner.featured.map(item => [item.id, item]));
     const cast = section === 'weapon'
-      ? banner.items.filter(item => item.rarity !== '4' && item.rarity !== 'A')
+      ? (preview ?? weaponPreview(event))
       : (heroes.length ? heroes : banner.featured);
     return <button type="button" className="calendar-lineup card-surface" data-lineup={section} ref={measureCard}
       aria-haspopup="dialog" aria-expanded={open} onClick={e => onOpen(event, e.currentTarget)}>
@@ -272,10 +302,8 @@ function CalendarCard({ event, section, timing, open, onOpen, hideTiming = false
 }
 
 function LineupArtwork({ item }: { item: CalendarBannerItem }) {
-  const [failed, setFailed] = useState<string[]>([]);
-  const src = [item.illustration, item.image].find((value): value is string => !!value && !failed.includes(value));
-  if (!src) return null;
-  return <SmoothImage key={src} framed frameClassName="calendar-lineup-avatar" skeletonShape="rect" src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(previous => [...previous, src])} />;
+  return <CalendarBannerImage framed frameClassName="calendar-lineup-avatar" skeletonShape="rect" alt="" loading="lazy"
+    sources={[item.illustration, item.illustrationFallback, item.image, item.imageFallback]} />;
 }
 
 function CardTiming({ timing, date, end, endsAt }: {

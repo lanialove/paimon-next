@@ -5,6 +5,7 @@ import type {
   CalendarEvent,
   CalendarVersion,
 } from './types';
+import { loadZenlessBannerAssets, starRailBannerAssets } from './calendarBannerAssets';
 
 const sources = [
   ['genshin', 'Genshin Impact', 'ys'],
@@ -18,7 +19,7 @@ const API = 'https://api.ennead.cc/mihoyo';
 const VERSION_API = 'https://starrailassistant.top/api/v1/activity';
 const GENSHIN_CHARACTERS_API = 'https://genshin-db-api.vercel.app/api/v5/characters?query=names&matchCategories=true&verboseCategories=true&resultLanguage=Russian';
 const KEY = 'paimon-calendar-v1';
-const CACHE_SCHEMA = 8;
+const CACHE_SCHEMA = 9;
 const versionNumber = /^\d+(?:\.\d+)+$/;
 const releaseNotice = /^(?:Подробности обновления|Описание обновления|Объявление о(?:б обновлении(?: и начале предварительного скачивания)?)?|Краткий обзор|.+?\|\s*Обзор) версии (\d+(?:\.\d+)+)(?=$|\s|[«:(])/i;
 const overviewNotice = /^(?:.+?\|\s*Обзор|Обзор) версии/i;
@@ -159,7 +160,7 @@ function fallbackBannerItemName(kind: CalendarBannerItemKind): string {
   return 'Персонаж';
 }
 
-function toBannerItems(list: Featured[] | undefined, kind: CalendarBannerItemKind): CalendarBannerItem[] {
+function toBannerItems(list: Featured[] | undefined, kind: CalendarBannerItemKind, fallbackName = fallbackBannerItemName(kind)): CalendarBannerItem[] {
   if (!Array.isArray(list)) return [];
   const items: CalendarBannerItem[] = [];
   for (let index = 0; index < list.length; index += 1) {
@@ -169,7 +170,7 @@ function toBannerItems(list: Featured[] | undefined, kind: CalendarBannerItemKin
     const rawName = typeof entry.name === 'string' ? entry.name.trim() : '';
     const image = safeImage(entry.icon);
     if (!id && !rawName && !image) continue;
-    const name = rawName || fallbackBannerItemName(kind);
+    const name = rawName || fallbackName;
     const rarity = entry.rarity !== undefined && entry.rarity !== null ? String(entry.rarity).trim() : undefined;
     items.push({
       id: id || `${kind}:${index}:${name}`,
@@ -256,6 +257,12 @@ function eventRewards(item: Item): CalendarEvent['rewards'] {
   return rewards.size ? [...rewards.values()] : undefined;
 }
 
+function bannerFeedTitle(banner: CalendarBanner): string {
+  if (banner.category === 'other' && banner.title) return banner.title;
+  const names = [...new Set(banner.featured.map(item => item.name))].slice(0, 3).join(', ');
+  return [banner.title, names].filter(Boolean).join(': ') || 'Баннер';
+}
+
 export function convertFeed(feed: Feed, slug: string, game: string): CalendarEvent[] {
   if (!feed || !Array.isArray(feed.events) || !Array.isArray(feed.banners) || !Array.isArray(feed.challenges)) throw new Error('Invalid calendar response');
   return (['events', 'banners', 'challenges'] as const).flatMap(category => feed[category].flatMap((item, index) => {
@@ -265,7 +272,7 @@ export function convertFeed(feed: Feed, slug: string, game: string): CalendarEve
     if (startsAt === null || endsAt === null || endsAt < startsAt) return [];
     const characters = [
       ...toBannerItems(item.characters, 'character'),
-      ...toBannerItems(item.agents, 'character'),
+      ...toBannerItems(item.agents, 'character', 'Агент'),
     ];
     const weapons = [
       ...toBannerItems(item.weapons, 'weapon'),
@@ -276,14 +283,7 @@ export function convertFeed(feed: Feed, slug: string, game: string): CalendarEve
     const typeName = typeof item.type_name === 'string' ? item.type_name.trim() : '';
     const artwork = safeImage(item.image_url);
     const banner = category === 'banners' ? bannerDetails(item, characters, weapons, artwork) : undefined;
-    const featuredNames = banner ? [...new Set(banner.featured.map(entry => entry.name))].slice(0, 3) : [];
-    const title = category === 'banners'
-      ? banner?.category === 'other' && banner.title
-        ? banner.title
-        : name
-          ? (featuredNames.length ? `${name}: ${featuredNames.join(', ')}` : name)
-          : (featuredNames.join(', ') || 'Баннер')
-      : name;
+    const title = banner ? bannerFeedTitle(banner) : name;
     if (!title) return [];
     const cycle = category === 'banners' ? false : isChallengeEntry(category, typeName, title);
     const identity = item.id ?? item.banner_type ?? item.type_name ?? index;
@@ -341,51 +341,65 @@ async function enrichArtwork(slug: CalendarSource, events: CalendarEvent[]): Pro
     event.banner ? !event.banner.artwork && event.banner.category === 'character'
       : !event.image || event.image.startsWith('/assets/calendar/event-'));
   const needsCharacters = slug === 'genshin' && events.some(event => event.banner?.featured.some(item => item.kind === 'character'));
-  const [posts, characters] = await Promise.all([
+  const [posts, characters, zenless] = await Promise.all([
     events.some(needsArt)
       ? Promise.all([getNews(slug, 'info'), getNews(slug, 'notices'), getNews(slug, 'events')]).then(results => results.flat())
       : [],
     needsCharacters ? loadGenshinCharacters() : [],
+    slug === 'zenless' ? loadZenlessBannerAssets(events.flatMap(event => event.banner?.items ?? [])) : undefined,
   ]);
   const genshinImages = new Map(characters.map(character => [String(character.id), character.images?.filename_gachaSplash]));
   const enriched = events.map(event => {
     const artwork = needsArt(event) ? matchAnnouncementBanner(event, posts) : undefined;
     if (!event.banner) return artwork ? { ...event, image: artwork } : event;
-    const featured = event.banner.featured.map(item => {
+    const enrichItem = (item: CalendarBannerItem): CalendarBannerItem => {
+      if (zenless) return zenless.enrich(item);
+      if (slug === 'starrail') return starRailBannerAssets(item);
       if (item.kind !== 'character') return item;
-      const illustration = characterIllustration(slug, item.id, genshinImages.get(item.id));
-      return illustration ? { ...item, illustration } : item;
-    });
+      const filename = genshinImages.get(item.id);
+      return typeof filename === 'string' && /^UI_Gacha_AvatarImg_\w+$/.test(filename)
+        ? { ...item, illustration: `https://enka.network/ui/${filename}.webp` } : item;
+    };
+    const banner = {
+      ...event.banner,
+      artwork: artwork ?? event.banner.artwork,
+      featured: event.banner.featured.map(enrichItem),
+      items: slug === 'genshin' ? event.banner.items : event.banner.items.map(enrichItem),
+    };
     return {
       ...event,
+      title: bannerFeedTitle(banner),
       image: artwork ?? event.image,
-      banner: { ...event.banner, artwork: artwork ?? event.banner.artwork, featured },
+      banner,
     };
   });
-  return { events: enriched, retryArtwork: needsCharacters && !characters.length };
+  return { events: enriched, retryArtwork: !!zenless?.retry || (needsCharacters && !characters.length) };
 }
 
 function preserveArtwork(events: CalendarEvent[], previous: CalendarEvent[]): CalendarEvent[] {
   const byId = new Map(previous.map(event => [event.id, event]));
-  const illustrations = new Map(previous.flatMap(event => (event.banner?.featured ?? [])
-    .filter(item => item.kind === 'character' && item.illustration)
-    .map(item => [item.id, item.illustration] as const)));
+  const previousCast = new Map(previous.flatMap(event => (event.banner?.featured ?? [])
+    .filter(item => item.kind === 'character')
+    .map(item => [item.id, item] as const)));
   return events.map(event => {
     if (!event.banner) return event;
     const old = byId.get(event.id)?.banner;
-    return { ...event, banner: { ...event.banner, artwork: event.banner.artwork ?? old?.artwork,
-      featured: event.banner.featured.map(item => item.illustration || item.kind !== 'character'
-        ? item : { ...item, illustration: illustrations.get(item.id) }) } };
+    const preserveItem = (item: CalendarBannerItem): CalendarBannerItem => {
+      const saved = item.kind === 'character' ? previousCast.get(item.id) : undefined;
+      if (!saved) return item;
+      return {
+        ...item,
+        name: item.name === 'Агент' ? saved.name : item.name,
+        signatureId: item.signatureId ?? saved.signatureId,
+        illustration: item.illustration ?? saved.illustration,
+        illustrationFallback: item.illustrationFallback ?? saved.illustrationFallback,
+      };
+    };
+    const banner = { ...event.banner, artwork: event.banner.artwork ?? old?.artwork,
+      featured: event.banner.featured.map(preserveItem),
+      items: event.game === 'Zenless Zone Zero' ? event.banner.items.map(preserveItem) : event.banner.items };
+    return { ...event, title: bannerFeedTitle(banner), banner };
   });
-}
-
-function characterIllustration(slug: CalendarSource, id: string, genshinFilename: unknown): string | undefined {
-  if (!/^\d+$/.test(id)) return;
-  if (slug === 'starrail') return `https://cdn.jsdelivr.net/gh/Mar-7th/StarRailRes@master/image/character_portrait/${id}.png`;
-  if (slug === 'zenless') return `https://static.nanoka.cc/assets/zzz/IconRole${id}.webp`;
-  if (typeof genshinFilename === 'string' && /^UI_Gacha_AvatarImg_\w+$/.test(genshinFilename)) {
-    return `https://enka.network/ui/${genshinFilename}.webp`;
-  }
 }
 
 function readCache(): Cache {
