@@ -392,40 +392,51 @@ function readCache(): Cache {
   try { const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value as Cache : {}; } catch { return {}; }
 }
 
-let calendarRequest: Promise<CalendarEvent[]> | undefined;
+const calendarRequests = new Map<string, Promise<CalendarEvent[]>>();
 
-export function listLiveCalendarEvents(): Promise<CalendarEvent[]> {
-  calendarRequest ??= fetchCalendars().finally(() => { calendarRequest = undefined; });
-  return calendarRequest;
-}
-
-async function fetchCalendars(): Promise<CalendarEvent[]> {
-  const cache = readCache();
-  const now = Date.now();
-  const entries = await Promise.allSettled(sources.map(async ([slug, game]) => {
-    const old = cache[slug];
-    const age = now - (old?.fetchedAt ?? 0);
-    const usable = old?.schema === CACHE_SCHEMA && Array.isArray(old.events) && age >= 0;
-    const retryArtwork = usable && (old.retryArtwork ?? (slug === 'genshin' && old.events.some(event =>
-      event.banner?.category === 'character' && event.banner.featured.some(item => item.kind === 'character' && !item.illustration))));
-    if (usable && age < (retryArtwork ? ART_RETRY_MS : CALENDAR_REFRESH_MS)) return old.events;
-    try {
-      const response = await fetch(`${API}/${slug}/calendar?lang=ru`, { signal: AbortSignal.timeout(25000) });
-      if (!response.ok) throw new Error(`Calendar HTTP ${response.status}`);
-      const converted = convertFeed(await response.json(), slug, game);
-      const enriched = await enrichArtwork(slug, converted);
-      const events = usable && age < STALE_LIMIT ? preserveArtwork(enriched.events, old.events) : enriched.events;
-      cache[slug] = { fetchedAt: now, schema: CACHE_SCHEMA, events, retryArtwork: enriched.retryArtwork };
-      try { localStorage.setItem(KEY, JSON.stringify(cache)); } catch { /* storage is optional */ }
-      return events;
-    } catch (error) {
-      if (usable && age < STALE_LIMIT) return old.events;
-      throw error;
-    }
-  }));
+export async function listLiveCalendarEvents(): Promise<CalendarEvent[]> {
+  const entries = await Promise.allSettled(sources.map(([, game]) => listLiveCalendarGameEvents(game)));
   const available = entries.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
   if (!available.length) throw new Error('All calendar feeds unavailable');
   return available.flat();
+}
+
+export function listLiveCalendarGameEvents(game: string): Promise<CalendarEvent[]> {
+  const source = sources.find(([, name]) => name === game);
+  if (!source) return Promise.reject(new Error('Unknown calendar game'));
+  const [slug] = source;
+  let request = calendarRequests.get(slug);
+  if (!request) {
+    request = fetchCalendar(slug, game).finally(() => { calendarRequests.delete(slug); });
+    calendarRequests.set(slug, request);
+  }
+  return request;
+}
+
+async function fetchCalendar(slug: CalendarSource, game: string): Promise<CalendarEvent[]> {
+  const cache = readCache();
+  const now = Date.now();
+  const old = cache[slug];
+  const age = now - (old?.fetchedAt ?? 0);
+  const usable = old?.schema === CACHE_SCHEMA && Array.isArray(old.events) && age >= 0;
+  const retryArtwork = usable && (old.retryArtwork ?? (slug === 'genshin' && old.events.some(event =>
+    event.banner?.category === 'character' && event.banner.featured.some(item => item.kind === 'character' && !item.illustration))));
+  if (usable && age < (retryArtwork ? ART_RETRY_MS : CALENDAR_REFRESH_MS)) return old.events;
+  try {
+    const response = await fetch(`${API}/${slug}/calendar?lang=ru`, { signal: AbortSignal.timeout(25000) });
+    if (!response.ok) throw new Error(`Calendar HTTP ${response.status}`);
+    const converted = convertFeed(await response.json(), slug, game);
+    const enriched = await enrichArtwork(slug, converted);
+    const events = usable && age < STALE_LIMIT ? preserveArtwork(enriched.events, old.events) : enriched.events;
+    // Merge against the latest cache so parallel feeds cannot overwrite one another.
+    const latest = readCache();
+    latest[slug] = { fetchedAt: now, schema: CACHE_SCHEMA, events, retryArtwork: enriched.retryArtwork };
+    try { localStorage.setItem(KEY, JSON.stringify(latest)); } catch { /* storage is optional */ }
+    return events;
+  } catch (error) {
+    if (usable && age < STALE_LIMIT) return old.events;
+    throw error;
+  }
 }
 
 function versionDate(value: unknown): string | undefined {

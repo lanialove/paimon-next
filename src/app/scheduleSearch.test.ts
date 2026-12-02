@@ -1,0 +1,43 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import type { SearchResponse } from '../data/types';
+import { scheduleSearch } from './scheduleSearch';
+
+afterEach(() => vi.useRealTimers());
+it('waits 300 ms, skips short input and ignores an older response after input changes', async () => {
+  vi.useFakeTimers();
+  let resolveOld!: (value: SearchResponse) => void;
+  const search = vi.fn((term: string) => term === 'старый' ? new Promise<SearchResponse>(resolve => { resolveOld = resolve; }) : Promise.resolve({ query: term, groups: {} }));
+  const result = vi.fn();
+  const error = vi.fn();
+  scheduleSearch('я', search, result, error);
+  vi.advanceTimersByTime(500);
+  expect(search).not.toHaveBeenCalled();
+  const cancel = scheduleSearch('старый', search, result, error);
+  vi.advanceTimersByTime(299);
+  expect(search).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  cancel();
+  scheduleSearch('новый', search, result, error);
+  vi.advanceTimersByTime(300);
+  await Promise.resolve();
+  resolveOld({ query: 'старый', groups: {} });
+  await Promise.resolve();
+  expect(result).toHaveBeenCalledTimes(1);
+  expect(result).toHaveBeenCalledWith({ query: 'новый', groups: {} });
+  expect(error).not.toHaveBeenCalled();
+});
+it('allows the same query to be retried after an error', async () => {
+  vi.useFakeTimers();
+  const search = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ query: 'кот', groups: {} });
+  const result = vi.fn();
+  const error = vi.fn();
+  scheduleSearch('кот', search, result, error);
+  vi.advanceTimersByTime(300);
+  await Promise.resolve();
+  expect(error).toHaveBeenCalledTimes(1);
+  scheduleSearch('кот', search, result, error);
+  vi.advanceTimersByTime(300);
+  await Promise.resolve();
+  expect(search).toHaveBeenCalledTimes(2);
+  expect(result).toHaveBeenCalledWith({ query: 'кот', groups: {} });
+});

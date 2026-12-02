@@ -193,13 +193,6 @@ img { display: block; max-width: 100%; }
 .section-heading h2, .gallery-heading h1, .gallery-empty h2 { font: 400 clamp(2.25rem, 4vw, 3.7rem)/1.2 var(--display); color: var(--heading); letter-spacing: -.02em; margin: 0; }
 .text-link { font-size: .95rem; background: none; border: 0; padding: .15rem 0; color: var(--text); border-bottom: 2px solid var(--amber); cursor: pointer; white-space: nowrap; }
 .text-link:is(:hover, :active) { border-bottom-color: var(--amber-press); }
-.news-list { border-top: 1px solid var(--line); }
-.news-item { display: grid; grid-template-columns: 12rem 1fr; gap: 2rem; border-bottom: 1px solid var(--line); padding: 1.6rem 0; }
-.news-item time { color: var(--muted); font-size: .9rem; padding-top: .45rem; }
-.news-item h3 { margin: 0 0 .5rem; font: 400 clamp(1.35rem, 2vw, 1.7rem)/1.3 var(--display); color: var(--heading); }
-.news-item h3 a:hover { color: var(--accent-hover); }
-.news-item p { line-height: 1.65; color: var(--muted); margin: 0; }
-.news-item-skeleton-copy { display: grid; gap: .65rem; align-content: start; }
 
 .footer { margin: 6rem var(--gutter) 0; padding: 2rem 0; border-top: 1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
 .footer nav { display:flex; flex-wrap:wrap; gap:1.5rem; }
@@ -218,7 +211,6 @@ img { display: block; max-width: 100%; }
   .intro-content { gap: 1rem; } .intro-avatar { width:48px; height:48px; flex-basis:48px; }
   .intro h2 { font-size:2rem; } .intro p { font-size:1rem; }
   .hero h1 { font-size:clamp(2.4rem,9vw,3.4rem); }
-  .news-item { grid-template-columns:1fr; gap:.4rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior:auto; }

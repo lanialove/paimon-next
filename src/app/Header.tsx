@@ -16,7 +16,7 @@ export function Destination({entry, children, className, onClick}: {entry:NavEnt
     <a href={href} className={className} onClick={onClick}>{children}</a>;
 }
 
-export function Header({search, openSearch, closeSearch}: { search:boolean; openSearch:()=>void; closeSearch:()=>void }) {
+export function Header({search, openSearch, closeSearch}: { search:boolean; openSearch:()=>void; closeSearch:(restoreFocus?: boolean)=>void }) {
   const { pathname } = useLocation();
   const reduced = useReducedMotion();
   const popoverBaseId = useId();
@@ -32,7 +32,8 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
   const gallery = pathname.startsWith('/media');
   const calendar = pathname.startsWith('/calendar');
   const charactersHref = legacyHref('/characters');
-  const highlighted = focused || hovered || menu?.label;
+  const activeGroup = groups.find(group => group.entries.some(link => link.internal && (pathname === link.href || pathname.startsWith(link.href + '/'))));
+  const highlighted = focused || hovered || menu?.label || (gallery ? galleryEntry.label : activeGroup?.label);
 
   function navItem(label: string, hasMenu = false) {
     return {
@@ -70,7 +71,8 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
 
   function dismiss() { cancelHoverClose(); setMenu(null); setDrawer(false); }
   function find(button: HTMLButtonElement) { searchTrigger.current = button; dismiss(); openSearch(); }
-  function close() { closeSearch(); requestAnimationFrame(() => {
+  function close(restoreFocus = true) { closeSearch(restoreFocus); if (!restoreFocus) return; requestAnimationFrame(() => {
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) return;
     const trigger = searchTrigger.current;
     if (trigger?.isConnected) trigger.focus();
     else document.querySelector<HTMLButtonElement>(window.matchMedia('(max-width: 960px)').matches ? '.mobile-find' : '.utility-find')?.focus();
@@ -118,7 +120,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
               if (menu.source === 'press' || !event.currentTarget.matches(':hover')) setMenu(null);
             }}>
               <button type="button" className="nav-link"
-                data-current={entry.entries.some(link => link.internal && (pathname === link.href || pathname.startsWith(link.href + '/'))) ? '' : undefined}
+                data-current={activeGroup === entry ? '' : undefined}
                 aria-expanded={open} aria-controls={popoverId} {...navItem(entry.label, true)} onClick={event => {
                   if (open && event.detail > 0 && hovered === entry.label) return;
                   setMenu(open ? null : { label: entry.label, source: 'press' });

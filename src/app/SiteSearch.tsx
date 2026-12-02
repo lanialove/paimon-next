@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { motion, useReducedMotion } from 'motion/react';
+import { Skeleton } from '../components/Skeleton';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { allEntries, homeEntry, navHref } from './navigation';
 import { botCommandCategories, botCommands, commandHref } from '../data/botCommands';
 import { repository } from '../data/repository';
 import type { SearchResponse } from '../data/types';
+import { scheduleSearch } from './scheduleSearch';
 
 type Result = { href: string; title: string; subtitle?: string; group: string; terms: string };
 
 const sections: Result[] = [homeEntry, ...allEntries].flatMap(entry => {
   const href = navHref(entry);
-  return href ? [{ href, title: entry.label, group: 'Разделы', terms: entry.description }] : [];
+  return href ? [{ href, title: entry.label, subtitle: entry.description, group: 'Разделы', terms: entry.description }] : [];
 });
 
 const commands: Result[] = botCommands.map(command => {
@@ -50,71 +51,88 @@ function matches(item: Result, term: string) {
   return (item.title + ' ' + item.terms).toLocaleLowerCase('ru').includes(term);
 }
 
-export function SiteSearch({ close }: { close: () => void }) {
-  const reduced = useReducedMotion();
+export function SiteSearch({ close }: { close: (restoreFocus?: boolean) => void }) {
   const [query, setQuery] = useState('');
-  const [remote, setRemote] = useState<Result[]>([]);
+  const [remote, setRemote] = useState<{ term: string; items: Result[] }>({ term: '', items: [] });
   const [searchState, setSearchState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const input = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const [filter, setFilter] = useState('Все');
+  const [retry, setRetry] = useState(0);
+  const [history, setHistory] = useState<string[]>(() => {
+    try { const saved: unknown = JSON.parse(localStorage.getItem('paimon-search-history') ?? '[]'); return Array.isArray(saved) ? saved.filter((value): value is string => typeof value === 'string').slice(0, 5) : []; } catch { return []; }
+  });
+  function remember() {
+    const value = query.trim();
+    if (!value) return;
+    const next = [value, ...history.filter(item => item.toLocaleLowerCase('ru') !== value.toLocaleLowerCase('ru'))].slice(0, 5);
+    setHistory(next);
+    try { localStorage.setItem('paimon-search-history', JSON.stringify(next)); } catch { /* storage is optional */ }
+  }
 
   const term = query.trim().replace(/^@/, '').toLocaleLowerCase('ru');
 
   useEffect(() => {
-    let active = true;
-    setRemote([]);
+    setRemote({ term: '', items: [] });
     setSearchState(term.length >= 2 ? 'loading' : 'idle');
-    if (term.length < 2) return () => { active = false; };
-
-    const timer = window.setTimeout(() => {
-      repository.search(term).then(response => {
-        if (!active) return;
-        const responseTerm = response.query.trim().replace(/^@/, '').toLocaleLowerCase('ru');
-        if (responseTerm !== term) {
-          setSearchState('ready');
-          return;
-        }
-        setRemote(remoteResults(response));
-        setSearchState('ready');
-      }).catch(() => {
-        if (active) setSearchState('error');
-      });
-    }, 300);
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [term]);
+    return scheduleSearch(term, repository.search, response => {
+      const responseTerm = response.query.trim().replace(/^@/, '').toLocaleLowerCase('ru');
+      if (responseTerm === term) setRemote({ term, items: remoteResults(response) });
+      setSearchState('ready');
+    }, () => setSearchState('error'));
+  }, [term, retry]);
 
   useEffect(() => {
-    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) close(); };
+    const outside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) close(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); close(); }
+    };
     document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
   }, [close]);
 
   const localSections = term ? sections.filter(item => matches(item, term)) : sections;
   const localCommands = term ? commands.filter(item => matches(item, term)) : [];
-  const visibleSections = searchState === 'error' ? sections : localSections;
-  const visible = term ? [...visibleSections, ...remote, ...localCommands] : visibleSections;
+  const allVisible = term ? [...localSections, ...(remote.term === term ? remote.items : []), ...localCommands] : localSections;
+  const filters = ['Все', ...new Set(allVisible.map(item => item.group))];
+  const visible = filter === 'Все' ? allVisible : allVisible.filter(item => item.group === filter);
   const groups = [...new Set(visible.map(item => item.group))];
   const searching = term.length >= 2 && searchState === 'loading';
-  const hasResults = visible.length > 0;
 
-  return <div className="site-search" role="search" ref={root} data-search-open onKeyDown={e => {
-    if (e.key === 'Escape') { e.preventDefault(); close(); }
-  }}>
-    <motion.div layoutId="search-pill" className="search-field island">
-      <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden="true" /><input autoFocus type="search" value={query} onChange={e => setQuery(e.target.value)} aria-label="Поиск по сайту" placeholder="Поиск по сайту" />
-      <button type="button" aria-label="Закрыть поиск" onClick={close}><HugeiconsIcon icon={Cancel01Icon} size={17} aria-hidden="true" /></button>
-    </motion.div>
-    <motion.div className="results-pane surface-panel" initial={reduced ? false : { opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
-      {searchState === 'error' && <p className="search-status" role="status">Поиск по материалам временно недоступен.</p>}
-      {searching && <p className="search-status" role="status">Ищем…</p>}
-      {!searching && !hasResults && term && searchState !== 'error' && <p className="search-status" role="status">Ничего не нашлось</p>}
-      {groups.map(group => <section key={group}><h2>{group}</h2>
-        {visible.filter(item => item.group === group).map(item => item.href.startsWith('/') ?
-          <Link key={item.group + item.href} to={item.href} onClick={close}><span>{item.title}</span>{item.subtitle && <small>{item.subtitle}</small>}</Link> :
-          <a key={item.group + item.href} href={item.href} onClick={close}><span>{item.title}</span>{item.subtitle && <small>{item.subtitle}</small>}</a>)}
-      </section>)}
-    </motion.div>
-  </div>;
+  function updateQuery(value: string) { setFilter('Все'); setQuery(value); }
+  return <div ref={root} className="site-search" role="search" data-search-open onKeyDown={event => {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); return; }
+      if (event.key === 'ArrowDown' && event.target === input.current) {
+        const first = event.currentTarget.querySelector<HTMLElement>('.results-pane a, .search-recent button');
+        if (first) { event.preventDefault(); first.focus(); }
+      }
+      if (event.key === 'Enter' && event.target === input.current && term) {
+        remember();
+        const first = event.currentTarget.querySelector<HTMLAnchorElement>('.results-pane a');
+        if (first) { event.preventDefault(); first.click(); }
+      }
+    }}>
+      <div className="search-field island">
+        <HugeiconsIcon icon={Search01Icon} size={20} aria-hidden="true" />
+        <input ref={input} autoFocus type="search" value={query} onChange={event => updateQuery(event.target.value)} aria-label="Поиск по сайту" placeholder="Поиск по сайту" />
+        {query && <button type="button" aria-label="Очистить запрос" onClick={() => { updateQuery(''); input.current?.focus(); }}><HugeiconsIcon icon={Cancel01Icon} size={17} aria-hidden="true" /></button>}
+        <button type="button" className="search-close" aria-label="Закрыть поиск" onClick={() => close()}><HugeiconsIcon icon={Cancel01Icon} size={17} aria-hidden="true" /></button>
+      </div>
+      <div className="results-pane surface-panel">
+        {!term && history.length > 0 && <section className="search-recent"><div className="search-recent-heading"><h2>Недавние запросы</h2><button type="button" onClick={() => { setHistory([]); try { localStorage.removeItem('paimon-search-history'); } catch { /* storage is optional */ } }}>Очистить историю</button></div><div>{history.map(value => <button key={value} type="button" onClick={() => { updateQuery(value); input.current?.focus(); }}>{value}</button>)}</div></section>}
+        {!term && <h2 className="search-quick-heading">Быстрые переходы</h2>}
+        {term && filters.length > 1 && <div className="search-filters" aria-label="Тип результатов">{filters.map(name => <button type="button" key={name} aria-pressed={filter === name} onClick={() => setFilter(name)}>{name}</button>)}</div>}
+        {searchState === 'error' && <p className="search-status" role="status">Поиск по материалам временно недоступен. <button onClick={() => setRetry(value => value + 1)}>Попробовать снова</button></p>}
+        {searching && <div className="search-loading" role="status"><span className="sr-only">Ищем</span><Skeleton width="45%" height="1rem" /><Skeleton width="80%" height="2rem" /><Skeleton width="65%" height="2rem" /></div>}
+        {!searching && !visible.length && term && searchState !== 'error' && <p className="search-status" role="status">Ничего не нашлось. Попробуйте другой запрос.</p>}
+        {groups.map(group => <section key={group}><h2>{group}</h2>
+          {visible.filter(item => item.group === group).map(item => item.href.startsWith('/') ?
+            <Link key={item.group + item.href} to={item.href} onClick={() => { remember(); close(false); }}><span>{item.title}</span>{item.subtitle && <small>{item.subtitle}</small>}</Link> :
+            <a key={item.group + item.href} href={item.href} onClick={() => { remember(); close(false); }}><span>{item.title}</span>{item.subtitle && <small>{item.subtitle}</small>}</a>)}
+        </section>)}
+      </div>
+    </div>;
 }
