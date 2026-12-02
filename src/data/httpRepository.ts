@@ -1,7 +1,7 @@
-import type { CalendarEvent, GalleryQuery, MediaItem, NewsItem, Page, PaimonRepository, PlayerProfile, SearchResponse } from './types';
+import type { CalendarEvent, GalleryQuery, MediaItem, NewsDetails, NewsItem, Page, PaimonRepository, PlayerProfile, SearchResponse } from './types';
 
 export type PublicApiRepository = Pick<PaimonRepository,
-  'listMediaPage' | 'listMedia' | 'getMedia' | 'listNews' | 'listPlayers' | 'getPlayer' | 'search'> & {
+  'listMediaPage' | 'listMedia' | 'getMedia' | 'listNews' | 'getNews' | 'listPlayers' | 'getPlayer' | 'search'> & {
   listCalendarBirthdays(): Promise<CalendarEvent[]>;
 };
 
@@ -154,6 +154,15 @@ export function createApiRepository(origin: string): PublicApiRepository {
     },
     async listNews() {
       return (await request<NewsItem[]>(baseUrl, '/news')).map(newsItem);
+    },
+    async getNews(id) {
+      try {
+        const item = await request<NewsDetails>(baseUrl, '/news/' + encodeURIComponent(id));
+        return { ...newsItem(item), content: item.content, coverImage: item.coverImage, coverAlt: item.coverAlt, tags: item.tags ?? [] };
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
     },
     listPlayers() {
       return request(baseUrl, '/players');

@@ -933,7 +933,7 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
               <ul className="player-related">
                 {news.map(post => (
                   <li key={post.id}>
-                    <ProfileItem href={post.href}>
+                    <ProfileItem href={'/news/' + encodeURIComponent(post.id)}>
                       <span>
                         <strong>{post.title}</strong>
                         <time className="player-card-meta" dateTime={post.publishedAt}>

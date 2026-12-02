@@ -241,3 +241,23 @@ it('retains existing splash art during catalog outages and retries incomplete da
     clock.mockRestore();
   }
 });
+
+it('loads one game independently and retries a failed feed without losing another game cache', async () => {
+  const { listLiveCalendarGameEvents: load } = await import('./liveCalendar');
+  const storage = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) });
+  let failing = true;
+  const fetcher = vi.fn(async (url: string) => {
+    if (url.includes('/starrail/') && failing) throw new Error('offline');
+    return { ok: true, json: async () => ({ events: [], banners: [], challenges: [] }) };
+  });
+  vi.stubGlobal('fetch', fetcher);
+  await expect(load('Honkai: Star Rail')).rejects.toThrow('offline');
+  await expect(load('Zenless Zone Zero')).resolves.toEqual([]);
+  failing = false;
+  await expect(load('Honkai: Star Rail')).resolves.toEqual([]);
+  await expect(load('Zenless Zone Zero')).resolves.toEqual([]);
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  const cached = JSON.parse(storage.get('paimon-calendar-v1')!);
+  expect(Object.keys(cached).sort()).toEqual(['starrail', 'zenless']);
+});

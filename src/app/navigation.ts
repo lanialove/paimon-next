@@ -29,7 +29,7 @@ const navGroups: NavGroup[] = [
     { label: 'Персонажи', href: '/characters', description: 'Герои и их истории', icon: UserRound },
   ] },
   { label: 'Летопись', entries: [
-    { label: 'Новости', href: '/news', description: 'Что нового на сайте', icon: Newspaper },
+    { label: 'Новости', href: '/news', description: 'Что нового на сайте', icon: Newspaper, internal: true },
     { label: 'Календарь', href: '/calendar', description: 'События и дни рождения', icon: CalendarDays, internal: true },
     { label: 'Лор', href: '/lore', description: 'Истории и шутки чата', icon: ScrollText },
     { label: 'Карта чата', href: '/insights', description: 'Слова и их связи', icon: Map },

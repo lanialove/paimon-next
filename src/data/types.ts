@@ -108,6 +108,13 @@ export interface NewsItem {
   authorSlug?: string;
 }
 
+export interface NewsDetails extends NewsItem {
+  content: string;
+  coverImage?: string | null;
+  coverAlt?: string | null;
+  tags: string[];
+}
+
 export interface PlayerCharacter {
   name: string;
   href?: string;
@@ -159,6 +166,7 @@ export interface PaimonRepository {
   listMedia(query: GalleryQuery): Promise<MediaItem[]>;
   getMedia(id: string): Promise<MediaItem | null>;
   listNews(): Promise<NewsItem[]>;
+  getNews(id: string): Promise<NewsDetails | null>;
   listPlayers(): Promise<PlayerSummary[]>;
   getPlayer(slug: string): Promise<PlayerProfile | null>;
   search(query: string): Promise<SearchResponse>;
