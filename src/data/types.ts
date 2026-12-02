@@ -53,7 +53,10 @@ export interface CalendarBannerItem {
   kind: CalendarBannerItemKind;
   rarity?: string;
   image?: string;
+  imageFallback?: string;
   illustration?: string;
+  illustrationFallback?: string;
+  signatureId?: string;
 }
 
 export interface CalendarBanner {
@@ -177,10 +180,33 @@ export interface PaimonRepository {
 }
 
 export interface InsightRelation { word: string; count: number; score: number }
-export interface InsightNode { word: string; count: number; x: number; y: number; related: InsightRelation[] }
-export interface InsightEdge { source: string; target: string; count: number; score: number }
+export interface InsightNode {
+  word: string;
+  count: number;
+  x: number;
+  y: number;
+  radius?: number;
+  font_size?: number;
+  community?: number;
+  related: InsightRelation[];
+}
+export interface InsightEdge {
+  source: string;
+  target: string;
+  count: number;
+  score: number;
+  strength?: number;
+}
 export interface InsightsResponse {
   years: string[];
   selected_period: string;
-  insights: { date_range: string; first_date: string | null; last_date: string | null; map: { nodes: InsightNode[]; edges: InsightEdge[] } };
+  insights: {
+    messages?: number;
+    words?: number;
+    authors?: number;
+    date_range: string;
+    first_date: string | null;
+    last_date: string | null;
+    map: { nodes: InsightNode[]; edges: InsightEdge[] };
+  };
 }

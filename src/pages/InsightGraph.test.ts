@@ -24,4 +24,10 @@ describe('расположение графа', () => {
     expect(enlarged.has('второе')).toBe(true);
     expect(enlarged.has('первое')).toBe(true);
   });
+  it('prefers prioritized neighbor labels over unrelated frequent nodes', () => {
+    const positioned = graphPositions([node('частое', 0, 0, 900), node('сосед', 12, 0, 5), node('далеко', 100, 1, 1)], 400, 500);
+    const labels = visibleLabels(positioned, { x: 0, y: 0, zoom: 1 }, null, null, 400, new Set(['сосед']));
+    expect(labels.has('сосед')).toBe(true);
+    expect(labels.has('частое')).toBe(false);
+  });
 });
