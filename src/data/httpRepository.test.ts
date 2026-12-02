@@ -17,6 +17,18 @@ afterEach(() => {
 });
 
 describe('createApiRepository', () => {
+
+  it('caches insights by period and reuses requests for the same period', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (input: string) => response({ period: new URL(input).searchParams.get('period') }));
+    vi.stubGlobal('fetch', fetchMock);
+    const api = createApiRepository('https://murrlestia.ru/api/v1');
+    await Promise.all([api.getInsights('2026'), api.getInsights('2026')]);
+    await api.getInsights('all');
+    await api.getInsights('2026');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(new URL(fetchMock.mock.calls[0][0]).pathname).toBe('/api/v1/insights');
+  });
+
   it('maps gallery filters and loads every page for the search index', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(response({ items: [{ ...media, author: null }], page: 1, pages: 2, total: 2 }))

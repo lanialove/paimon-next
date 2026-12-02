@@ -1,0 +1,63 @@
+.insights-page { position: relative; width: 100%; height: 100dvh; min-height: 100dvh; margin: 0; overflow: hidden; background: var(--surface-sunken); }
+.insights-heading { position: absolute; z-index: 5; top: calc(var(--nav-height) + var(--nav-top) + .75rem); left: var(--gutter); right: var(--gutter); display: flex; align-items: center; gap: 1.5rem; }
+.insights-page .insights-heading h1 { margin: 0; font-size: clamp(1.7rem, 2.4vw, 2.4rem); line-height: 1.15; white-space: nowrap; }
+.insights-controls { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(125px, 170px); gap: .6rem; width: min(620px, 100%); }
+.insights-finder { position: relative; min-width: 0; z-index: 5; }
+.insights-period { min-width: 0; }
+.insights-controls input, .insights-controls select { width: 100%; height: 44px; color: var(--heading); background: var(--surface); border: 1px solid var(--line); border-radius: 100px; padding: 0 1rem; }
+.insights-controls input:disabled { opacity: .6; }
+.insights-results { position: absolute; top: calc(100% + .5rem); left: 0; right: 0; max-height: min(320px, 50vh); overflow-y: auto; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-lg); }
+.insights-results ul { list-style: none; margin: 0; padding: .35rem; }
+.insights-results button { border: 0; background: transparent; color: var(--text); display: flex; justify-content: space-between; align-items: center; gap: .75rem; width: 100%; min-height: 44px; text-align: left; padding: .6rem .75rem; border-radius: 12px; cursor: pointer; }
+.insights-results button:hover, .insights-results button:focus-visible { background: var(--surface-subtle); }
+.insights-results button strong { overflow-wrap: anywhere; }
+.insights-results button span { color: var(--muted); font-size: .8rem; flex-shrink: 0; }
+.insights-results p { padding: 1rem; margin: 0; color: var(--muted); }
+.insights-canvas, .insights-canvas-skeleton { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: var(--surface-sunken); overflow: hidden; }
+.insights-svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.insights-svg:active { cursor: grabbing; }
+.insights-svg line { stroke: var(--accent-line); stroke-opacity: .38; stroke-width: 1; pointer-events: none; }
+.insights-svg line.is-active { stroke: var(--accent); stroke-opacity: 1; stroke-width: 1.6; }
+.insights-svg line.is-dim { stroke-opacity: .09; }
+.insights-graph-node { cursor: pointer; fill: var(--text); }
+.insights-graph-node circle { fill: var(--accent); }
+.insights-graph-node text { fill: var(--text); stroke: none; cursor: pointer; }
+.insights-graph-node.is-dim { opacity: .24; }
+.insights-graph-node.is-selected text { fill: var(--accent); font-weight: 700; }
+.insights-graph-node:focus-visible { outline: none; }
+.insights-graph-node:focus-visible circle:not(.insights-hit) { stroke: var(--heading); stroke-width: 2; }
+.insights-graph-node .insights-hit { fill: transparent; stroke: none; }
+.insights-zoom { position: absolute; left: 1rem; bottom: 1rem; display: flex; gap: .15rem; padding: .25rem; border: 1px solid var(--line); border-radius: 100px; background: var(--surface); }
+.insights-zoom button, .insights-details-close { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--heading); font-size: 1.3rem; cursor: pointer; }
+.insights-zoom button:hover, .insights-details-close:hover { background: var(--surface-subtle); }
+.insights-details { position: absolute; z-index: 3; top: calc(var(--nav-height) + var(--nav-top) + 4.5rem); right: 1rem; bottom: 1rem; width: min(335px, 42%); overflow-y: auto; padding: 1.4rem; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-lg); }
+.insights-details-close { float: right; margin: -.5rem -.5rem 0 0; }
+.insights-details h2 { overflow-wrap: anywhere; color: var(--heading); font-size: 1.7rem; margin: 0; padding-right: 1rem; }
+.insights-details p { color: var(--muted); margin: .4rem 0; font-size: .9rem; }
+.insights-details h3 { font-size: .95rem; margin: 1.5rem 0 .5rem; }
+.insights-details ul { list-style: none; margin: 0; padding: 0; }
+.insights-details li { border-top: 1px solid var(--line); }
+.insights-details li button { width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .55rem 0; border: 0; background: transparent; color: var(--heading); text-align: left; cursor: pointer; }
+.insights-details li strong { overflow-wrap: anywhere; }
+.insights-details li span { text-align: right; font-size: .75rem; color: var(--muted); }
+.insights-method { position: absolute; z-index: 2; left: var(--gutter); bottom: 5rem; margin: 0; color: var(--muted); max-width: min(65ch, calc(100% - 2 * var(--gutter))); max-height: 32vh; overflow-y: auto; padding: .55rem .8rem; border-radius: 16px; background: var(--surface); }
+.insights-method summary { cursor: pointer; color: var(--text); font-weight: 600; }
+.insights-method p { line-height: 1.6; margin: .75rem 0; }
+.insights-state { position: absolute; top: 40%; left: var(--gutter); right: var(--gutter); padding: 2rem; border-radius: 24px; background: var(--surface); }
+.insights-state h2 { color: var(--heading); font-size: 1.3rem; }
+.insights-state p { color: var(--muted); margin: .75rem 0 1.25rem; }
+.insights-controls-skeleton { margin-bottom: .75rem; }
+@media (max-width: 700px) {
+  .insights-heading { top: calc(var(--nav-height) + var(--nav-top) + .5rem); left: 12px; right: 12px; }
+  .insights-heading { gap: .45rem; margin-bottom: .65rem; }
+  .insights-page .insights-heading h1 { font-size: 1.15rem; flex-shrink: 0; }
+  .insights-controls { flex: 1; width: auto; min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(130px, 48%); gap: .35rem; }
+  .insights-controls input, .insights-controls select { padding: 0 .55rem; font-size: .8rem; }
+
+  .insights-zoom { top: calc(var(--nav-height) + var(--nav-top) + 4rem); bottom: auto; left: auto; right: .6rem; }
+  .insights-zoom button { width: 36px; height: 36px; }
+  .insights-details { top: auto; bottom: calc(5rem + env(safe-area-inset-bottom)); right: .5rem; left: .5rem; width: auto; max-height: 42%; padding: 1rem; border-radius: 18px; }
+  .insights-method { bottom: calc(5rem + env(safe-area-inset-bottom)); left: 12px; max-width: calc(100% - 24px); }
+  .insights-details h2 { font-size: 1.35rem; }
+  .insights-details h3 { margin-top: .8rem; }
+}

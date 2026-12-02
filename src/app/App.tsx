@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { version } from '../../package.json';
 import { BrandLink } from '../components/BrandLink';
 import { Link, Route, Routes, useLocation } from 'react-router';
 import { MotionConfig } from 'motion/react';
@@ -8,6 +9,7 @@ import { HomePage } from '../pages/HomePage';
 import { GalleryPage } from '../pages/GalleryPage';
 import { PlayerRoute, PlayersPage } from '../pages/PlayersPage';
 import { CalendarPage } from '../pages/CalendarPage';
+import { InsightsPage } from '../pages/InsightsPage';
 import { CommandsPage } from '../pages/CommandsPage';
 import { NewsPage, NewsArticlePage } from '../pages/NewsPage';
 
@@ -35,6 +37,7 @@ export function App() {
   const { pathname, hash } = useLocation();
   const gallery = pathname === '/media' || pathname.startsWith('/media/');
   const calendar = pathname.startsWith('/calendar');
+  const insights = pathname === '/insights';
   const page = gallery ? '/media' : pathname;
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -55,6 +58,7 @@ export function App() {
       <Route path="/media/:id?" element={<GalleryPage />} />
       <Route path="/users" element={<PlayersPage />} />
       <Route path="/users/:slug" element={<PlayerRoute />} />
+      <Route path="/insights" element={<InsightsPage />} />
       <Route path="/calendar" element={<CalendarPage />} />
       <Route path="/help" element={<HelpPage />} />
       <Route path="/commands" element={<CommandsPage />} />
@@ -62,7 +66,7 @@ export function App() {
       <Route path="/news/:id" element={<NewsArticlePage />} />
       <Route path="*" element={<main id="main" className="inner-page"><h1>Страница не найдена</h1><Link to="/">На главную</Link></main>} />
     </Routes>
-    {!gallery && !calendar && <footer className="footer"><BrandLink />
+    {!gallery && !calendar && !insights && <footer className="footer"><div className="footer-brand"><BrandLink /><span>Версия {version}</span></div>
       <nav>{utilityEntries.map(entry=><Destination entry={entry} key={entry.href}>{entry.label}</Destination>)}</nav><em>Берегите воспоминания и друг друга</em></footer>}
   </MotionConfig>;
 }

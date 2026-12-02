@@ -68,7 +68,7 @@ function filterMedia(query: GalleryQuery) {
     .sort((a, b) => query.sort === 'oldest' ? a.publishedAt.localeCompare(b.publishedAt) : b.publishedAt.localeCompare(a.publishedAt));
 }
 
-export const mockRepository: Omit<PaimonRepository, 'listCalendarEvents' | 'getCalendarVersion'> = {
+export const mockRepository: Omit<PaimonRepository, 'listCalendarEvents' | 'getCalendarVersion' | 'getInsights'> = {
   async listMediaPage(query: GalleryQuery, page = 1) {
     const items = filterMedia(query);
     return { items: items.slice((page - 1) * 24, page * 24), page, pages: Math.max(Math.ceil(items.length / 24), 1), total: items.length };

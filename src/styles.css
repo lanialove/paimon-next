@@ -195,6 +195,8 @@ img { display: block; max-width: 100%; }
 .text-link:is(:hover, :active) { border-bottom-color: var(--amber-press); }
 
 .footer { margin: 6rem var(--gutter) 0; padding: 2rem 0; border-top: 1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+.footer-brand { display:flex; align-items:center; gap:.75rem; }
+.footer-brand span { color:var(--muted); font-size:.875rem; white-space:nowrap; }
 .footer nav { display:flex; flex-wrap:wrap; gap:1.5rem; }
 .footer em { font-family: var(--display); }
 .inner-page { width:calc(100% - 2 * var(--gutter)); margin:auto; padding-block:calc(var(--nav-height) + 3rem) 4rem; min-height:65dvh; }
