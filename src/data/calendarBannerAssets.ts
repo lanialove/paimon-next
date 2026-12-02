@@ -2,7 +2,7 @@ import type { CalendarBannerItem } from './types';
 
 const starRailResources = 'https://cdn.jsdelivr.net/gh/Mar-7th/StarRailRes@master';
 const zenlessAssets = 'https://static.nanoka.cc/assets/zzz';
-const zenlessCatalog = 'https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/zzz';
+const zenlessCatalog = (import.meta.env.VITE_API_BASE_URL ?? 'https://murrlestia.ru/api/v1').replace(/\/$/, '') + '/calendar/zenless-catalog';
 
 // Stable 5★ signature IDs from hsr-databank/references/mapping-char2lc.md.
 // An unknown cone stays in its own banner until its association is known.
@@ -48,7 +48,7 @@ type ZenlessWeapon = { ImagePath?: unknown };
 
 async function loadIndex<T>(name: string): Promise<Record<string, T>> {
   try {
-    const response = await fetch(`${zenlessCatalog}/${name}.json`, { signal: AbortSignal.timeout(4500) });
+    const response = await fetch(`${zenlessCatalog}/${name}`, { signal: AbortSignal.timeout(4500) });
     const data: unknown = response.ok ? await response.json() : null;
     if (data && typeof data === 'object' && !Array.isArray(data)) return data as Record<string, T>;
   } catch { /* The public calendar feed remains usable without the catalog. */ }
