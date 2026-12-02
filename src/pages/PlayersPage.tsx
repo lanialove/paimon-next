@@ -24,6 +24,9 @@ import {
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
 import type { PlayerProfile, PlayerSummary } from '../data/types';
+import { MediaPreview } from '../components/MediaPreview';
+import { Skeleton } from '../components/Skeleton';
+import { SmoothImage } from '../components/SmoothImage';
 import {
   collectCharacters,
   collectGames,
@@ -61,7 +64,7 @@ function GameAvatar({ name }: { name: string }) {
   }
   return (
     <span className="players-menu-avatar" aria-hidden="true">
-      <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailedSrc(src)} />
+      <SmoothImage src={src} alt="" loading="lazy" skeletonShape="circle" skeletonSurface="subtle" onError={() => setFailedSrc(src)} />
     </span>
   );
 }
@@ -126,8 +129,8 @@ function RowCharacters({ characters }: { characters: PlayerSummary['characters']
   );
 }
 
-function PlayerPortrait({ name, src, character = false, primary = false, className = '' }: {
-  name: string; src?: string; character?: boolean; primary?: boolean; className?: string;
+function PlayerPortrait({ name, src, character = false, primary = false, priority = false, className = '' }: {
+  name: string; src?: string; character?: boolean; primary?: boolean; priority?: boolean; className?: string;
 }) {
   const [failedSrc, setFailedSrc] = useState<string>();
 
@@ -142,7 +145,16 @@ function PlayerPortrait({ name, src, character = false, primary = false, classNa
       aria-hidden="true"
     >
       {src && src !== failedSrc
-        ? <img src={src} alt="" width="288" height="288" loading="lazy" onError={() => setFailedSrc(src)} />
+        ? <SmoothImage
+            src={src}
+            alt=""
+            width="288"
+            height="288"
+            loading={priority ? 'eager' : 'lazy'}
+            priority={priority}
+            skeletonShape="circle"
+            onError={() => setFailedSrc(src)}
+          />
         : <span>{Array.from(name)[0]?.toLocaleUpperCase('ru')}</span>}
     </span>
   );
@@ -221,9 +233,8 @@ export function PlayersPage() {
   const hasActiveFilters = Boolean(roleFilter || gameFilter || charFilter);
   const hasQueryOrFilters = Boolean(query.trim()) || hasActiveFilters;
   const sortOption = SORT_OPTIONS.find(option => option.value === sortFilter) ?? SORT_OPTIONS[0];
-  const sortSummary = found && hasQueryOrFilters
-    ? `${peopleCount(found.length)} · ${sortOption.short}`
-    : sortOption.label;
+  const sortCount = found && hasQueryOrFilters ? peopleCount(found.length) : '';
+  const sortLabel = sortCount ? sortOption.short : sortOption.label;
   const showLetterIndex = Boolean(groups && !query.trim() && (sortFilter === 'name-asc' || sortFilter === 'name-desc'));
   const letters = showLetterIndex ? groups!.flatMap(group => group.title ? [group.title] : []) : [];
 
@@ -640,7 +651,7 @@ export function PlayersPage() {
                               >
                                 <span className="players-menu-avatar" aria-hidden="true">
                                   {character.portrait
-                                    ? <img src={character.portrait} alt="" width="24" height="24" />
+                                    ? <SmoothImage src={character.portrait} alt="" width="24" height="24" skeletonShape="circle" skeletonSurface="subtle" />
                                     : <span>{Array.from(character.name)[0]}</span>}
                                 </span>
                                 <span className="players-menu-label">{character.name}</span>
@@ -670,7 +681,8 @@ export function PlayersPage() {
               setSortOpen(open => !open);
             }}
           >
-            {sortSummary}
+            {sortCount ? <span className="players-sort-count">{sortCount}</span> : null}
+            <span>{sortLabel}</span>
           </button>
           <AnimatePresence>
             {sortOpen && (
@@ -718,7 +730,7 @@ export function PlayersPage() {
       {failed ? (
         <p className="players-message" role="alert">Не удалось загрузить список игроков.</p>
       ) : !found ? (
-        <p className="players-message">Загружаем игроков…</p>
+        <PlayersDirectorySkeleton />
       ) : (
         <>
           <p role="status" className="sr-only">{statusAnnouncement}</p>
@@ -752,8 +764,13 @@ export function PlayersPage() {
                               <PlayerPortrait name={player.name} src={player.avatar} />
                               <span className="player-row-identity">
                                 <strong className="player-row-name">{player.name}</strong>
-                                {line.text ? (
-                                  <span className={'player-row-meta' + (line.titled ? ' is-titled' : '')}>{line.text}</span>
+                                {line.character || line.role ? (
+                                  <span className="player-row-meta">
+                                    {line.character ? <span className="player-row-character">{line.character}</span> : null}
+                                    {line.role ? (
+                                      <span className={'player-row-role' + (line.titled ? ' is-titled' : '')}>{line.role}</span>
+                                    ) : null}
+                                  </span>
                                 ) : null}
                               </span>
                               <RowCharacters characters={player.characters} />
@@ -824,7 +841,7 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
       transition={{ duration: .22, ease: 'easeOut' }}
     >
       <header className="player-identity">
-        <PlayerPortrait name={name} src={avatar} />
+        <PlayerPortrait name={name} src={avatar} priority />
         <div className="player-identity-copy">
           <h1>{name}</h1>
           {role && <PlayerTitle role={role} />}
@@ -880,10 +897,12 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
             <section aria-labelledby="player-media">
               <h2 id="player-media">Работы в галерее</h2>
               <ul className="player-works">
-                {media.map(item => (
+                {media.map((item, index) => (
                   <li key={item.id}>
                     <Link to={'/media/' + item.id} className="player-work">
-                      <img src={item.image} width={item.width ?? 1200} height={item.height ?? 900} alt="" loading="lazy" />
+                      <span className="player-work-media">
+                        <MediaPreview item={item} decorative eager={index < 4} />
+                      </span>
                       <span>{item.alt}<HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden="true" /></span>
                     </Link>
                   </li>
@@ -935,6 +954,65 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
   );
 }
 
+function PlayersDirectorySkeleton() {
+  const sections = [5, 4];
+  return (
+    <div className="players-directory" aria-busy="true">
+      <span className="sr-only" role="status">Загружаем игроков…</span>
+      <div className="players-directory-main">
+        {sections.map((rows, groupIndex) => (
+          <div className="players-section" key={groupIndex} aria-hidden="true">
+            <Skeleton className="players-section-title" width="1rem" height="0.75rem" />
+            <ul className="players-list">
+              {Array.from({ length: rows }, (_, rowIndex) => (
+                <li className="player-row player-row--skeleton" key={rowIndex}>
+                  <span className="player-portrait"><Skeleton fill shape="circle" /></span>
+                  <span className="player-row-identity">
+                    <Skeleton width={`${52 + ((rowIndex * 19 + groupIndex * 11) % 34)}%`} height="0.95rem" />
+                    <Skeleton width={`${36 + ((rowIndex * 13) % 28)}%`} height="0.72rem" />
+                  </span>
+                  <span className="player-row-characters">
+                    <Skeleton width="22px" height="22px" shape="circle" />
+                    <Skeleton width="22px" height="22px" shape="circle" />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PlayerProfileSkeleton() {
+  return (
+    <div className="player-profile-skeleton" aria-busy="true">
+      <span className="sr-only" role="status">Загружаем профиль…</span>
+      <div className="player-identity" aria-hidden="true">
+        <span className="player-portrait"><Skeleton fill shape="circle" /></span>
+        <div className="player-identity-copy">
+          <Skeleton width="min(16rem, 62vw)" height="clamp(2.5rem, 5vw, 4rem)" />
+          <Skeleton width="7.5rem" height="1.8rem" shape="pill" />
+        </div>
+      </div>
+      <div className="player-about player-about--skeleton" aria-hidden="true">
+        <Skeleton width="min(20rem, 78%)" height="1rem" />
+        <Skeleton width="min(32rem, 92%)" height="1rem" />
+      </div>
+      <div className="player-content" aria-hidden="true">
+        <section>
+          <Skeleton width="9.5rem" height="1.7rem" className="player-skeleton-heading" />
+          <div className="player-characters">
+            <Skeleton height="6.5rem" />
+            <Skeleton height="5.5rem" />
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
 function PlayerPage({ slug }: { slug: string }) {
   const { state } = useLocation();
   const [profile, setProfile] = useState<PlayerProfile | null>();
@@ -964,7 +1042,7 @@ function PlayerPage({ slug }: { slug: string }) {
       {failed ? (
         <p className="players-message" role="alert">Не удалось загрузить профиль.</p>
       ) : profile === undefined ? (
-        <p className="players-message" role="status">Загружаем профиль…</p>
+        <PlayerProfileSkeleton />
       ) : profile === null ? (
         <h1>Игрок не найден</h1>
       ) : (

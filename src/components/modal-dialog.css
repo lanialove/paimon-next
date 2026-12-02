@@ -25,6 +25,7 @@ body:has(.modal-dialog[open]) { overflow: hidden; }
 }
 .modal-dialog__frame { width: min(560px, 100%); min-width: 0; margin-block: auto; }
 .modal-dialog--wide .modal-dialog__frame { width: min(880px, 100%); }
+.modal-dialog--expanded .modal-dialog__frame { width: min(60rem, 100%); }
 .modal-dialog__chrome {
   position: relative;
   display: flex;

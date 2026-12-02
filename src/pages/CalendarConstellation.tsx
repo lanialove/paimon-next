@@ -66,8 +66,7 @@ function SkyFigure({ figure, moving }: { figure: Figure; moving: boolean }) {
           return (
             <motion.path key={stars.join('-')} d={paths[0]} opacity={.5}
               animate={moving ? {
-                d: paths, pathLength: [0, 1, 1, 0, 0], pathOffset: [0, 0, 0, 1, 1],
-                opacity: [0, .78, .64, 0, 0],
+                d: paths,
               } : undefined}
               transition={{
                 default: { duration: figure.period, delay: -phase * figure.period, repeat: Infinity,
@@ -82,7 +81,7 @@ function SkyFigure({ figure, moving }: { figure: Figure; moving: boolean }) {
         <motion.g className="sky-node" key={x} initial={{ x, y, opacity: .8 }}
           animate={moving ? {
             x: positions[index].map(point => point[0]), y: positions[index].map(point => point[1]),
-            opacity: [0, 1, .72, .98, 0, 0],
+            opacity: [.75, 1, .8, 1, .75, .75],
           } : undefined}
           transition={{
             default: drift,

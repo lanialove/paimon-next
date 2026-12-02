@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDownNarrowWideIcon, FilterIcon } from '@hugeicons/core-free-icons';
-import { MediaGrid } from '../components/MediaGrid';
+import { MediaGrid, MediaGridSkeleton } from '../components/MediaGrid';
 import { ImageViewer } from '../components/ImageViewer';
 import { repository } from '../data/repository';
 import type { MediaItem } from '../data/types';
@@ -15,13 +15,16 @@ export function GalleryPage() {
   const [items, setItems] = useState<MediaItem[] | null>(null);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
-  const [total, setTotal] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
   const [directItem, setDirectItem] = useState<MediaItem | null | undefined>(undefined);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [panel, setPanel] = useState<'sort' | 'filter' | null>(null);
   const toolbar = useRef<HTMLDivElement>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const queryEpoch = useRef(0);
+  const loadingMoreRef = useRef(false);
   const rawKind = params.get('type');
   const kind = rawKind === 'photo' || rawKind === 'video' || rawKind === 'link' ? rawKind : undefined;
   const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest';
@@ -30,22 +33,27 @@ export function GalleryPage() {
   const to = params.get('to') ?? '';
   const suffix = params.size ? '?' + params.toString() : '';
   const selected = items?.find(item => item.id === id) ?? (directItem?.id === id ? directItem : null);
+  const notFound = Boolean(id && directItem === null && !selected);
+  const hasMore = Boolean(items && items.length > 0 && page < pages && !failed && !notFound);
 
   useEffect(() => {
-    let active = true;
+    const epoch = ++queryEpoch.current;
+    loadingMoreRef.current = false;
     setFailed(false);
+    setLoadMoreFailed(false);
+    setLoadingMore(false);
     setItems(null);
     setPage(1);
     setPages(1);
     repository.listMediaPage({ kind, tag, from, to, sort }).then(result => {
-      if (active) {
-        setItems(result.items);
-        setPage(result.page);
-        setPages(result.pages);
-        setTotal(result.total);
-      }
-    }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
+      if (queryEpoch.current !== epoch) return;
+      setItems(result.items);
+      setPage(result.page);
+      setPages(result.pages);
+    }).catch(() => {
+      if (queryEpoch.current === epoch) setFailed(true);
+    });
+    return () => { queryEpoch.current += 1; };
   }, [kind, tag, from, to, sort]);
 
   useEffect(() => {
@@ -63,7 +71,7 @@ export function GalleryPage() {
       if (!toolbar.current?.contains(event.target as Node)) setPanel(null);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || document.fullscreenElement) return;
       if (panel) {
         setPanel(null);
         toolbar.current?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus();
@@ -84,33 +92,63 @@ export function GalleryPage() {
     else setParams(next, { replace: true });
   }
 
-  function loadMore() {
-    if (loadingMore || page >= pages) return;
+  const loadMore = useCallback(() => {
+    if (loadingMoreRef.current || page >= pages) return;
+    const epoch = queryEpoch.current;
+    loadingMoreRef.current = true;
     setLoadingMore(true);
-    setFailed(false);
+    setLoadMoreFailed(false);
     repository.listMediaPage({ kind, tag, from, to, sort }, page + 1).then(result => {
+      if (queryEpoch.current !== epoch) return;
       setItems(current => {
         const existing = new Set((current ?? []).map(item => item.id));
         return [...(current ?? []), ...result.items.filter(item => !existing.has(item.id))];
       });
       setPage(result.page);
       setPages(result.pages);
-      setTotal(result.total);
-    }).catch(() => setFailed(true)).finally(() => setLoadingMore(false));
-  }
+    }).catch(() => {
+      if (queryEpoch.current === epoch) setLoadMoreFailed(true);
+    }).finally(() => {
+      if (queryEpoch.current === epoch) {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
+    });
+  }, [kind, tag, from, to, sort, page, pages]);
+
+  useEffect(() => {
+    const target = sentinel.current;
+    if (!target || !hasMore || loadingMore || loadMoreFailed) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) loadMore();
+    }, { rootMargin: '700px 0px' });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, loadingMore, loadMoreFailed, loadMore]);
 
   return <main id="main" className="gallery-page">
     <h1 className="sr-only">Галерея</h1>
     {failed ? <p role="alert">Не удалось загрузить галерею.</p> :
-      !items ? <p role="status">Загружаем галерею…</p> :
-      id && directItem === null && !selected ? <div className="gallery-empty"><h2>Материал не найден</h2><Link to={'/media' + suffix}>Вернуться в галерею</Link></div> :
+      !items ? <MediaGridSkeleton count={14} label="Загружаем галерею…" /> :
+      notFound ? <div className="gallery-empty"><h2>Материал не найден</h2><Link to={'/media' + suffix}>Вернуться в галерею</Link></div> :
       !items.length && !id ? <div className="gallery-empty"><h2>Ничего не нашлось</h2><button onClick={() => setParams({})}>Сбросить фильтры</button></div> :
       <MediaGrid items={items} selected={selected} search={suffix} onView={() => setViewerOpen(true)} />}
-    {items && page < pages && !id && <div className="gallery-load-more">
-      <button type="button" disabled={loadingMore} onClick={loadMore}>{loadingMore ? 'Загружаем…' : 'Показать ещё'}</button>
-      <span>{items.length} из {total}</span>
+    {hasMore && <div ref={sentinel} className="gallery-sentinel" aria-hidden={!loadingMore && !loadMoreFailed}>
+      {loadingMore && <progress className="gallery-spinner" aria-label="Загружаем работы" />}
+      {loadMoreFailed && !loadingMore && <div className="gallery-load-error" role="status">
+        <span>Не удалось догрузить материалы</span>
+        <button type="button" onClick={loadMore}>Повторить</button>
+      </div>}
     </div>}
-    {viewerOpen && selected && items && <ImageViewer item={selected} items={items} onClose={() => setViewerOpen(false)} onSelect={item => navigate('/media/' + item.id + suffix, { replace: true })} />}
+    {viewerOpen && selected && items && <ImageViewer item={selected} items={items} onClose={() => setViewerOpen(false)} onSelect={item => {
+      navigate('/media/' + item.id + suffix, { replace: true });
+      if (hasMore && !loadingMore && !loadMoreFailed) {
+        const viewable = items.filter(entry => entry.kind === 'photo' || entry.kind === 'video');
+        const index = viewable.findIndex(entry => entry.id === item.id);
+        if (index >= viewable.length - 4) loadMore();
+      }
+    }} />}
     <div ref={toolbar} className="gallery-tools">
       <div className="gallery-pill island">
         <button aria-label="Сортировка" title="Сортировка" aria-expanded={panel === 'sort'} onClick={() => setPanel(panel === 'sort' ? null : 'sort')}><HugeiconsIcon icon={ArrowDownNarrowWideIcon} /></button>

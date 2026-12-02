@@ -174,9 +174,9 @@ it('finds a player by character name and names that character in the row', () =>
     sort: 'name-asc',
   });
   expect(found.map(player => player.slug)).toEqual(['nova', 'north']);
-  expect(playerCatalogLine(nova, 'царица')).toEqual({ text: 'Царица', titled: false });
-  expect(playerCatalogLine(sever, 'царица')).toEqual({ text: 'Царица · Архонт инея', titled: true });
-  expect(playerCatalogLine(nova, '')).toEqual({ text: 'Яэ Мико', titled: false });
+  expect(playerCatalogLine(nova, 'царица')).toEqual({ character: 'Царица', role: '', titled: false });
+  expect(playerCatalogLine(sever, 'царица')).toEqual({ character: 'Царица', role: 'Архонт инея', titled: true });
+  expect(playerCatalogLine(nova, '')).toEqual({ character: 'Яэ Мико', role: '', titled: false });
   expect(groupPlayers(found, {
     query: 'царица', role: '', game: '', character: '', sort: 'name-asc',
   })).toEqual([{ title: '', players: found }]);
@@ -219,5 +219,5 @@ it('keeps letter sections only for the hundred mixed synthetic profiles', () => 
   }
   const matched = filterAndSortPlayers(players, { ...filters, query: 'герой 2' });
   expect(matched.length).toBeGreaterThan(0);
-  expect(matched.every(player => playerCatalogLine(player, 'герой 2').text.startsWith('Герой 2'))).toBe(true);
+  expect(matched.every(player => playerCatalogLine(player, 'герой 2').character.startsWith('Герой 2'))).toBe(true);
 });

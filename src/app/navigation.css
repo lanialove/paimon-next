@@ -282,6 +282,10 @@
 .results-pane section { display: grid; gap: 2px; }
 .results-pane h2, .mobile-drawer h2 { color: var(--muted); font-size: var(--menu-detail-size); font-weight: 500; margin: .5rem .75rem .2rem; }
 .results-pane a, .mobile-drawer a:not(.brand, .mobile-account) { display: flex; align-items: center; min-height: var(--menu-row-height); padding: .5rem .75rem; border-radius: var(--popover-item-radius); corner-shape: squircle; font-size: var(--menu-font-size); color: var(--text); }
+.results-pane a { flex-wrap: wrap; gap: .1rem .5rem; }
+.results-pane a span { min-width: 0; }
+.results-pane a small { flex: 1 1 100%; color: var(--muted); font-size: var(--menu-detail-size); line-height: 1.25; }
+.search-status { margin: .45rem .75rem; color: var(--muted); font-size: var(--menu-detail-size); }
 .mobile-menu, .mobile-bar, .mobile-drawer { display: none; }
 
 @media (max-width: 960px) {

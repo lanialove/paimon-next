@@ -1,5 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -7,7 +7,6 @@ import {
   ArrowRight01Icon,
   BirthdayCakeIcon,
   Calendar03Icon,
-  Cancel01Icon,
   FilterIcon,
   FilterResetIcon,
   GameController01Icon,
@@ -15,11 +14,13 @@ import {
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
 import type { CalendarEvent, CalendarKind, PlayerSummary } from '../data/types';
-import { ModalDialog } from '../components/ModalDialog';
+import { CALENDAR_REFRESH_MS } from '../data/liveCalendar';
+import { CalendarEventDialog } from './CalendarDetailDialog';
 import { GameMark } from './CalendarGameMark';
 import { CalendarConstellation } from './CalendarConstellation';
-import { CalendarGamePicker, CalendarListSections, CalendarVersions } from './CalendarList';
-import { calendarListSections, currentCalendarVersions } from './calendarListLayout';
+import { CalendarGamePicker, CalendarListSections, CalendarVersionTile } from './CalendarList';
+import { Skeleton } from '../components/Skeleton';
+import { activeBannerVersion, calendarBannerTitle, calendarListSections, readCalendarViewCookie, writeCalendarViewCookie } from './calendarListLayout';
 import {
   addDays,
   calendarBounds,
@@ -59,12 +60,12 @@ export function CalendarPage() {
   const backButton = useRef<HTMLButtonElement | null>(null);
   const drag = useRef<{ pointerId: number; x: number; left: number; moved: boolean } | null>(null);
   const [frame, setFrame] = useState<{ start: string; end: string } | null>(null);
-  const [detail, setDetail] = useState<{ id: string; top?: number; bottom?: number; left: number } | null>(null);
-  const [listDetail, setListDetail] = useState<CalendarEvent | null>(null);
+  const [detailId, setDetailId] = useState<string>();
+  const [jumpToBanners, setJumpToBanners] = useState(false);
+  const detail = events?.find(event => event.id === detailId);
   const [now, setNow] = useState(Date.now);
-  const detailRef = useRef<HTMLElement | null>(null);
-  const detailSource = useRef<HTMLButtonElement | null>(null);
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 960px)').matches);
+  const [savedView, setSavedView] = useState<'list' | 'timeline' | null>(() => readCalendarViewCookie());
   useEffect(() => { const media = window.matchMedia('(max-width: 960px)'); const update = () => setMobile(media.matches); media.addEventListener('change', update); return () => media.removeEventListener('change', update); }, []);
   const menuId = useId();
   const today = todayISO(new Date(now));
@@ -77,12 +78,12 @@ export function CalendarPage() {
   const listGames = selectedListGame ? [selectedListGame] : [];
   const selectedTypes = params.getAll('type').filter((value, index, all): value is CalendarKind => calendarKinds.includes(value as CalendarKind) && all.indexOf(value) === index);
   const explicitView = params.get('view');
-  const view = explicitView === 'list' || explicitView === 'timeline' ? explicitView : mobile ? 'list' : 'timeline';
+  const view: 'list' | 'timeline' = explicitView === 'list' || explicitView === 'timeline' ? explicitView : mobile ? 'list' : (savedView ?? 'timeline');
   const bounds = useMemo(() => events ? calendarBounds(events, anchor, selectedGames, selectedTypes) : null, [events, anchor, params, games]);
   const layout = useMemo(() => events && bounds ? layoutCalendar(events, { ...bounds, game: selectedGames, type: selectedTypes }) : null, [events, bounds, params, games]);
-  const sections = events && view === 'list' ? calendarListSections(events, listGames, selectedTypes, now) : [];
-  const matchingEvents = events?.some(event => calendarEventMatches(event, listGames, selectedTypes)) ?? false;
-  const versions = events && view === 'list' ? currentCalendarVersions(events, listGames, now) : [];
+  const sections = events && view === 'list' ? calendarListSections(events, listGames, [], now) : [];
+  const matchingEvents = events?.some(event => calendarEventMatches(event, listGames, [])) ?? false;
+  const bannerVersion = events && view === 'list' ? activeBannerVersion(events, selectedListGame, now) : undefined;
   const birthdayDays = useMemo(() => {
     const birthdays = layout?.lanes.find(lane => lane.id === 'birthdays');
     return new Set(birthdays?.spans.map(span => span.startIndex));
@@ -102,12 +103,34 @@ export function CalendarPage() {
   }, []);
   useEffect(() => {
     let active = true;
-    repository.listCalendarEvents().then(
-      value => { if (active) setEvents(value); },
-      () => { if (active) setFailed(true); },
-    );
+    let loading = false;
+    const refresh = async () => {
+      if (loading) return;
+      loading = true;
+      try {
+        const value = await repository.listCalendarEvents();
+        if (active) {
+          setEvents(value);
+          setFailed(false);
+        }
+      } catch {
+        if (active) {
+          setEvents(undefined);
+          setFailed(true);
+        }
+      } finally {
+        loading = false;
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, CALENDAR_REFRESH_MS);
+    window.addEventListener('focus', refresh);
     repository.listPlayers().then(value => { if (active) setPlayers(value); }).catch(() => undefined);
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
   }, []);
   useLayoutEffect(() => {
     const node = scroller.current;
@@ -156,33 +179,17 @@ export function CalendarPage() {
       document.removeEventListener('keydown', onKey, true);
     };
   }, [pickerOpen]);
+  useEffect(() => { setDetailId(undefined); }, [view, params]);
   useEffect(() => {
-    if (!detail || !events) return;
-    const current = events.find(event => event.id === detail.id);
-    if (view !== 'timeline' || !current || !calendarEventMatches(current, selectedGames, selectedTypes)) setDetail(null);
-  }, [detail, events, params, games, view]);
-  useEffect(() => {
-    if (!detail) return;
-    detailRef.current?.querySelector<HTMLButtonElement>('.calendar-popover-close')?.focus();
-    const close = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (detailRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest('.calendar-bar')) return;
-      setDetail(null);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      setDetail(null);
-      detailSource.current?.focus();
-    };
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('pointerdown', close);
-      document.removeEventListener('keydown', onKey, true);
-    };
-  }, [detail]);
+    if (!jumpToBanners) return;
+    const target = document.getElementById('calendar-banners');
+    if (!target) return;
+    requestAnimationFrame(() => {
+      target.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
+      target.focus({ preventScroll: true });
+    });
+    setJumpToBanners(false);
+  }, [jumpToBanners, sections, reduced]);
 
   function write(key: string, value: string) {
     setParams(current => {
@@ -200,7 +207,18 @@ export function CalendarPage() {
       next.set('game', game);
       return next;
     }, { replace: true });
-    setListDetail(null);
+  }
+
+  function chooseView(nextView: 'list' | 'timeline') {
+    if (!mobile) {
+      writeCalendarViewCookie(nextView);
+      setSavedView(nextView);
+    }
+    if (nextView === 'list') {
+      setFiltersOpen(false);
+      setPickerOpen(false);
+    }
+    write('view', nextView);
   }
 
   function move(nextAnchor: string) {
@@ -250,14 +268,11 @@ export function CalendarPage() {
   }
 
   function openDetail(event: CalendarEvent, source: HTMLButtonElement) {
-    detailSource.current = source;
-    const rect = source.getBoundingClientRect();
-    const width = Math.min(320, window.innerWidth - 24);
-    const left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12);
-    const spaceBelow = window.innerHeight - rect.bottom;
-    if (spaceBelow < 220 && rect.top > spaceBelow) setDetail({ id: event.id, bottom: window.innerHeight - rect.top + 8, left });
-    else setDetail({ id: event.id, top: rect.bottom + 8, left });
+    if (event.kind === 'character_birthday') return;
+    source.focus({ preventScroll: true });
+    setDetailId(event.id);
     setFiltersOpen(false);
+    setPickerOpen(false);
   }
 
   function endDrag(event: ReactPointerEvent<HTMLDivElement>) {
@@ -280,36 +295,27 @@ export function CalendarPage() {
       <h1 className="sr-only">Игровые события</h1>
       {view === 'list' ? <CalendarConstellation game={selectedListGame} /> : null}
       {failed ? <p className="calendar-message" role="alert">Не удалось загрузить календарь.</p> : null}
-      {!failed && !layout ? <p className="calendar-message">Загрузка…</p> : null}
+      {!failed && !layout ? <CalendarLoadingSkeleton view={view} /> : null}
 
       {view === 'list' && events ? (
         <section className="calendar-list" aria-label="Список игровых событий">
           <div className="calendar-list-controls">
             <div className="calendar-list-heading">
-              <p className="calendar-list-kicker">Активные и ближайшие события</p>
               <CalendarGamePicker games={games} selectedGame={selectedListGame} onSelect={chooseListGame} />
             </div>
           </div>
-          <CalendarVersions versions={versions} />
+          {selectedListGame ? <CalendarVersionTile key={selectedListGame} game={selectedListGame}
+            date={today} bannerVersion={bannerVersion} events={events} onShowBanners={() => {
+              if (selectedTypes.length && !selectedTypes.includes('banner')) write('type', '');
+              setJumpToBanners(true);
+            }} /> : null}
           <CalendarListSections
             sections={sections}
-            openedId={listDetail?.id}
-            onOpen={(event, source) => {
-              source.focus({ preventScroll: true });
-              setListDetail(event);
-              setFiltersOpen(false);
-              setPickerOpen(false);
-            }}
+            openedId={detailId}
+            onOpen={openDetail}
             portrait={event => portraitOf(event, players)}
           />
-          {!sections.length ? <div className="calendar-empty"><p>{selectedTypes.length ? 'По выбранному типу сейчас нет событий.' : matchingEvents ? 'Сейчас нет активных или будущих событий.' : 'Для этой игры событий нет.'}</p>{selectedTypes.length ? <button type="button" onClick={resetFilters}>Сбросить фильтры</button> : null}</div> : null}
-          <AnimatePresence>
-            {listDetail ? (
-              <ModalDialog key={listDetail.id} labelledBy="calendar-dialog-title" className="calendar-list-dialog" onClose={() => setListDetail(null)}>
-                <EventDetails event={listDetail} titleId="calendar-dialog-title" onClose={() => setListDetail(null)} exact />
-              </ModalDialog>
-            ) : null}
-          </AnimatePresence>
+          {!sections.length ? <div className="calendar-empty"><p>{matchingEvents ? 'Сейчас нет активных или будущих событий.' : 'Для этой игры событий нет.'}</p></div> : null}
         </section>
       ) : null}
       {layout && view === 'timeline' ? (
@@ -320,7 +326,6 @@ export function CalendarPage() {
           aria-label="Лента календаря"
           onScroll={event => {
             rememberFrame(event.currentTarget, setFrame);
-            setDetail(current => current ? null : current);
           }}
           onPointerDown={startDrag}
           onPointerMove={moveDrag}
@@ -370,7 +375,7 @@ export function CalendarPage() {
       {view === 'timeline' && layout && layout.lanes.length === 0 ? <div className="calendar-timeline-empty calendar-empty"><p>{selectedGames.length || selectedTypes.length ? 'По выбранным фильтрам событий нет.' : 'Событий нет.'}</p>{selectedGames.length || selectedTypes.length ? <button type="button" onClick={resetFilters}>Сбросить фильтры</button> : null}</div> : null}
       <div className="calendar-dock" ref={dock}>
         <AnimatePresence>
-          {filtersOpen ? (
+          {view === 'timeline' && filtersOpen ? (
             <motion.div
               id={menuId}
               key={menuView}
@@ -385,14 +390,12 @@ export function CalendarPage() {
               {menuView === 'root' ? (
                 <>
                   <div className="calendar-menu-list">
-                    {view === 'timeline' ? (
-                      <button type="button" className="calendar-menu-row" onClick={() => setMenuView('game')}>
-                        <GameMark name={selectedGames[0] ?? ''} />
-                        <span className="calendar-menu-label">Игра</span>
-                        <span className={'calendar-menu-value' + (selectedGames.length ? ' is-set' : '')}>{selectedGames.length ? selectedGames.join(', ') : 'Все'}</span>
-                        <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="calendar-menu-chevron" aria-hidden="true" />
-                      </button>
-                    ) : null}
+                    <button type="button" className="calendar-menu-row" onClick={() => setMenuView('game')}>
+                      <GameMark name={selectedGames[0] ?? ''} />
+                      <span className="calendar-menu-label">Игра</span>
+                      <span className={'calendar-menu-value' + (selectedGames.length ? ' is-set' : '')}>{selectedGames.length ? selectedGames.join(', ') : 'Все'}</span>
+                      <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="calendar-menu-chevron" aria-hidden="true" />
+                    </button>
                     <button type="button" className="calendar-menu-row" onClick={() => setMenuView('type')}>
                       <HugeiconsIcon icon={Calendar03Icon} size={15} className="calendar-menu-icon" aria-hidden="true" />
                       <span className="calendar-menu-label">Тип</span>
@@ -400,7 +403,7 @@ export function CalendarPage() {
                       <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="calendar-menu-chevron" aria-hidden="true" />
                     </button>
                   </div>
-                  {(view === 'timeline' && selectedGames.length || selectedTypes.length) ? (
+                  {(selectedGames.length || selectedTypes.length) ? (
                     <button type="button" className="calendar-menu-row calendar-menu-reset" onClick={resetFilters}>
                       <HugeiconsIcon icon={FilterResetIcon} size={15} className="calendar-menu-icon" aria-hidden="true" />
                       <span className="calendar-menu-label">Сбросить</span>
@@ -443,13 +446,13 @@ export function CalendarPage() {
             </motion.div>
           ) : null}
         </AnimatePresence>
-        <motion.div layout className="calendar-pill island">
+        <motion.div layout={!reduced} transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 450, damping: 38 }} className="calendar-pill">
           <AnimatePresence initial={false}>
             {view === 'timeline' && away ? (
               <motion.button
                 key="return"
                 type="button"
-                className="calendar-return"
+                className="calendar-return island"
                 layout
                 initial={reduced ? false : { opacity: 0, width: 0 }}
                 animate={{ opacity: 1, width: 'auto' }}
@@ -462,15 +465,17 @@ export function CalendarPage() {
               </motion.button>
             ) : null}
           </AnimatePresence>
-          <div className="calendar-view-switch" aria-label="Вид календаря">
-            <button type="button" aria-pressed={view === 'list'} onClick={() => write('view', 'list')}>Список</button>
-            <button type="button" aria-pressed={view === 'timeline'} onClick={() => write('view', 'timeline')}>Шкала</button>
-          </div>
+          <motion.div layout={!reduced} className="calendar-view-switch island" role="group" aria-label="Вид календаря">
+            {(['list', 'timeline'] as const).map(option => <button key={option} type="button" aria-pressed={view === option} onClick={() => chooseView(option)}>
+              {view === option && <motion.span className="calendar-view-highlight" layoutId={reduced ? undefined : 'calendar-view-highlight'} transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 38 }} aria-hidden="true" />}
+              <span>{option === 'list' ? 'Список' : 'Шкала'}</span>
+            </button>)}
+          </motion.div>
           {view === 'timeline' ? (
             <>
               <button
                 type="button"
-                className={'calendar-jump' + (pickerOpen ? ' is-open' : '')}
+                className={'calendar-jump island' + (pickerOpen ? ' is-open' : '')}
                 aria-expanded={pickerOpen}
                 aria-label={`Перейти к дате, сейчас ${formatCalendarDate(anchor, true)}`}
                 onClick={() => {
@@ -496,28 +501,89 @@ export function CalendarPage() {
                   }}
                 />
               ) : null}
+              <button
+                type="button"
+                ref={filterButton}
+                className={'calendar-filter island' + ((selectedGames.length || selectedTypes.length) ? ' has-filter' : '') + (filtersOpen ? ' is-open' : '')}
+                aria-label="Фильтры"
+                aria-expanded={filtersOpen}
+                aria-controls={menuId}
+                onClick={() => {
+                  setFiltersOpen(open => !open);
+                  setMenuView('root');
+                  setPickerOpen(false);
+                }}
+              >
+                <HugeiconsIcon icon={FilterIcon} size={20} aria-hidden="true" />
+              </button>
             </>
           ) : null}
-          <button
-            type="button"
-            ref={filterButton}
-            className={'calendar-filter' + (((view === 'timeline' && selectedGames.length) || selectedTypes.length) ? ' has-filter' : '') + (filtersOpen ? ' is-open' : '')}
-            aria-label={view === 'list' ? 'Фильтры событий' : 'Фильтры'}
-            aria-expanded={filtersOpen}
-            aria-controls={menuId}
-            onClick={() => {
-              setFiltersOpen(open => !open);
-              setMenuView('root');
-              setPickerOpen(false);
-            }}
-          >
-            <HugeiconsIcon icon={FilterIcon} size={20} aria-hidden="true" />
-          </button>
         </motion.div>
       </div>
 
-      {view === 'timeline' && detail && events ? <EventPopover event={events.find(item => item.id === detail.id) ?? null} style={detail} panelRef={detailRef} onClose={() => { setDetail(null); detailSource.current?.focus(); }} /> : null}
+      <AnimatePresence>
+        {detail && <CalendarEventDialog key={detail.id} event={detail} profile={birthdayHref(detail)}
+          avatar={portraitOf(detail, players)} onClose={() => setDetailId(undefined)} />}
+      </AnimatePresence>
     </main>
+  );
+}
+
+function CalendarLoadingSkeleton({ view }: { view: 'list' | 'timeline' }) {
+  if (view === 'list') {
+    return (
+      <section className="calendar-list" aria-busy="true" aria-label="Список игровых событий">
+        <span className="sr-only" role="status">Загрузка…</span>
+        <div className="calendar-list-controls" aria-hidden="true">
+          <div className="calendar-game-picker">
+            <Skeleton width="9.5rem" height="3rem" shape="pill" />
+            <Skeleton width="10.5rem" height="3rem" shape="pill" />
+            <Skeleton width="10rem" height="3rem" shape="pill" />
+          </div>
+        </div>
+        <div className="calendar-versions" aria-hidden="true">
+          <div className="calendar-version card-surface" data-has-art="true">
+            <Skeleton fill shape="inherit" />
+          </div>
+        </div>
+        <div className="calendar-card-section" aria-hidden="true">
+          <Skeleton width="9rem" height="1.5rem" style={{ marginBottom: '.85rem' }} />
+          <div className="calendar-wish-heroes card-surface">
+            <div className="calendar-wish-hero"><Skeleton fill shape="inherit" /></div>
+            <div className="calendar-wish-hero"><Skeleton fill shape="inherit" /></div>
+          </div>
+        </div>
+        <div className="calendar-card-section" aria-hidden="true">
+          <Skeleton width="7rem" height="1.5rem" style={{ marginBottom: '.85rem' }} />
+          <ul className="calendar-card-grid calendar-activity-grid">
+            {Array.from({ length: 3 }, (_, index) => (
+              <li key={index}>
+                <div className="calendar-card card-surface" data-layout="showcase">
+                  <Skeleton fill shape="inherit" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <div className="calendar-timeline-skeleton" aria-busy="true">
+      <span className="sr-only" role="status">Загрузка…</span>
+      <div className="calendar-timeline-skeleton-head" aria-hidden="true">
+        {Array.from({ length: 7 }, (_, index) => (
+          <Skeleton key={index} height="2.4rem" />
+        ))}
+      </div>
+      <div className="calendar-timeline-skeleton-lanes" aria-hidden="true">
+        <Skeleton width="68%" height="2.5rem" shape="pill" />
+        <Skeleton width="46%" height="2.5rem" shape="pill" style={{ marginLeft: '18%' }} />
+        <Skeleton width="58%" height="2.5rem" shape="pill" style={{ marginLeft: '8%' }} />
+        <Skeleton width="38%" height="2.5rem" shape="pill" style={{ marginLeft: '32%' }} />
+      </div>
+    </div>
   );
 }
 
@@ -632,76 +698,28 @@ function TimelineBar({ span, avatar, opened, onOpen }: {
 }) {
   const { event } = span;
   const person = event.kind === 'player_birthday' || event.kind === 'character_birthday';
+  if (event.kind === 'character_birthday') return <div className="calendar-bar calendar-bar--static" style={{ gridColumn: `${span.startIndex + 1} / ${span.endIndex + 2}` }} data-kind={event.kind}>
+    <PersonFace name={event.title} src={avatar} /><span className="calendar-bar-copy"><span className="calendar-bar-title">{event.title}</span></span>
+  </div>;
   return (
     <button
       type="button"
       className="calendar-bar"
       style={{ gridColumn: `${span.startIndex + 1} / ${span.endIndex + 2}` }}
       data-kind={event.kind}
-      aria-label={[event.title, calendarKindLabel[event.kind], event.game, formatCalendarRange(event.start, event.end)].filter(Boolean).join(', ')}
+      aria-label={[calendarBannerTitle(event), calendarKindLabel[event.kind], event.game, formatCalendarRange(event.start, event.end)].filter(Boolean).join(', ')}
+      aria-haspopup="dialog"
       aria-expanded={opened}
       onClick={source => onOpen(event, source.currentTarget)}
     >
       {person ? <PersonFace name={event.title} src={avatar} /> : null}
       <span className="calendar-bar-copy">
-        <span className="calendar-bar-title">{event.title}</span>
+        <span className="calendar-bar-title">{calendarBannerTitle(event)}</span>
         {!person && span.startIndex < span.endIndex ? (
-          <span className="calendar-cycle">{calendarKindLabel[event.kind]}{event.cycle ? ' · Цикл' : ''}</span>
+          <span className="calendar-cycle">{calendarKindLabel[event.kind]}{event.cycle ? <span className="calendar-cycle-label">Цикл</span> : null}</span>
         ) : null}
       </span>
     </button>
-  );
-}
-
-function EventPopover({ event, style, panelRef, onClose }: {
-  event: CalendarEvent | null;
-  style: { top?: number; bottom?: number; left: number };
-  panelRef: RefObject<HTMLElement | null>;
-  onClose: () => void;
-}) {
-  if (!event) return null;
-  return (
-    <article
-      ref={panelRef}
-      className="calendar-popover surface-panel"
-      style={{ top: style.top, bottom: style.bottom, left: style.left }}
-      role="dialog"
-      aria-labelledby="calendar-popover-title"
-    >
-      <EventDetails event={event} titleId="calendar-popover-title" onClose={onClose} />
-    </article>
-  );
-}
-
-const exactDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-
-function EventDetails({ event, titleId, onClose, exact = false }: {
-  event: CalendarEvent;
-  titleId: string;
-  onClose: () => void;
-  exact?: boolean;
-}) {
-  const birthday = birthdayHref(event);
-  const date = exact && event.startsAt !== undefined && event.endsAt !== undefined
-    ? exactDate.formatRange(event.startsAt, event.endsAt)
-    : formatCalendarRange(event.start, event.end);
-  return (
-    <>
-      <div className="calendar-popover-head">
-        <span className="calendar-swatch" data-kind={event.kind} />
-        <span>{calendarKindLabel[event.kind]}</span>
-        {event.cycle ? <span className="calendar-cycle">Цикл</span> : null}
-        <button type="button" className="calendar-popover-close" aria-label="Закрыть" onClick={onClose}>
-          <HugeiconsIcon icon={Cancel01Icon} size={16} aria-hidden="true" />
-        </button>
-      </div>
-      {event.image ? <img className="calendar-popover-image" data-icon={event.kind === 'banner' && !event.banner?.artwork || undefined} src={event.image} alt="" onError={e => { e.currentTarget.hidden = true; }} /> : null}
-      <h2 id={titleId}>{event.title}</h2>
-      <p className="calendar-popover-meta">{[event.game, date].filter(Boolean).join(' · ')}</p>
-      {event.description ? <p>{event.description}</p> : null}
-      {birthday?.internal ? <Link to={birthday.href}>Профиль игрока</Link> : null}
-      {birthday && !birthday.internal ? <a href={birthday.href}>На действующем сайте</a> : null}
-    </>
   );
 }
 

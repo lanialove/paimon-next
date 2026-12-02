@@ -76,8 +76,9 @@
 
 .calendar-game-picker {
   display: flex;
-  width: 100%;
+  width: max-content;
   max-width: 100%;
+  margin-inline: auto;
   gap: .4rem;
   overflow-x: auto;
   padding: .15rem .1rem .3rem;
@@ -121,271 +122,157 @@
 
 .calendar-game-choice .calendar-menu-icon { color: currentColor; }
 
-.calendar-game-choice.is-selected .calendar-zzz-mark {
-  background: var(--ink-inverse);
-  color: var(--pill);
-}
-
 .calendar-game-choice > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.calendar-versions {
-  display: block;
-  margin-bottom: clamp(1.75rem, 3vw, 2.75rem);
-}
-
+.calendar-versions { margin-bottom: clamp(1.75rem, 3vw, 2.75rem); }
 .calendar-version {
-  position: relative;
-  display: block;
-  width: 100%;
-  min-height: clamp(12rem, 25vw, 18rem);
-  aspect-ratio: 3.35;
-  border: 1px solid var(--line);
-  border-radius: 1.35rem;
-  background: var(--surface-sunken);
-  color: var(--heading);
-  text-decoration: none;
-  overflow: hidden;
-  isolation: isolate;
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; align-items: end; min-height: 12rem;
+  border: 1px solid var(--line); background: var(--surface-sunken); color: var(--heading);
 }
-.calendar-version:is(:hover, :focus-visible) { border-color: var(--line-strong); }
-.calendar-version:focus-visible { outline-offset: -3px; box-shadow: none; }
-.calendar-version-art,
-.calendar-version-scrim {
-  position: absolute;
-  inset: 0;
-}
+.calendar-version[data-has-art] { aspect-ratio: 1.95; }
 .calendar-version-art {
-  z-index: 0;
-  display: grid;
-  place-items: center;
-  background:
-    radial-gradient(ellipse at 70% 25%, color-mix(in oklab, var(--amber) 38%, var(--surface)), transparent 62%),
-    linear-gradient(135deg, var(--surface-sunken), var(--surface));
+  position: absolute; inset: 0; z-index: -1; display: grid; place-items: center end;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden;
 }
-.calendar-version-art img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.calendar-version-scrim {
-  z-index: 1;
-  background:
-    linear-gradient(90deg, oklch(0% 0 0 / .78) 0%, oklch(0% 0 0 / .52) 46%, oklch(0% 0 0 / .16) 100%),
-    linear-gradient(0deg, oklch(0% 0 0 / .7) 0%, transparent 58%);
-}
+.calendar-version-art img { width: 100%; height: 100%; object-fit: cover; }
 .calendar-version-content {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  min-height: 100%;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: clamp(1rem, 2.5vw, 1.8rem);
-  color: oklch(100% 0 0 / .96);
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 1.5rem;
+  align-self: stretch; padding: clamp(1.5rem, 3.4vw, 3.5rem); color: white;
+  background: linear-gradient(0deg, oklch(0% 0 0 / .78), transparent 68%);
 }
-.calendar-version-topline,
-.calendar-version-progress-meta { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.calendar-version-game,
-.calendar-version-label { overflow-wrap: anywhere; font-size: .84rem; line-height: 1.2; }
-.calendar-version-game { color: oklch(100% 0 0 / .84); }
-.calendar-version-label { color: oklch(100% 0 0 / .6); }
-.calendar-version-main { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: .45rem; margin-block: auto; }
-.calendar-version-number { display: flex; align-items: center; gap: .7rem; line-height: 1; }
-.calendar-version-number .calendar-menu-avatar { width: 2rem; height: 2rem; }
-.calendar-version-number .calendar-zzz-mark { background: oklch(100% 0 0 / .16); color: white; }
-.calendar-version-number strong { font-size: clamp(2.5rem, 6vw, 4.6rem); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.07em; text-shadow: 0 2px 18px oklch(0% 0 0 / .35); }
-.calendar-version-arrow { color: var(--amber); }
-.calendar-version-title { max-width: 42rem; color: oklch(100% 0 0 / .82); font-size: clamp(.85rem, 1.5vw, 1rem); line-height: 1.25; overflow-wrap: anywhere; }
-.calendar-version-progress { display: grid; width: min(30rem, 100%); gap: .45rem; color: oklch(100% 0 0 / .82); }
-.calendar-version-progress-meta { font-size: .78rem; line-height: 1.2; }
-.calendar-version-progress-meta strong { color: white; font-variant-numeric: tabular-nums; }
-.calendar-version-track { display: block; width: 100%; height: .38rem; border-radius: var(--radius-pill); background: oklch(100% 0 0 / .22); overflow: hidden; }
-.calendar-version-track::before { display: block; width: max(4px, var(--remaining)); height: 100%; content: ''; border-radius: inherit; background: var(--amber); box-shadow: 0 0 16px color-mix(in oklab, var(--amber) 62%, transparent); }
+.calendar-version-header {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem; flex-wrap: wrap;
+}
+.calendar-version-main { flex: 1 1 12rem; min-width: 0; display: grid; justify-items: start; gap: .7rem; }
+.calendar-version-number { display: inline-flex; align-items: center; min-height: 2rem; padding: .3rem .8rem; border-radius: var(--radius-pill); color: var(--ink-inverse); background: var(--pill); font-size: .9rem; font-weight: 650; }
+.calendar-version-title { font-size: clamp(2.5rem, 5vw, 4.75rem); font-weight: 600; line-height: 1.03; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
+.calendar-version-more { flex: none; margin-left: auto; gap: .4rem; white-space: nowrap; }
+.calendar-version-track, .calendar-card-track { display: block; width: 100%; height: .28rem; border-radius: var(--radius-pill); background: oklch(100% 0 0 / .25); overflow: hidden; }
+.calendar-version-track::before, .calendar-card-track::before { display: block; content: ''; width: max(3px, var(--remaining)); height: 100%; border-radius: inherit; background: var(--progress-color, var(--amber)); }
 
-.calendar-card-section {
-  --section-accent: var(--amber);
-  margin-block: 0 clamp(1.8rem, 4.35vw, 3.6rem);
+.calendar-card-section { margin: 0 0 clamp(4rem, 7vw, 6.5rem); }
+.calendar-card-section h2 { margin: 0 0 clamp(1.5rem, 3vw, 2.5rem); text-align: center; color: var(--heading); font-size: clamp(1.15rem, 2vw, 1.6rem); font-weight: 550; letter-spacing: -.035em; line-height: 1.2; }
+.calendar-card-grid, .calendar-wish-others { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .8rem; }
+.calendar-card-grid > li, .calendar-wish-others > li { flex: 1 1 18rem; min-width: 0; }
+.calendar-card { --calendar-card-inset: clamp(1rem, calc(var(--card-short-side, 250px) * .08), 2rem); position: relative; height: 100%; overflow: hidden; border: 1px solid var(--line); background: var(--surface-sunken); }
+.calendar-card:hover, .calendar-wish-heroes:hover { border-color: var(--line-strong); }
+.calendar-card-main {
+  width: 100%; height: 100%; min-height: 7rem; padding: 0; border: 0;
+  display: grid; align-items: end; background: transparent; color: var(--heading); text-align: left;
 }
-.calendar-card-section[data-section='weapon'] { --section-accent: oklch(80% 0.09 207); }
-.calendar-card-section[data-section='event'] { --section-accent: oklch(79% 0.105 301); }
-.calendar-card-section[data-section='challenge'] { --section-accent: oklch(80% 0.09 313); }
-.calendar-card-section[data-section='stream'] { --section-accent: oklch(81% 0.1 181); }
-.calendar-card-section[data-section='birthday'] { --section-accent: var(--like); }
-.calendar-card-section h2 {
-  display: flex;
-  align-items: center;
-  gap: .6rem;
-  margin: 0 0 .85rem;
-  color: var(--heading);
-  font-size: clamp(1.15rem, 2vw, 1.6rem);
-  font-weight: 550;
-  letter-spacing: -.035em;
-  line-height: 1.2;
-}
-.calendar-card-section h2 svg { flex: none; color: var(--section-accent); }
-
-.calendar-card-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .65rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-[data-section='character'] .calendar-card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
-[data-section='event'] .calendar-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
-.calendar-card-grid > li { min-width: 0; }
-
-.calendar-card {
-  --card-hue: var(--section-accent);
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 1.35;
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 1.2rem;
-  background: var(--surface-sunken);
-  color: var(--heading);
-  text-align: left;
-  overflow: hidden;
-  padding: 0;
-  isolation: isolate;
-}
-.calendar-card:is(:hover, [aria-expanded='true']) { border-color: var(--line-strong); }
-.calendar-card[data-game='Genshin Impact'] { --card-hue: oklch(78% 0.10 172); }
-.calendar-card[data-game='Honkai: Star Rail'] { --card-hue: oklch(74% 0.13 295); }
-.calendar-card[data-game='Zenless Zone Zero'] { --card-hue: var(--amber); }
-
-.calendar-card-art {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  isolation: isolate;
-  background: radial-gradient(ellipse at 50% 90%, color-mix(in oklab, var(--card-hue) 24%, var(--surface)), var(--surface-sunken) 86%);
-  overflow: hidden;
-}
-[data-section='character'] .calendar-card-art {
-  background: radial-gradient(ellipse at 50% 75%, color-mix(in oklab, var(--card-hue) 54%, var(--surface)), color-mix(in oklab, var(--card-hue) 13%, var(--bg)) 86%);
-}
-[data-section='weapon'] .calendar-card-art,
-[data-section='other'] .calendar-card-art { padding-inline: .3rem; }
-.calendar-card-placeholder { position: absolute; color: var(--section-accent); opacity: .65; }
-.calendar-card-art:has(img:not([hidden])) .calendar-card-placeholder { display: none; }
-.calendar-card-cover {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.calendar-card-portrait {
-  position: relative;
-  z-index: 1;
-  width: 48%;
-  height: 88%;
-  object-fit: contain;
-}
-.calendar-card-portrait + .calendar-card-portrait { margin-left: -12%; }
-.calendar-card-portrait[hidden] { display: none; }
-[data-section='character'] .calendar-card-portrait {
-  width: 54%;
-  height: 100%;
-  object-position: center 72%;
-  filter: drop-shadow(0 5px 12px oklch(0% 0 0 / .28));
-}
-[data-section='character'] .calendar-card-portrait:only-of-type { width: 87%; }
-[data-section='character'] .calendar-card-portrait + .calendar-card-portrait { margin-left: -19%; }
-[data-section='birthday'] .calendar-card-portrait { width: 2.75rem; height: 2.75rem; border-radius: 50%; object-fit: cover; }
-
-.calendar-card-copy {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-width: 0;
-  padding: .9rem 1rem 1rem;
-  background: linear-gradient(180deg, oklch(0% 0 0 / .12) 0%, transparent 32%, oklch(0% 0 0 / .86) 100%);
-  color: var(--heading);
-}
-.calendar-card-game,
-.calendar-card-date { color: var(--muted); font-size: .78rem; line-height: 1.2; }
-.calendar-card-game { color: oklch(100% 0 0 / .78); }
-.calendar-card-bottom { display: flex; flex-direction: column; gap: .4rem; margin-top: auto; }
-.calendar-card-copy strong { font-size: clamp(1rem, 1.5vw, 1.2rem); font-weight: 550; line-height: 1.18; overflow-wrap: anywhere; text-shadow: 0 1px 12px oklch(0% 0 0 / .45); }
-.calendar-card-date {
-  color: oklch(100% 0 0 / .78);
-}
-.calendar-card-progress {
-  --progress-color: var(--amber);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .35rem;
-  min-height: 1.65rem;
-  color: var(--progress-color);
-}
+.calendar-card[data-layout='showcase'] { min-height: clamp(12rem, 18vw, 17rem); }
+.calendar-card-art, .calendar-card-cover { position: absolute; inset: 0; width: 100%; height: 100%; }
+.calendar-card-art { display: grid; place-items: center end; }
+.calendar-card-cover { object-fit: cover; }
+.calendar-card-placeholder { margin: 1rem; color: var(--muted); }
+.calendar-card-copy { position: relative; display: grid; align-content: end; min-height: 100%; padding: var(--calendar-card-inset); }
+.calendar-card[data-layout='compact'] .calendar-card-copy { padding-right: 3.5rem; }
+.calendar-card[data-layout='showcase'] .calendar-card-copy { background: linear-gradient(0deg, oklch(0% 0 0 / .88), transparent 75%); }
+.calendar-card-bottom { display: grid; gap: .55rem; }
+.calendar-card-copy strong { font-size: clamp(1rem, 1.5vw, 1.2rem); font-weight: 550; line-height: 1.2; overflow-wrap: anywhere; }
+.calendar-card-date { font-size: .88rem; }
+.calendar-card-progress { display: flex; align-items: center; gap: .35rem; color: var(--progress-color, var(--amber)); }
 .calendar-card-progress[data-urgent] { --progress-color: oklch(70% .20 24); }
 .calendar-card-progress svg { flex: none; }
-.calendar-card-timing-label { color: oklch(100% 0 0 / .8); font-size: .76rem; line-height: 1.15; }
-.calendar-card-track {
-  grid-column: 1 / -1;
-  display: block;
-  width: 100%;
-  height: .28rem;
-  border-radius: var(--radius-pill);
-  background: color-mix(in oklab, var(--progress-color) 28%, transparent);
-  overflow: hidden;
-}
-.calendar-card-track::before {
-  display: block;
-  content: '';
-  width: max(3px, var(--remaining));
-  height: 100%;
-  border-radius: inherit;
-  background: var(--progress-color);
-}
+.calendar-wish-group + .calendar-wish-group { margin-top: 1.1rem; }
+.calendar-wish-heroes { display: flex; min-width: 0; gap: .8rem; }
+.calendar-wish-hero { --calendar-card-inset: clamp(1rem, calc(var(--card-short-side, 250px) * .08), 2rem); position: relative; flex: 1 1 0; min-width: 0; aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
 
-.modal-dialog__frame:has(.calendar-list-dialog) .modal-dialog__chrome { display: none; }
-.modal-dialog__surface.calendar-list-dialog {
-  padding: 1rem clamp(1rem, 4vw, 1.6rem) 1.5rem;
-  border-radius: 1.75rem;
+.calendar-wish-character { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; overflow: hidden; text-align: left; color: white; background: var(--surface); }
+.calendar-wish-character::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(0deg, oklch(0% 0 0 / .78), transparent); }
+.calendar-wish-official { width: 100%; height: 100%; object-fit: cover; }
+.calendar-wish-character-name { position: absolute; z-index: 1; bottom: var(--calendar-card-inset); inset-inline: var(--calendar-card-inset); font-size: clamp(1.15rem, 2vw, 1.7rem); line-height: 1.12; font-weight: 600; text-wrap: balance; }
+.calendar-wish-hero[data-weapon] .calendar-wish-character-name { right: 52%; }
+.calendar-wish-weapon {
+  position: absolute; z-index: 2; right: var(--calendar-card-inset); bottom: var(--calendar-card-inset);
+  display: flex; align-items: center; gap: .55rem; max-width: 48%; min-height: 3.2rem;
+  padding: .3rem .9rem .3rem .35rem; border: 0; border-radius: var(--radius-pill);
+  background: oklch(18% 0 0 / .42); color: white; text-shadow: 0 1px 5px oklch(0% 0 0 / .75);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); font-size: .85rem; font-weight: 600; line-height: 1.15; text-align: left;
 }
-.calendar-list-dialog h2 { color: var(--heading); margin: .65rem 0; font-size: 1.5rem; line-height: 1.2; }
-.calendar-list-dialog p { margin: .5rem 0 0; overflow-wrap: anywhere; }
-.calendar-list-dialog .calendar-popover-meta { color: var(--muted); }
-.calendar-list-dialog a { display: inline-block; margin-top: .75rem; color: var(--accent-light); }
-.calendar-list-dialog .calendar-popover-image { max-height: 16rem; object-fit: contain; }
-.calendar-list-dialog .calendar-popover-image[data-icon] { width: auto; max-width: 100%; height: 7rem; }
-
-@media (max-width: 900px) {
-  .calendar-card-grid, [data-section='event'] .calendar-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  [data-section='character'] .calendar-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
+.calendar-wish-weapon:hover { background: oklch(25% 0 0 / .5); }
+.calendar-wish-weapon-image { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; }
+.calendar-wish-weapon-image img { width: 100%; height: 100%; object-fit: contain; }
+.calendar-wish-weapon span:last-child { overflow-wrap: anywhere; }
+.calendar-wish-character:focus-visible, .calendar-card-main:focus-visible { outline-offset: -4px; }
+.calendar-wish-timing { margin: .65rem .3rem 0; }
+.calendar-challenge-grid > li { flex-basis: 14rem; }
+.calendar-challenge-grid .calendar-card { min-height: clamp(7rem, 11vw, 11rem); }
+.calendar-challenge-grid .calendar-card-copy strong { font-size: 1rem; }
+.sky-figure--wing { top: 12%; right: 1%; }
+.sky-figure--sail { bottom: 6%; right: 1%; }
 @media (max-width: 600px) {
-  .sky-figure--wing { top: -.75rem; right: -.5rem; width: min(73vw, 22rem); }
-  .sky-figure--sail { bottom: 16%; right: -.75rem; width: min(76vw, 23rem); }
+  .sky-figure--wing { top: 20%; right: 4%; width: min(70vw, 20rem); }
+  .sky-figure--sail { display: none; }
   .calendar-page[data-view='list'] { padding-top: calc(var(--nav-top) + var(--nav-height) + .9rem); }
   .calendar-list { padding-top: .35rem; }
   .calendar-list-controls { margin-bottom: .9rem; }
   .calendar-game-choice { min-height: 2.75rem; padding-inline: .8rem; font-size: .88rem; }
-  .calendar-version { min-height: 12.5rem; aspect-ratio: 1.65; }
-  .calendar-version-content { padding: .95rem 1rem 1rem; }
-  .calendar-version-game, .calendar-version-label { font-size: .72rem; }
-  .calendar-version-number { gap: .55rem; }
-  .calendar-version-number strong { font-size: clamp(2.3rem, 13vw, 3.7rem); }
-  .calendar-version-number .calendar-menu-avatar { width: 1.7rem; height: 1.7rem; font-size: .44rem; }
-  .calendar-version-title { max-width: 18rem; font-size: .82rem; }
-  .calendar-version-progress-meta { font-size: .72rem; }
-  .calendar-card-grid, [data-section='event'] .calendar-card-grid { grid-template-columns: minmax(0, 1fr); }
-  [data-section='character'] .calendar-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
-  .calendar-card { aspect-ratio: 1.3; }
-  [data-section='character'] .calendar-card { aspect-ratio: 1.12; }
-  .calendar-card-copy { padding: .8rem .85rem .85rem; }
-  .calendar-card-copy strong { font-size: 1rem; }
+  .calendar-version[data-has-art] { aspect-ratio: auto; }
+  .calendar-version-art { position: relative; aspect-ratio: 16 / 8; justify-items: center; }
+  .calendar-version-content { padding: 1.25rem; gap: .75rem; background: var(--surface-sunken); }
+  .calendar-version-header { gap: .75rem; }
+  .calendar-version-title { font-size: clamp(1.55rem, 6.8vw, 2.5rem); }
+  .calendar-version-main { flex-basis: 7rem; gap: .4rem; }
+  .calendar-version-more { min-height: 2.75rem; padding: .5rem .95rem; font-size: .88rem; }
+  .calendar-wish-heroes { flex-direction: column; }
+  .calendar-wish-hero { flex: none; }
+
+  .calendar-activity-grid > li, .calendar-tcg-grid > li { flex-basis: 100%; }
+  .calendar-challenge-grid > li { flex-basis: 9rem; }
+  .calendar-challenge-grid .calendar-card { min-height: 7rem; }
+}
+
+/* Rosters wrap as a group. Every entry keeps its own portrait and label. */
+.calendar-wish-equipment { margin-top: .8rem; }
+.calendar-lineup, .calendar-birthday-row {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--heading);
+  text-align: left;
+}
+.calendar-lineup:hover { border-color: var(--line-strong); }
+.calendar-lineup {
+  width: 100%; padding: clamp(1rem, 2vw, 1.75rem);
+  display: grid; gap: 1rem;
+}
+.calendar-lineup > strong { font-size: clamp(1.15rem, 2vw, 1.6rem); font-weight: 550; }
+.calendar-lineup-cast {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  gap: .75rem; align-items: start;
+}
+.calendar-lineup-member { display: grid; justify-items: center; gap: .4rem; text-align: center; font-size: .94rem; line-height: 1.25; }
+.calendar-lineup-avatar { width: 100%; aspect-ratio: 1; border-radius: var(--radius-sm); }
+.calendar-lineup-member img { width: 100%; height: 100%; object-fit: contain; }
+.calendar-lineup-avatar img { width: 100%; height: 100%; }
+.calendar-lineup[data-lineup="weapon"] .calendar-lineup-avatar { width: clamp(3.75rem, 7vw, 5.75rem); }
+.calendar-lineup-member img[hidden] { display: none; }
+.calendar-wish-artwork { position: absolute; inset: 0; display: flex; justify-content: center; align-items: stretch; }
+.calendar-wish-render { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; }
+.calendar-wish-artwork:not([data-ensemble]) .calendar-wish-render[data-illustration] { object-fit: cover; }
+.calendar-wish-character-name { text-shadow: 0 1px 8px black; }
+.calendar-birthdays { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
+.calendar-birthday-row {
+  display: flex; align-items: center; gap: .85rem;
+  min-height: 4.5rem; padding: .5rem 1rem .5rem .65rem;
+}
+.calendar-birthday-avatar { width: 3.5rem; height: 3.5rem; border-radius: 50%; flex: none; }
+.calendar-birthday-row img { width: 3.5rem; height: 3.5rem; border-radius: 50%; object-fit: cover; }
+.calendar-birthday-avatar img { width: 100%; height: 100%; }
+.calendar-birthday-row strong { font-weight: 550; }
+.calendar-birthday-row time { color: var(--muted); margin-left: auto; }
+@media (max-width: 600px) {
+  .calendar-lineup-cast { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: .9rem .5rem; }
+  .calendar-birthdays { display: grid; }
+  .calendar-birthday-row { width: 100%; }
+}
+
+@media (max-width: 600px) {
+  .calendar-wish-hero[data-weapon] .calendar-wish-character-name { right: 64%; }
+  .calendar-wish-weapon { max-width: 62%; font-size: .8rem; }
+  .calendar-wish-weapon-image { width: 2.25rem; height: 2.25rem; }
 }
