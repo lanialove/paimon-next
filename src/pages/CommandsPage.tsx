@@ -7,6 +7,7 @@ import { botCommandCategories, commandAnchor } from '../data/botCommands';
 import { repository } from '../data/repository';
 import type { BotCommand } from '../data/types';
 import { ModalDialog } from '../components/ModalDialog';
+import { Skeleton } from '../components/Skeleton';
 import { StatusPill, type StatusPillNotice } from '../components/StatusPill';
 import { visibleCommands, type CommandFilter } from './commandsCatalog';
 import './commands.css';
@@ -210,7 +211,7 @@ export function CommandsPage() {
     </fieldset>
 
     {failed && <p className="commands-status" role="status">Не удалось загрузить команды.</p>}
-    {!failed && !commands && <p className="commands-status" role="status">Загрузка команд</p>}
+    {!failed && !commands && <CommandsLoadingSkeleton />}
     {commands && visible.length === 0 && <div className="commands-empty" role="status">
       <p>Ничего не нашлось</p>
       {(query || category !== 'all') && <button type="button" className="button button-light" onClick={resetFilters}>Сбросить фильтры</button>}
@@ -259,4 +260,29 @@ export function CommandsPage() {
         onCopy={copyCommand} onClose={() => showGuide(null)} />}
     </AnimatePresence>
   </main>;
+}
+
+function CommandsLoadingSkeleton() {
+  return (
+    <div aria-busy="true">
+      <span className="sr-only" role="status">Загрузка команд</span>
+      {[4, 3].map((rows, groupIndex) => (
+        <section className="commands-group" key={groupIndex} aria-hidden="true">
+          <Skeleton width="12rem" height="1.95rem" />
+          <Skeleton width="min(26rem, 85%)" height="1.05rem" style={{ margin: '0.55rem 0 1.25rem' }} />
+          <ul className="command-list">
+            {Array.from({ length: rows }, (_, rowIndex) => (
+              <li className="command-item command-item--skeleton" key={rowIndex}>
+                <div className="command-row">
+                  <Skeleton width={`${48 + ((rowIndex * 17 + groupIndex * 13) % 34)}%`} height="1.3rem" />
+                  <Skeleton width="7.5rem" height="1rem" />
+                </div>
+                <Skeleton width="44px" height="44px" shape="circle" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
 }

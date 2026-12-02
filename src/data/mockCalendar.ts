@@ -56,6 +56,7 @@ export const calendarEvents: CalendarEvent[] = [
     id: 'skirk-birthday',
     kind: 'character_birthday',
     title: 'Скирк',
+    game: 'Genshin Impact',
     start: '2026-11-05',
     end: '2026-11-05',
   },

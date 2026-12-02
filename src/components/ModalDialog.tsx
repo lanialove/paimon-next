@@ -1,15 +1,16 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import './modal-dialog.css';
 
 type ModalDialogProps = {
-  size?: 'regular' | 'wide';
+  size?: 'regular' | 'wide' | 'expanded';
   labelledBy?: string;
   descriptionId?: string;
   label?: string;
   above?: ReactNode;
   overlay?: ReactNode;
   className?: string;
+  surfaceRef?: Ref<HTMLElement>;
   onClose: () => void;
   children: ReactNode;
 };
@@ -17,7 +18,7 @@ type ModalDialogProps = {
 const ease = [0.22, 1, 0.36, 1] as const;
 
 export function ModalDialog({
-  size = 'regular', labelledBy, descriptionId, label, above, overlay, className = '', onClose, children,
+  size = 'regular', labelledBy, descriptionId, label, above, overlay, className = '', surfaceRef, onClose, children,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const backdropPress = useRef(false);
@@ -60,6 +61,7 @@ export function ModalDialog({
         {above && <div className="modal-dialog__above">{above}</div>}
       </div>
       <motion.section
+        ref={surfaceRef}
         className={`modal-dialog__surface surface-panel ${className}`.trim()}
         initial={reduced ? false : { scale: 0.97, y: 10 }}
         animate={{ scale: 1, y: 0 }}

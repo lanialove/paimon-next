@@ -137,7 +137,10 @@ export function groupPlayers(players: PlayerSummary[], filters: PlayersCatalogFi
   return groups;
 }
 
-export function playerCatalogLine(player: PlayerSummary, query: string): { text: string; titled: boolean } {
+export function playerCatalogLine(
+  player: PlayerSummary,
+  query: string,
+): { character: string; role: string; titled: boolean } {
   const term = query.trim().replace(/^@/, '').toLocaleLowerCase('ru');
   const special = player.role && getTitleTier(player.role) !== 'traveler' ? player.role : '';
   const matched = term
@@ -145,7 +148,8 @@ export function playerCatalogLine(player: PlayerSummary, query: string): { text:
     : undefined;
   const character = matched?.name ?? player.characters.find(item => item.primary)?.name ?? '';
   return {
-    text: [character, special].filter(Boolean).join(' · '),
+    character,
+    role: special,
     titled: Boolean(special),
   };
 }

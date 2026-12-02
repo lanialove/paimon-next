@@ -188,6 +188,7 @@
   transition: background-color 150ms ease-out;
 }
 .command-item:is(:hover, :focus-within, .is-target) { background: var(--surface-sunken); }
+.command-item--skeleton:hover { background: transparent; }
 .command-row {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.9fr) auto;

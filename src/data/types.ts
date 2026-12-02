@@ -28,18 +28,55 @@ export interface Page<T> {
   total: number;
 }
 
-export type CalendarKind = 'event' | 'banner' | 'stream' | 'player_birthday' | 'character_birthday';
+export type SearchResultKind = 'media' | 'player' | 'character' | 'tag' | 'news' | 'tierlist';
 
-export interface CalendarBanner {
-  category: 'character' | 'weapon' | 'other';
-  version?: string;
-  artwork?: string;
-  featured: Array<{ name: string; image?: string }>;
+export interface SearchResult {
+  kind: SearchResultKind;
+  id: string;
+  title: string;
+  subtitle?: string | null;
+  href: string;
 }
 
-export interface CalendarVersionNote {
-  title: string;
-  href: string;
+export interface SearchResponse {
+  query: string;
+  groups: Record<string, SearchResult[]>;
+}
+
+export type CalendarKind = 'event' | 'banner' | 'stream' | 'player_birthday' | 'character_birthday';
+
+export type CalendarBannerItemKind = 'character' | 'weapon' | 'light_cone' | 'w_engine';
+
+export interface CalendarBannerItem {
+  id: string;
+  name: string;
+  kind: CalendarBannerItemKind;
+  rarity?: string;
+  image?: string;
+  illustration?: string;
+}
+
+export interface CalendarBanner {
+  id?: string;
+  category: 'character' | 'weapon' | 'other';
+  bannerType?: string;
+  title?: string;
+  version?: string;
+  artwork?: string;
+  featured: CalendarBannerItem[];
+  items: CalendarBannerItem[];
+}
+
+export interface CalendarVersion {
+  version: string;
+  title?: string;
+  image?: string;
+  imageFallback?: string;
+  sourceUrl?: string;
+  summary?: string;
+  // The version source supplies calendar dates without a time zone.
+  start?: string;
+  end?: string;
 }
 
 export interface CalendarEvent {
@@ -47,6 +84,7 @@ export interface CalendarEvent {
   kind: CalendarKind;
   title: string;
   game?: string;
+  typeName?: string;
   start: string;
   end: string;
   startsAt?: number;
@@ -55,6 +93,7 @@ export interface CalendarEvent {
   description?: string;
   image?: string;
   cycle?: boolean;
+  rewards?: Array<{ id: string; name: string; image?: string; amount?: number }>;
   playerSlug?: string;
   href?: string;
   avatar?: string;
@@ -122,7 +161,8 @@ export interface PaimonRepository {
   listNews(): Promise<NewsItem[]>;
   listPlayers(): Promise<PlayerSummary[]>;
   getPlayer(slug: string): Promise<PlayerProfile | null>;
+  search(query: string): Promise<SearchResponse>;
   listCalendarEvents(): Promise<CalendarEvent[]>;
-  getCalendarVersionNote(game: string, version: string): Promise<CalendarVersionNote | null>;
+  getCalendarVersion(game: string, date: string, bannerVersion?: string): Promise<CalendarVersion | null>;
   listBotCommands(): Promise<BotCommand[]>;
 }

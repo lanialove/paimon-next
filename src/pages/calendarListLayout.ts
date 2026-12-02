@@ -1,18 +1,7 @@
-import type { CalendarEvent } from '../data/types';
-import { addDays, calendarEventMatches } from './calendarLayout';
+import type { CalendarEvent, CalendarVersion } from '../data/types';
+import { addDays, calendarEventMatches, todayISO } from './calendarLayout';
 
 const threeDays = 72 * 60 * 60 * 1000;
-
-export interface CalendarVersionSummary {
-  game: string;
-  version: string;
-  image?: string;
-  start: number;
-  end: number;
-  endDate: string;
-  remaining: number;
-  urgent: boolean;
-}
 
 export const calendarSections = [
   ['character', 'Баннеры персонажей'],
@@ -25,6 +14,46 @@ export const calendarSections = [
 ] as const;
 
 export type CalendarSection = typeof calendarSections[number][0];
+
+export function calendarBannerTitle(event: CalendarEvent) {
+  const banner = event.banner;
+  if (banner?.category === 'character') {
+    const names = banner.featured.filter(item => item.kind === 'character').map(item => item.name);
+    if (names.length) return names.join(', ');
+  }
+  if (banner?.category === 'other' && (banner.bannerType === 'GACHA_TYPE_CHRONICLE' || /хроник/i.test(banner.title ?? event.title))) {
+    return 'Молитва хроник';
+  }
+  if (banner?.title) return banner.title;
+  if (banner?.category === 'weapon') {
+    if (event.game === 'Honkai: Star Rail') return 'Световые конусы';
+    if (event.game === 'Zenless Zone Zero') return 'Амплификаторы';
+    return event.game === 'Genshin Impact' ? 'Оружейная молитва' : 'Баннер оружия';
+  }
+  return event.title;
+}
+
+export const CALENDAR_VIEW_COOKIE = 'paimon_calendar_view';
+
+export function readCalendarViewCookie(cookieString = typeof document !== 'undefined' ? document.cookie : ''): 'list' | 'timeline' | null {
+  for (const part of cookieString.split(';')) {
+    const [rawName, ...rest] = part.trim().split('=');
+    if (rawName !== CALENDAR_VIEW_COOKIE) continue;
+    try {
+      const value = decodeURIComponent(rest.join('='));
+      if (value === 'list' || value === 'timeline') return value;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export function writeCalendarViewCookie(view: 'list' | 'timeline') {
+  if (typeof document === 'undefined') return;
+  const secure = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${CALENDAR_VIEW_COOKIE}=${encodeURIComponent(view)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+}
 
 function sectionOf(event: CalendarEvent): CalendarSection {
   if (event.kind === 'banner') return event.banner?.category ?? 'other';
@@ -43,7 +72,10 @@ export function calendarTiming(event: CalendarEvent, now: number) {
 
 export function calendarListSections(events: CalendarEvent[], games: string[], types: Parameters<typeof calendarEventMatches>[2], now: number) {
   const order = { active: 0, upcoming: 1, ended: 2 };
+  const lastBirthday = addDays(todayISO(new Date(now)), 6);
   const visible = events
+    .filter(event => event.kind !== 'player_birthday' && (event.kind !== 'character_birthday' || (!!event.game && (!games.length || games.includes(event.game)))))
+    .filter(event => event.kind !== 'character_birthday' || event.start <= lastBirthday)
     .filter(event => calendarEventMatches(event, games, types))
     .map(event => ({ event, timing: calendarTiming(event, now), section: sectionOf(event) }))
     .filter(item => item.timing.state !== 'ended');
@@ -53,54 +85,40 @@ export function calendarListSections(events: CalendarEvent[], games: string[], t
     items: visible.filter(item => item.section === id).sort((a, b) => {
       if (id === 'birthday') return a.timing.start - b.timing.start;
       return order[a.timing.state] - order[b.timing.state]
-        || (a.timing.state === 'upcoming' ? a.timing.start - b.timing.start : a.timing.end - b.timing.end)
-        || a.event.title.localeCompare(b.event.title, 'ru');
+        || (a.timing.state === 'upcoming' ? a.timing.start - b.timing.start : a.timing.end - b.timing.end);
     }),
   }))
     .filter(section => section.items.length);
 }
 
-export function currentCalendarVersions(events: CalendarEvent[], games: string[], now: number): CalendarVersionSummary[] {
-  const grouped = new Map<string, Array<{ event: CalendarEvent; timing: ReturnType<typeof calendarTiming> }>>();
-  for (const event of events) {
-    if (!event.game || !event.banner?.version) continue;
-    const key = `${event.game}\u0000${event.banner.version}`;
-    const entries = grouped.get(key) ?? [];
-    entries.push({ event, timing: calendarTiming(event, now) });
-    grouped.set(key, entries);
+export function activeBannerVersion(events: CalendarEvent[], game: string, now: number): string | undefined {
+  return events.filter(event => event.game === game && event.banner?.version)
+    .map(event => ({ version: event.banner?.version, timing: calendarTiming(event, now) }))
+    .filter(({ timing }) => timing.state === 'active')
+    .sort((a, b) => b.timing.start - a.timing.start)[0]?.version;
+}
+
+export function calendarVersionProgress({ start, end }: CalendarVersion, date: string): number | undefined {
+  if (!start || !end || date < start || date >= end) return;
+  const startDay = Date.parse(start);
+  const endDay = Date.parse(end);
+  return (endDay - Date.parse(date)) / (endDay - startDay);
+}
+
+// A common progress indicator is valid only when both boundaries match.
+export function groupCalendarBanners<T extends { timing: { start: number; end: number } }>(items: T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = `${item.timing.start}:${item.timing.end}`;
+    groups.set(key, [...(groups.get(key) ?? []), item]);
   }
+  return [...groups.values()];
+}
 
-  const active = [...grouped.values()].flatMap(entries => {
-    const current = entries
-      .filter(entry => entry.timing.state === 'active')
-      .sort((a, b) => b.timing.start - a.timing.start)[0];
-    if (!current || !current.event.game || !current.event.banner?.version) return [];
-
-    const start = Math.min(...entries.map(entry => entry.timing.start));
-    const ending = entries.reduce((latest, entry) => entry.timing.end > latest.timing.end ? entry : latest);
-    const end = ending.timing.end;
-    const remaining = Math.max(0, Math.min(1, (end - now) / Math.max(1, end - start)));
-    const image = entries
-      .map(entry => entry.event.banner?.artwork ?? entry.event.image)
-      .find((value): value is string => !!value);
-
-    return [{
-      game: current.event.game,
-      version: current.event.banner.version,
-      image,
-      start,
-      end,
-      endDate: ending.event.end,
-      remaining,
-      urgent: end - now < threeDays,
-      currentStart: current.timing.start,
-    }];
-  }).sort((a, b) => b.currentStart - a.currentStart);
-
-  return games.flatMap(game => {
-    const entry = active.find(item => item.game === game);
-    if (!entry) return [];
-    const { currentStart: _currentStart, ...version } = entry;
-    return [version];
-  });
+// These recurring modes are part of Genius Invokation TCG, not combat endgame.
+export function calendarActivityGroup(event: CalendarEvent, section: CalendarSection): 'event' | 'challenge' | 'card-game' | 'other' {
+  if (section === 'challenge') return 'challenge';
+  if (section !== 'event') return 'other';
+  if (event.game === 'Genshin Impact' && /горячая битва|в пламени горна/i.test(event.title)) return 'card-game';
+  return 'event';
 }

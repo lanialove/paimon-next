@@ -3,9 +3,16 @@ import { Link } from 'react-router';
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { Toggle } from '@base-ui/react/toggle';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { FavouriteIcon, PlayIcon, StarIcon, LinkSquareIcon, FullScreenIcon } from '@hugeicons/core-free-icons';
+import { FavouriteIcon, StarIcon, FullScreenIcon } from '@hugeicons/core-free-icons';
 import type { MediaItem } from '../data/types';
 import { artworkRow } from './galleryLayout';
+import { MediaPreview, type MediaMeasure } from './MediaPreview';
+import { Skeleton } from './Skeleton';
+import { SmoothImage } from './SmoothImage';
+import { VideoPlayer } from './VideoPlayer';
+import { getVideoSource, hasDistinctPosterUrl } from './videoPreview';
+
+const SKELETON_RATIOS = ['3 / 4', '4 / 5', '1 / 1', '4 / 3', '2 / 3', '3 / 4', '16 / 10'] as const;
 
 function Reaction({ item, saved }: { item: MediaItem; saved?: boolean }) {
   const label = saved ? 'Избранное' : 'Нравится';
@@ -27,34 +34,57 @@ function Reaction({ item, saved }: { item: MediaItem; saved?: boolean }) {
   </Toggle>;
 }
 
-type Measure = (id: string, width: number, height: number) => void;
-
-function Artwork({ item, search, onMeasure }: { item: MediaItem; search: string; onMeasure: Measure }) {
+function Artwork({ item, search, eager, onMeasure }: { item: MediaItem; search: string; eager?: boolean; onMeasure: MediaMeasure }) {
+  const prefix = item.kind === 'video' ? 'Открыть видео: ' : 'Открыть: ';
   return <article className="art-tile" data-art-id={item.id}>
-    <Link to={'/media/' + item.id + search} aria-label={'Открыть: ' + item.alt}>
-      <img src={item.image} alt={item.alt} width={item.width ?? 1200} height={item.height ?? 900} loading="lazy"
-        onLoad={event => onMeasure(item.id, event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)} />
-      {item.kind !== 'photo' && <span className="media-kind"><HugeiconsIcon icon={item.kind === 'video' ? PlayIcon : LinkSquareIcon} size={18} /></span>}
+    <Link to={'/media/' + item.id + search} aria-label={prefix + item.alt}>
+      <MediaPreview item={item} eager={eager} onMeasure={onMeasure} />
     </Link>
   </article>;
 }
 
-function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem; search: string; onView?: () => void; onMeasure: Measure }) {
+function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem; search: string; onView?: () => void; onMeasure: MediaMeasure }) {
   const reduced = useReducedMotion();
+  const videoSrc = item.kind === 'video' ? getVideoSource(item) : '';
+  const videoPoster = item.kind === 'video' && hasDistinctPosterUrl(item) ? item.image : undefined;
+
   return <motion.article className="selected-art" data-art-id={item.id} aria-label={item.alt}
     style={{ '--image-ratio': (item.width ?? 1200) / (item.height ?? 900) } as CSSProperties}
     initial={{ opacity: 0, y: reduced ? 0 : 12 }} animate={{ opacity: 1, y: 0 }}
     transition={{ duration: reduced ? 0 : 0.32, ease: 'easeOut' }}>
-    {item.kind === 'video' && item.sourceUrl
-      ? <video controls poster={item.image} src={item.sourceUrl} />
+    {item.kind === 'video' && videoSrc
+      ? <div className="selected-video-wrap">
+          <VideoPlayer
+            src={videoSrc}
+            poster={videoPoster}
+            title={item.alt}
+            width={item.width}
+            height={item.height}
+            variant="card"
+            onMeasure={(w, h) => onMeasure(item.id, w, h)}
+          />
+        </div>
       : <div className="selected-image-wrap"><Link className="selected-image" to={'/media' + search} aria-label="Свернуть материал" title="Свернуть материал">
-          <motion.img src={item.image} width={item.width ?? 1200} height={item.height ?? 900} alt={item.alt}
-            onLoad={event => onMeasure(item.id, event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
-            initial={{ opacity: reduced ? 1 : 0.75, scale: reduced ? 1 : 0.94 }}
-            animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduced ? 0 : 0.4, ease: 'easeOut' }} />
+          <motion.div
+            initial={{ scale: reduced ? 1 : 0.94 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: reduced ? 0 : 0.4, ease: 'easeOut' }}
+          >
+            <SmoothImage
+              src={item.image}
+              width={item.width ?? 1200}
+              height={item.height ?? 900}
+              alt={item.alt}
+              priority
+              skeletonShape="inherit"
+              onLoad={event => onMeasure(item.id, event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
+            />
+          </motion.div>
         </Link>{item.kind === 'photo' && onView && <button className="open-viewer" type="button" onClick={onView} aria-label="Открыть изображение на весь экран" title="Открыть на весь экран"><HugeiconsIcon icon={FullScreenIcon} size={20} /></button>}</div>}
     <motion.div className="art-info" initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }}>
-      {item.author?.avatar && <img className="artist-avatar" src={item.author.avatar} alt="" />}
+      {item.author?.avatar && (
+        <SmoothImage framed frameClassName="artist-avatar" skeletonShape="circle" src={item.author.avatar} alt="" />
+      )}
       <h2>{item.author?.name ?? 'Автор не указан'}</h2>
       <div className="art-actions">
         {item.author && <Link className="artist-profile" to={item.author.href}>Профиль</Link>}
@@ -62,7 +92,12 @@ function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem;
       </div>
       <div className="art-tags">{item.tags.map(tag => <Link key={tag} to={'/media?tag=' + encodeURIComponent(tag)}>#{tag}</Link>)}</div>
       {item.kind === 'link' && item.sourceUrl && <a href={item.sourceUrl}>Открыть ссылку</a>}
-      {item.kind === 'video' && <Link to={'/media' + search}>Свернуть</Link>}
+      {item.kind === 'video' && (
+        <div className="art-secondary-actions">
+          {onView && <button type="button" className="art-text-action" onClick={onView}>Открыть в просмотрщике</button>}
+          <Link className="art-text-action" to={'/media' + search}>Свернуть</Link>
+        </div>
+      )}
     </motion.div>
   </motion.article>;
 }
@@ -144,9 +179,62 @@ function useMasonry(items: MediaItem[], selectedId?: string) {
   return { root, rememberPositions };
 }
 
-export function MediaGrid({ items, selected, search = '', onView }: { items: MediaItem[]; selected?: MediaItem | null; search?: string; onView?: () => void }) {
+export function MediaGridSkeleton({ count = 14, label }: { count?: number; label?: string }) {
+  const root = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const update = () => {
+      const gap = parseFloat(getComputedStyle(element).columnGap) || 0;
+      for (const child of element.children) {
+        const card = child as HTMLElement;
+        card.style.gridRowEnd = 'span ' + Math.ceil(card.getBoundingClientRect().height + gap);
+      }
+    };
+    update();
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    });
+    observer.observe(element);
+    for (const child of element.children) observer.observe(child);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [count]);
+
+  return (
+    <div aria-busy="true">
+      {label && <span className="sr-only" role="status">{label}</span>}
+      <div ref={root} className="art-wall">
+        {Array.from({ length: count }, (_, index) => (
+          <div className="art-tile" key={index} aria-hidden="true">
+            <Skeleton shape="art" aspectRatio={SKELETON_RATIOS[index % SKELETON_RATIOS.length]} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function MediaGrid({
+  items,
+  selected,
+  search = '',
+  eagerCount = 8,
+  onView,
+}: {
+  items: MediaItem[];
+  selected?: MediaItem | null;
+  search?: string;
+  eagerCount?: number;
+  onView?: () => void;
+}) {
   const [dimensions, setDimensions] = useState<Record<string, { width: number; height: number }>>({});
-  const onMeasure = useCallback<Measure>((id, width, height) => {
+  const onMeasure = useCallback<MediaMeasure>((id, width, height) => {
     if (!width || !height) return;
     setDimensions(current => current[id]?.width === width && current[id]?.height === height
       ? current
@@ -155,9 +243,12 @@ export function MediaGrid({ items, selected, search = '', onView }: { items: Med
   const measuredItems = items.map(item => dimensions[item.id] ? { ...item, ...dimensions[item.id] } : item);
   const measuredSelected = selected ? measuredItems.find(item => item.id === selected.id) ?? selected : null;
   const { root, rememberPositions } = useMasonry(measuredItems, measuredSelected?.id);
+  const tiles = measuredItems.filter(item => item.id !== selected?.id);
+
   return <div ref={root} onClickCapture={rememberPositions} className={'art-wall' + (selected ? ' expanded' : '')}>
     {measuredSelected && <SelectedArtwork item={measuredSelected} key={measuredSelected.id} search={search} onView={onView} onMeasure={onMeasure} />}
-    {measuredItems.filter(item => item.id !== selected?.id).map(item => <Artwork item={item} search={search} key={item.id} onMeasure={onMeasure} />)}
+    {tiles.map((item, index) => (
+      <Artwork item={item} search={search} eager={index < eagerCount} key={item.id} onMeasure={onMeasure} />
+    ))}
   </div>;
 }
-

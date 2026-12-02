@@ -1,6 +1,5 @@
 import type { GalleryQuery, MediaItem, NewsItem, PaimonRepository } from './types';
 import { botCommands } from './botCommands';
-import { calendarEvents } from './mockCalendar';
 import { galleryAuthor, players } from './mockPlayers';
 
 // Gallery entries and relationships for local development.
@@ -69,7 +68,7 @@ function filterMedia(query: GalleryQuery) {
     .sort((a, b) => query.sort === 'oldest' ? a.publishedAt.localeCompare(b.publishedAt) : b.publishedAt.localeCompare(a.publishedAt));
 }
 
-export const mockRepository: PaimonRepository = {
+export const mockRepository: Omit<PaimonRepository, 'listCalendarEvents' | 'getCalendarVersion'> = {
   async listMediaPage(query: GalleryQuery, page = 1) {
     const items = filterMedia(query);
     return { items: items.slice((page - 1) * 24, page * 24), page, pages: Math.max(Math.ceil(items.length / 24), 1), total: items.length };
@@ -95,10 +94,9 @@ export const mockRepository: PaimonRepository = {
       news: news.filter(post => post.authorSlug === slug),
     };
   },
-  async listCalendarEvents() {
-    return [...calendarEvents].sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title, 'ru'));
+  async search(query) {
+    return { query, groups: {} };
   },
-  async getCalendarVersionNote() { return null; },
   async listBotCommands() {
     return botCommands.map(command => ({ ...command, example: { ...command.example } }));
   },
