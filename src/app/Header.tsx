@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { createElement, useEffect, useId, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { BrandLink } from '../components/BrandLink';
 import { Link, NavLink, useLocation } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -14,6 +14,20 @@ export function Destination({entry, children, className, onClick}: {entry:NavEnt
   if (!href) return null;
   return entry.internal ? <NavLink to={href} className={className} onClick={onClick}>{children}</NavLink> :
     <a href={href} className={className} onClick={onClick}>{children}</a>;
+}
+
+function UtilityIcon({ entry, active }: { entry: NavEntry; active: boolean }) {
+  const maskId = useId();
+  if (!active) return <HugeiconsIcon icon={entry.icon} size={17} aria-hidden="true" />;
+
+  const [[shape, shapeProps], ...marks] = entry.icon;
+  return <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+    <mask id={maskId}>
+      <rect width="24" height="24" fill="white" />
+      {marks.map(([tag, props]) => createElement(tag, { ...props, stroke: 'black', fill: 'none' }))}
+    </mask>
+    {createElement(shape, { ...shapeProps, fill: 'currentColor', mask: `url(#${maskId})` })}
+  </svg>;
 }
 
 export function Header({search, openSearch, closeSearch}: { search:boolean; openSearch:()=>void; closeSearch:(restoreFocus?: boolean)=>void }) {
@@ -143,7 +157,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
         <div className="right-nav">
           <motion.div layoutId="search-pill" className="header-actions header-pill">
             {[adminEntry, ...utilityEntries].map(link => <Destination key={link.href} entry={link} className="icon-button">
-              <HugeiconsIcon icon={link.icon} size={17} aria-hidden="true" /><span className="sr-only">{link.label}</span><span aria-hidden="true" className="icon-tip">{link.label}</span>
+              <UtilityIcon entry={link} active={link.internal === true && (pathname === link.href || pathname.startsWith(link.href + '/'))} /><span className="sr-only">{link.label}</span><span aria-hidden="true" className="icon-tip">{link.label}</span>
             </Destination>)}
             <button type="button" className="icon-button utility-find" aria-label="Поиск" onClick={e=>find(e.currentTarget)}>
               <HugeiconsIcon icon={Search01Icon} size={17} aria-hidden="true" />
