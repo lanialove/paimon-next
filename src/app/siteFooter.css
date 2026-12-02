@@ -1,0 +1,100 @@
+.site-footer {
+  margin-top: clamp(5rem, 8vw, 8rem);
+}
+
+.site-footer-inner {
+  width: min(90rem, calc(100% - 2 * var(--gutter)));
+  margin-inline: auto;
+}
+
+.site-footer-main {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 1.45fr);
+  align-items: start;
+  gap: clamp(3.5rem, 10vw, 10rem);
+  border-top: 1px solid var(--line-soft);
+  padding-block: clamp(3.5rem, 6vw, 6.5rem) clamp(3rem, 5.5vw, 6rem);
+}
+
+.site-footer-identity .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  border-radius: var(--radius-sm);
+  color: var(--heading);
+  font: 600 1.5rem/1 var(--font-sans);
+  letter-spacing: -.035em;
+}
+
+.site-footer-identity .brand img {
+  width: 1.5rem;
+  height: auto;
+}
+
+.site-footer-identity p {
+  max-width: 28ch;
+  margin: .25rem 0 0;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.55;
+}
+
+.site-footer-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 1.75rem clamp(1.25rem, 2.75vw, 3rem);
+}
+
+.site-footer-group p {
+  margin: .75rem 0 .5rem;
+  color: var(--heading);
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.site-footer-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer-group a,
+.site-footer-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: var(--radius-sm);
+}
+
+.site-footer-group a {
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.35;
+}
+
+.site-footer :is(.site-footer-group, .site-footer-meta) a:is(:hover, :focus-visible, [aria-current='page']) {
+  color: var(--heading);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.site-footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .25rem 1.5rem;
+  border-top: 1px solid var(--line-soft);
+  padding-block: 1rem 1.5rem;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+
+@media (max-width: 960px) {
+  .site-footer-meta { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 47rem) {
+  .site-footer-main { grid-template-columns: 1fr; }
+  .site-footer-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

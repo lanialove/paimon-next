@@ -208,3 +208,50 @@ it('pairs Genshin featured weapons in feed order and retains the weapon banner w
   expect(html).not.toContain('data-lineup="weapon"');
   expect(make([character(1, 'Первый'), weapon])).toContain('data-lineup="weapon"');
 });
+
+it('matches HSR signature equipment by ID in the same window and keeps unmatched cones available', () => {
+  const dates = { start_time: 1800000000, end_time: 1800100000 };
+  const events = convertFeed({ events: [], challenges: [], banners: [
+    { id: 1, ...dates, characters: [{ id: 1308, name: 'Ахерон', rarity: 5 }, { id: 1204, name: 'Цзин Юань', rarity: 5 }] },
+    { id: 2, ...dates, light_cones: [{ id: 23010, name: 'До рассвета', rarity: 5 }, { id: 23024, name: 'Вдоль берега', rarity: 5 }, { id: 23999, name: 'Отдельный конус', rarity: 5 }] },
+    { id: 3, ...dates, start_time: dates.start_time + 1, light_cones: [{ id: 23024, name: 'Конус другого периода', rarity: 5 }] },
+  ] }, 'starrail', 'Honkai: Star Rail');
+  const cast = events[0].banner!.featured;
+  Object.assign(cast[0], { signatureId: '23024', illustration: 'https://example.com/acheron.webp' });
+  Object.assign(cast[1], { signatureId: '23010', illustration: 'https://example.com/jing.webp' });
+  const sections = calendarListSections(events, ['Honkai: Star Rail'], [], 1800000100000);
+  const html = renderToStaticMarkup(<CalendarListSections sections={sections} portrait={() => undefined} onOpen={() => {}} />);
+  const cards = [...html.matchAll(/class="calendar-wish-hero card-surface"[^>]*>(.*?)<\/div>/g)].map(match => match[1]);
+  expect(cards).toHaveLength(2);
+  expect(cards[0]).toContain('Вдоль берега, открыть прыжок световых конусов');
+  expect(cards[1]).toContain('До рассвета, открыть прыжок световых конусов');
+  expect(html.split('data-lineup="weapon"')[1]).toContain('Отдельный конус');
+  expect(html.split('data-lineup="weapon"')[2]).toContain('Конус другого периода');
+
+  const characterDialog = renderToStaticMarkup(<CalendarEventDialog event={events[0]} itemId="1204" profile={null} onClose={() => {}} />);
+  expect(characterDialog).toContain('https://example.com/jing.webp');
+  expect(characterDialog).not.toContain('https://example.com/acheron.webp');
+});
+
+it('shows one Zenless start date above agents with the same start and tracks their ends separately', () => {
+  const start = Date.parse('2027-01-01T09:00:00') / 1000;
+  const events = convertFeed({ events: [], challenges: [], banners: [
+    { id: 1, start_time: start, end_time: start + 62_000, agents: [{ id: 1651, name: 'Кафка', rarity: 'S' }] },
+    { id: 2, start_time: start, end_time: start + 34_000, agents: [{ id: 1401, name: 'Элис', rarity: 'S' }] },
+  ] }, 'zenless', 'Zenless Zone Zero');
+  const preview = (now: number) => renderToStaticMarkup(<CalendarListSections
+    sections={calendarListSections(events, ['Zenless Zone Zero'], [], now)} portrait={() => undefined} onOpen={() => {}} />);
+
+  const upcoming = preview(start * 1000 - 1);
+  expect(upcoming.match(/class="calendar-wish-phase"/g)).toHaveLength(1);
+  expect(upcoming.match(/data-zenless-single="true"/g)).toHaveLength(2);
+  expect(upcoming).toContain('<p class="calendar-wish-start">Старт <time dateTime="2027-01-01">1 января</time></p>');
+  expect(upcoming).not.toContain('calendar-wish-timing');
+  expect(upcoming.indexOf('1 января')).toBeLessThan(upcoming.indexOf('Кафка'));
+  expect(upcoming.indexOf('1 января')).toBeLessThan(upcoming.indexOf('Элис'));
+
+  const active = preview(start * 1000 + 500);
+  expect(active).not.toContain('calendar-wish-start');
+  expect(active.match(/class="calendar-wish-timing"/g)).toHaveLength(2);
+  expect(preview((start + 34_001) * 1000)).not.toContain('Элис');
+});

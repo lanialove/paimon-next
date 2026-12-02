@@ -1,36 +1,32 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
+import { Popover } from '@base-ui/react/popover';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import {
-  AArrowDownIcon,
-  AArrowUpIcon,
-  ArrowLeft01Icon,
+  ArrowDown01Icon,
   ArrowLeft02Icon,
   ArrowRight01Icon,
   Cancel01Icon,
   Compass01Icon,
   Crown02Icon,
-  FilterIcon,
-  FilterResetIcon,
   GameController01Icon,
   Search01Icon,
   StarAward01Icon,
   Tick02Icon,
-  UserGroupIcon,
-  UserIcon,
-  UserRemove01Icon,
+  SortByDown01Icon,
   UserStar01Icon,
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
 import type { PlayerProfile, PlayerSummary } from '../data/types';
 import { MediaPreview } from '../components/MediaPreview';
+import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
 import {
   collectCharacters,
   collectGames,
-  collectSpecialRoles,
+  collectRoles,
   filterAndSortPlayers,
   getTitleTier,
   groupPlayers,
@@ -40,8 +36,6 @@ import {
 } from './playersCatalog';
 import './players.css';
 
-type FilterMenuView = 'root' | 'role' | 'game' | 'character';
-
 const newsDate = new Intl.DateTimeFormat('ru', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 });
@@ -49,10 +43,11 @@ const newsDate = new Intl.DateTimeFormat('ru', {
 const GAME_AVATARS: Record<string, string> = {
   'Genshin Impact': '/assets/games/genshin.webp',
   'Honkai: Star Rail': '/assets/games/hsr.webp',
+  'Zenless Zone Zero': '/assets/games/zzz.webp',
   'Wuthering Waves': '/assets/games/wuwa.webp',
 };
 
-function GameAvatar({ name }: { name: string }) {
+function GameAvatar({ name, eager = false }: { name: string; eager?: boolean }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = GAME_AVATARS[name];
   if (!src || failedSrc === src) {
@@ -64,84 +59,118 @@ function GameAvatar({ name }: { name: string }) {
   }
   return (
     <span className="players-menu-avatar" aria-hidden="true">
-      <SmoothImage src={src} alt="" loading="lazy" skeletonShape="circle" skeletonSurface="subtle" onError={() => setFailedSrc(src)} />
+      <SmoothImage src={src} alt="" loading={eager ? "eager" : "lazy"} skeletonShape="circle" skeletonSurface="subtle" onError={() => setFailedSrc(src)} />
     </span>
   );
 }
 
-const ROLE_OPTIONS: { value: string; label: string; icon: IconSvgElement }[] = [
-  { value: '', label: 'Все', icon: UserGroupIcon },
-  { value: 'special', label: 'Особые титулы', icon: Crown02Icon },
-  { value: 'Путник', label: 'Путник', icon: Compass01Icon },
-  { value: 'none', label: 'Без титула', icon: UserIcon },
+type CatalogOption = { value: string; label: string; leading?: ReactNode };
+
+const ROLE_OPTIONS: CatalogOption[] = [
+  { value: '', label: 'Любой титул' },
+  { value: 'special', label: 'Особые титулы' },
+  { value: 'none', label: 'Без титула' },
 ];
 
-const CHAR_PRESENCE_OPTIONS: { value: string; label: string; icon: IconSvgElement }[] = [
-  { value: '', label: 'Все', icon: UserGroupIcon },
-  { value: 'with', label: 'С персонажами', icon: UserStar01Icon },
-  { value: 'without', label: 'Без персонажей', icon: UserRemove01Icon },
+const CHARACTER_OPTIONS: CatalogOption[] = [
+  { value: '', label: 'Все игроки' },
+  { value: 'with', label: 'С персонажами' },
+  { value: 'without', label: 'Без персонажей' },
 ];
 
-const SORT_OPTIONS: { value: PlayerSort; label: string; short: string; icon: IconSvgElement }[] = [
-  { value: 'name-asc', label: 'По имени, А–Я', short: 'по имени', icon: AArrowDownIcon },
-  { value: 'name-desc', label: 'По имени, Я–А', short: 'по имени, Я–А', icon: AArrowUpIcon },
-  { value: 'role', label: 'Сначала особые титулы', short: 'по титулу', icon: Crown02Icon },
-  { value: 'characters', label: 'Сначала с персонажами', short: 'по числу персонажей', icon: UserStar01Icon },
+const SORT_OPTIONS: { value: PlayerSort; label: string }[] = [
+  { value: 'name-asc', label: 'По имени, А–Я' },
+  { value: 'name-desc', label: 'По имени, Я–А' },
+  { value: 'role', label: 'Сначала особые титулы' },
+  { value: 'characters', label: 'По числу персонажей' },
 ];
 
 const CATALOG_SCROLL_KEY = 'paimon:users-catalog-scroll';
+const playerPlural = new Intl.PluralRules('ru');
+const playerNouns = { one: 'игрок', few: 'игрока', many: 'игроков', other: 'игроков' } as const;
 
-function peopleCount(count: number): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  const noun = mod10 === 1 && mod100 !== 11
-    ? 'человек'
-    : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
-      ? 'человека'
-      : 'человек';
-  return `${count} ${noun}`;
+function peopleCount(count: number) {
+  const form = playerPlural.select(count);
+  return count + ' ' + playerNouns[form === 'one' || form === 'few' || form === 'many' ? form : 'other'];
 }
 
-function rememberCatalogPlace(search: string) {
-  sessionStorage.setItem(CATALOG_SCROLL_KEY, JSON.stringify({ search, y: window.scrollY }));
+function rememberCatalogPlace(search: string, slug: string) {
+  sessionStorage.setItem(CATALOG_SCROLL_KEY, JSON.stringify({ search, slug, y: window.scrollY }));
 }
 
-function RowCharacters({ characters }: { characters: PlayerSummary['characters'] }) {
-  const ordered = [...characters].sort((left, right) => Number(!!right.primary) - Number(!!left.primary));
-  if (!ordered.length) return null;
-  const desktopExtra = Math.max(0, ordered.length - 2);
-  const phoneExtra = Math.max(0, ordered.length - 1);
+function CatalogPicker({ label, value, options, icon, searchable = false, disabled = false, sort = false, onChange }: {
+  label: string;
+  value: string;
+  options: CatalogOption[];
+  icon: IconSvgElement;
+  searchable?: boolean;
+  disabled?: boolean;
+  sort?: boolean;
+  onChange: (value: string) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLocaleLowerCase('ru');
+  const selection = value ? options.find(option => option.value === value)?.label ?? value : '';
+  const visibleOptions = term ? options.filter(option => option.label.toLocaleLowerCase('ru').includes(term)) : options;
+
   return (
-    <span className="player-row-characters">
-      <span className="sr-only">Персонажи: {ordered.map(character => character.name).join(', ')}</span>
-      {ordered.map(character => (
-        <PlayerPortrait
-          key={character.href ?? character.name}
-          name={character.name}
-          src={character.portrait}
-          primary={character.primary}
-          className="player-mini"
-        />
-      ))}
-      {desktopExtra > 0 && <span className="player-more player-more-desktop">+{desktopExtra}</span>}
-      {phoneExtra > 0 && <span className="player-more player-more-phone">+{phoneExtra}</span>}
-    </span>
+    <Popover.Root onOpenChange={open => { if (open) setQuery(''); }}>
+      <Popover.Trigger
+        className="players-picker"
+        data-active={(!sort && Boolean(value)) || undefined}
+        disabled={disabled}
+        aria-label={selection ? label + ': ' + selection : label}
+      >
+        <HugeiconsIcon icon={icon} size={17} aria-hidden="true" />
+        <span>{selection || label}</span>
+        <HugeiconsIcon icon={ArrowDown01Icon} size={15} className="players-picker-chevron" aria-hidden="true" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner className="players-picker-position" sideOffset={8} align={sort ? 'end' : 'start'} collisionPadding={16}>
+          <Popover.Popup className="players-picker-popup">
+            <Popover.Title className="players-picker-heading">{label}</Popover.Title>
+            {searchable && (
+              <div className="players-submenu-search">
+                <HugeiconsIcon icon={Search01Icon} size={17} aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="Найти персонажа"
+                  placeholder="Найти персонажа"
+                  value={query}
+                  onChange={event => setQuery(event.target.value)}
+                />
+              </div>
+            )}
+            <div className="players-picker-options">
+              {visibleOptions.map(option => (
+                <Popover.Close
+                  key={option.value}
+                  className="players-picker-option"
+                  aria-pressed={option.value === value}
+                  onClick={() => onChange(option.value)}
+                >
+                  {option.leading}
+                  <span>{option.label}</span>
+                  {option.value === value && <HugeiconsIcon icon={Tick02Icon} size={17} aria-hidden="true" />}
+                </Popover.Close>
+              ))}
+              {!visibleOptions.length && <p className="players-picker-empty">Персонажи не найдены</p>}
+            </div>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
-function PlayerPortrait({ name, src, character = false, primary = false, priority = false, className = '' }: {
-  name: string; src?: string; character?: boolean; primary?: boolean; priority?: boolean; className?: string;
+function PlayerPortrait({ name, src, eager = false, priority = false, className = '' }: {
+  name: string; src?: string; eager?: boolean; priority?: boolean; className?: string;
 }) {
   const [failedSrc, setFailedSrc] = useState<string>();
 
   return (
     <span
-      className={
-        'player-portrait'
-        + (character ? ' player-portrait-character' : '')
-        + (primary ? ' player-portrait-primary' : '')
-        + (className ? ' ' + className : '')
-      }
+      className={'player-portrait' + (className ? ' ' + className : '')}
       aria-hidden="true"
     >
       {src && src !== failedSrc
@@ -150,7 +179,7 @@ function PlayerPortrait({ name, src, character = false, primary = false, priorit
             alt=""
             width="288"
             height="288"
-            loading={priority ? 'eager' : 'lazy'}
+            loading={eager || priority ? 'eager' : 'lazy'}
             priority={priority}
             skeletonShape="circle"
             onError={() => setFailedSrc(src)}
@@ -172,81 +201,119 @@ function PlayerTitle({ role }: { role: string }) {
   );
 }
 
+function PlayerCatalogCard({ player, query, characterFilter, gameFilter, catalogSearch, eager, priority }: {
+  player: PlayerSummary;
+  query: string;
+  characterFilter: string;
+  gameFilter: string;
+  catalogSearch: string;
+  eager: boolean;
+  priority: boolean;
+}) {
+  const line = playerCatalogLine(player, query);
+  const selectedCharacter = player.characters.find(entry => entry.name === characterFilter);
+  const term = query.trim().replace(/^@/, '').toLocaleLowerCase('ru');
+  const matchingGame = term ? player.games?.find(name => name.toLocaleLowerCase('ru').includes(term)) : undefined;
+  const character = selectedCharacter ?? (!gameFilter && !matchingGame
+    ? player.characters.find(entry => entry.name === line.character) ?? player.characters[0]
+    : undefined);
+  const game = gameFilter || matchingGame || player.games?.[0];
+  const extra = player.characters.length - 1;
+  const titleTier = player.role ? getTitleTier(player.role) : undefined;
+
+  return (
+    <Link
+      id={'players-profile-' + player.slug}
+      to={'/users/' + encodeURIComponent(player.slug)}
+      state={{ catalogSearch }}
+      className="player-catalog-card card-surface"
+      ref={measureCard}
+      onClick={event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        rememberCatalogPlace(catalogSearch, player.slug);
+      }}
+    >
+      <span className="player-catalog-identity">
+        <PlayerPortrait name={player.name} src={player.avatar} eager={eager} priority={priority} />
+        <span className="player-catalog-copy">
+          <strong>{player.name}</strong>
+          {player.role && <span className="player-catalog-title" data-tier={titleTier}>{player.role}</span>}
+        </span>
+        <HugeiconsIcon icon={ArrowRight01Icon} size={19} className="player-catalog-arrow" aria-hidden="true" />
+      </span>
+      {(character || game) && (
+        <span className="player-catalog-context">
+          {character ? (
+            <>
+              <PlayerPortrait name={character.name} src={character.portrait} className="player-catalog-mini" eager={eager} />
+              <span className="sr-only">Персонаж </span>
+              <span>{character.name}</span>
+              {extra > 0 && <span className="player-catalog-more" aria-label={'Ещё персонажей: ' + extra}>+{extra}</span>}
+            </>
+          ) : game && (
+            <>
+              <GameAvatar name={game} eager={eager} />
+              <span>{game}</span>
+            </>
+          )}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 export function PlayersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { search } = useLocation();
   const reduced = useReducedMotion();
   const [players, setPlayers] = useState<PlayerSummary[]>();
   const [failed, setFailed] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sortOpen, setSortOpen] = useState(false);
-  const [menuView, setMenuView] = useState<FilterMenuView>('root');
-  const [charSearch, setCharSearch] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [statusAnnouncement, setStatusAnnouncement] = useState('');
-
   const input = useRef<HTMLInputElement>(null);
-  const controls = useRef<HTMLDivElement>(null);
-  const sortWrap = useRef<HTMLDivElement>(null);
   const restoredScroll = useRef(false);
-  const filterButton = useRef<HTMLButtonElement>(null);
-  const backButton = useRef<HTMLButtonElement>(null);
-  const charSearchInput = useRef<HTMLInputElement>(null);
-
   const searchId = useId();
-  const filtersPanelId = useId();
-  const sortGroupId = useId();
-  const charSearchId = useId();
 
   const query = searchParams.get('q') ?? '';
   const roleFilter = searchParams.get('role') ?? '';
   const gameFilter = searchParams.get('game') ?? '';
   const charFilter = searchParams.get('char') ?? searchParams.get('chars') ?? '';
   const sortFilter = normalizePlayerSort(searchParams.get('sort'));
+  const hasActiveFilters = Boolean(roleFilter || gameFilter || charFilter);
+  const hasQueryOrFilters = Boolean(query.trim()) || hasActiveFilters;
 
-  const specialRoles = useMemo(() => (players ? collectSpecialRoles(players) : []), [players]);
-  const games = useMemo(() => (players ? collectGames(players) : []), [players]);
-  const characters = useMemo(() => (players ? collectCharacters(players) : []), [players]);
-
-  const matchingCharacters = useMemo(() => {
-    const term = charSearch.trim().toLocaleLowerCase('ru');
-    if (!term) return characters;
-    return characters.filter(character => character.name.toLocaleLowerCase('ru').includes(term));
-  }, [characters, charSearch]);
+  const roleOptions = useMemo(() => [
+    ...ROLE_OPTIONS,
+    ...collectRoles(players ?? []).map(role => ({ value: role, label: role })),
+  ], [players]);
+  const gameOptions = useMemo(() => [
+    { value: '', label: 'Все игры' },
+    ...collectGames(players ?? []).map(game => ({ value: game, label: game, leading: <GameAvatar name={game} eager /> })),
+  ], [players]);
+  const characterOptions = useMemo(() => [
+    ...CHARACTER_OPTIONS,
+    ...collectCharacters(players ?? []).map(character => ({
+      value: character.name,
+      label: character.name,
+      leading: <PlayerPortrait className="player-picker-avatar" name={character.name} src={character.portrait} />,
+    })),
+  ], [players]);
 
   const catalogFilters = useMemo(() => ({
-    query,
-    role: roleFilter,
-    game: gameFilter,
-    character: charFilter,
-    sort: sortFilter,
+    query, role: roleFilter, game: gameFilter, character: charFilter, sort: sortFilter,
   }), [query, roleFilter, gameFilter, charFilter, sortFilter]);
 
   const found = useMemo(
     () => (players ? filterAndSortPlayers(players, catalogFilters) : undefined),
     [players, catalogFilters],
   );
-  const groups = useMemo(
-    () => (found ? groupPlayers(found, catalogFilters) : undefined),
-    [found, catalogFilters],
+  const alphabetical = sortFilter === 'name-asc' || sortFilter === 'name-desc';
+  const sections = useMemo(
+    () => found && !query.trim() ? groupPlayers(found, catalogFilters) : [],
+    [found, catalogFilters, query],
   );
-
-  const hasActiveFilters = Boolean(roleFilter || gameFilter || charFilter);
-  const hasQueryOrFilters = Boolean(query.trim()) || hasActiveFilters;
-  const sortOption = SORT_OPTIONS.find(option => option.value === sortFilter) ?? SORT_OPTIONS[0];
-  const sortCount = found && hasQueryOrFilters ? peopleCount(found.length) : '';
-  const sortLabel = sortCount ? sortOption.short : sortOption.label;
-  const showLetterIndex = Boolean(groups && !query.trim() && (sortFilter === 'name-asc' || sortFilter === 'name-desc'));
-  const letters = showLetterIndex ? groups!.flatMap(group => group.title ? [group.title] : []) : [];
-
-  const roleSummary =
-    roleFilter === 'special' ? 'Особые'
-      : roleFilter === 'none' ? 'Без титула'
-      : roleFilter || 'Все';
-
-  const charSummary =
-    charFilter === 'with' ? 'Есть'
-      : charFilter === 'without' ? 'Нет'
-      : charFilter || 'Все';
+  const groups = sortFilter === 'role' && !query.trim() ? sections : [{ title: '', players: found ?? [] }];
+  const letters = alphabetical && sections.length > 1 ? sections.filter(section => section.title) : [];
 
   useEffect(() => {
     document.title = 'Игроки — Paimon';
@@ -257,47 +324,7 @@ export function PlayersPage() {
       if (active) setFailed(true);
     });
     return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    if (!filtersOpen && !sortOpen) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!controls.current?.contains(target)) setFiltersOpen(false);
-      if (!sortWrap.current?.contains(target)) setSortOpen(false);
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) {
-        event.preventDefault();
-        if (sortOpen) {
-          setSortOpen(false);
-          return;
-        }
-        if (menuView !== 'root') {
-          setMenuView('root');
-          setCharSearch('');
-        } else {
-          setFiltersOpen(false);
-          filterButton.current?.focus();
-        }
-      }
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [filtersOpen, sortOpen, menuView]);
-
-  useEffect(() => {
-    if (!filtersOpen) return;
-    if (menuView === 'character') {
-      requestAnimationFrame(() => charSearchInput.current?.focus());
-    } else if (menuView !== 'root') {
-      requestAnimationFrame(() => backButton.current?.focus());
-    }
-  }, [filtersOpen, menuView]);
+  }, [attempt]);
 
   useEffect(() => {
     if (!found || restoredScroll.current) return;
@@ -305,33 +332,27 @@ export function PlayersPage() {
     const raw = sessionStorage.getItem(CATALOG_SCROLL_KEY);
     sessionStorage.removeItem(CATALOG_SCROLL_KEY);
     if (!raw) return;
-    let saved: { search?: string; y?: number };
+    let saved: { search?: string; slug?: string; y?: number };
     try {
-      saved = JSON.parse(raw) as { search?: string; y?: number };
+      saved = JSON.parse(raw) as typeof saved;
     } catch {
       return;
     }
-    if (saved.search !== window.location.search || typeof saved.y !== 'number') return;
+    if (!saved || saved.search !== window.location.search || typeof saved.y !== 'number') return;
     const top = saved.y;
-    let frame = 0;
-    let id = 0;
-    const tick = () => {
+    const frame = requestAnimationFrame(() => {
       window.scrollTo({ top, behavior: 'instant' });
-      frame += 1;
-      if (frame < 3) id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
+      if (saved.slug) document.getElementById('players-profile-' + saved.slug)?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [found]);
 
   useEffect(() => {
-    if (!found || !players) return;
-    const message = found.length
-      ? `Найдено: ${found.length}`
-      : 'Игроки по заданным условиям не найдены';
-    const timer = window.setTimeout(() => setStatusAnnouncement(message), 320);
+    if (!found) return;
+    const message = found.length ? peopleCount(found.length) : 'Игроки не найдены';
+    const timer = window.setTimeout(() => setStatusAnnouncement(message), 250);
     return () => window.clearTimeout(timer);
-  }, [found, players]);
+  }, [found]);
 
   function updateParams(updates: Partial<Record<'q' | 'role' | 'game' | 'char' | 'sort', string>>) {
     const next = new URLSearchParams(searchParams);
@@ -343,41 +364,24 @@ export function PlayersPage() {
     setSearchParams(next, { replace: true });
   }
 
-  function resetFilters() {
-    updateParams({ role: '', game: '', char: '', sort: '' });
-  }
-
-  function resetAll() {
-    setSearchParams({}, { replace: true });
-  }
-
-  function toggleMenu() {
-    setSortOpen(false);
-    setFiltersOpen(open => {
-      if (!open) {
-        setMenuView('root');
-        setCharSearch('');
-      }
-      return !open;
-    });
-  }
-
   return (
-    <main id="main" className="players-page">
-      <h1 className="sr-only">Игроки</h1>
-
+    <main id="main" className="players-page players-catalog">
       <search className="players-search-area" aria-label="Поиск и фильтры каталога игроков">
-        <form className="players-search-form" onSubmit={event => event.preventDefault()}>
-          <div className="players-controls" ref={controls}>
+        <div className="players-intro">
+          <div>
+            <h1>Игроки</h1>
+            <p>Участники сообщества и их персонажи</p>
+          </div>
+          <form className="players-search-form" onSubmit={event => event.preventDefault()}>
             <div className="players-search-field">
-              <HugeiconsIcon icon={Search01Icon} size={22} className="players-search-icon" aria-hidden="true" />
+              <HugeiconsIcon icon={Search01Icon} size={22} aria-hidden="true" />
               <label htmlFor={searchId} className="sr-only">Поиск игроков</label>
               <input
                 id={searchId}
                 ref={input}
                 type="search"
                 name="q"
-                placeholder="Имя, персонаж или игра"
+                placeholder="Имя, персонаж, игра или титул"
                 autoCorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -399,417 +403,85 @@ export function PlayersPage() {
                 </button>
               )}
             </div>
-
-            <button
-              ref={filterButton}
-              type="button"
-              className={
-                'players-filter-toggle'
-                + (filtersOpen ? ' is-open' : '')
-                + (hasActiveFilters ? ' has-filter' : '')
-              }
-              aria-label={hasActiveFilters ? 'Фильтры (активны)' : 'Фильтры'}
-              title="Фильтры"
-              aria-expanded={filtersOpen}
-              aria-controls={filtersPanelId}
-              onClick={toggleMenu}
-            >
-              <HugeiconsIcon icon={FilterIcon} size={21} aria-hidden="true" />
+          </form>
+        </div>
+        <div className="players-filters" aria-label="Фильтры" role="group">
+          <CatalogPicker label="Титул" value={roleFilter} options={roleOptions} icon={Crown02Icon} disabled={!players}
+            onChange={role => updateParams({ role })} />
+          <CatalogPicker label="Персонаж" value={charFilter} options={characterOptions} icon={UserStar01Icon} disabled={!players} searchable
+            onChange={char => updateParams({ char })} />
+          <CatalogPicker label="Игра" value={gameFilter} options={gameOptions} icon={GameController01Icon} disabled={!players}
+            onChange={game => updateParams({ game })} />
+          {hasActiveFilters && (
+            <button type="button" className="players-reset" onClick={() => {
+              updateParams({ role: '', game: '', char: '' });
+              input.current?.focus();
+            }}>
+              Сбросить фильтры
             </button>
-
-            <AnimatePresence>
-              {filtersOpen && (
-                <motion.div
-                  id={filtersPanelId}
-                  className="players-filter-popover"
-                  initial={reduced ? false : { opacity: 0, y: -6, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-                  transition={reduced ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  {menuView === 'root' && (
-                    <>
-                      <div className="players-filter-section">
-                        <span className="players-menu-heading">Фильтры</span>
-                        <div className="players-menu-list">
-                          <button type="button" className="players-menu-row" onClick={() => setMenuView('role')}>
-                            <HugeiconsIcon icon={Crown02Icon} size={15} className="players-menu-icon" aria-hidden="true" />
-                            <span className="players-menu-label">Титул</span>
-                            <span className={'players-menu-value' + (roleFilter ? ' is-set' : '')}>{roleSummary}</span>
-                            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="players-menu-chevron" aria-hidden="true" />
-                          </button>
-
-                          <button type="button" className="players-menu-row" onClick={() => setMenuView('game')}>
-                            {gameFilter
-                              ? <GameAvatar name={gameFilter} />
-                              : <HugeiconsIcon icon={GameController01Icon} size={15} className="players-menu-icon" aria-hidden="true" />}
-                            <span className="players-menu-label">Игра</span>
-                            <span className={'players-menu-value' + (gameFilter ? ' is-set' : '')}>{gameFilter || 'Все'}</span>
-                            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="players-menu-chevron" aria-hidden="true" />
-                          </button>
-
-                          <button type="button" className="players-menu-row" onClick={() => setMenuView('character')}>
-                            <HugeiconsIcon icon={UserStar01Icon} size={15} className="players-menu-icon" aria-hidden="true" />
-                            <span className="players-menu-label">Персонаж</span>
-                            <span className={'players-menu-value' + (charFilter ? ' is-set' : '')}>{charSummary}</span>
-                            <HugeiconsIcon icon={ArrowRight01Icon} size={14} className="players-menu-chevron" aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {hasActiveFilters && (
-                        <div className="players-popover-reset-wrap">
-                          <button type="button" className="players-popover-reset" onClick={resetFilters}>
-                            <HugeiconsIcon icon={FilterResetIcon} size={15} className="players-menu-icon" aria-hidden="true" />
-                            <span>Сбросить фильтры</span>
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
-
-                  {menuView === 'role' && (
-                    <>
-                      <button
-                        ref={backButton}
-                        type="button"
-                        className="players-menu-back"
-                        onClick={() => setMenuView('root')}
-                      >
-                        <HugeiconsIcon icon={ArrowLeft01Icon} size={15} className="players-menu-icon" aria-hidden="true" />
-                        <span>Титул</span>
-                      </button>
-
-                      <div className="players-filter-section">
-                        <div className="players-menu-list">
-                          {ROLE_OPTIONS.map(option => {
-                            const active = roleFilter === option.value;
-                            return (
-                              <button
-                                key={option.value || 'all'}
-                                type="button"
-                                className={'players-menu-row' + (active ? ' is-selected' : '')}
-                                aria-pressed={active}
-                                onClick={() => updateParams({ role: option.value })}
-                              >
-                                <HugeiconsIcon icon={option.icon} size={15} className="players-menu-icon" aria-hidden="true" />
-                                <span className="players-menu-label">{option.label}</span>
-                                {active && <HugeiconsIcon icon={Tick02Icon} size={15} className="players-menu-tick" aria-hidden="true" />}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {specialRoles.length > 0 && (
-                        <div className="players-filter-section">
-                          <span className="players-menu-heading">Особые титулы</span>
-                          <div className="players-menu-list">
-                            {specialRoles.map(role => {
-                              const active = roleFilter === role;
-                              return (
-                                <button
-                                  key={role}
-                                  type="button"
-                                  className={'players-menu-row' + (active ? ' is-selected' : '')}
-                                  aria-pressed={active}
-                                  onClick={() => updateParams({ role })}
-                                >
-                                  <HugeiconsIcon icon={Crown02Icon} size={15} className="players-menu-icon" aria-hidden="true" />
-                                  <span className="players-menu-label">{role}</span>
-                                  {active && <HugeiconsIcon icon={Tick02Icon} size={15} className="players-menu-tick" aria-hidden="true" />}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
-
-                  {menuView === 'game' && (
-                    <>
-                      <button
-                        ref={backButton}
-                        type="button"
-                        className="players-menu-back"
-                        onClick={() => setMenuView('root')}
-                      >
-                        <HugeiconsIcon icon={ArrowLeft01Icon} size={15} className="players-menu-icon" aria-hidden="true" />
-                        <span>Игра</span>
-                      </button>
-
-                      <div className="players-filter-section">
-                        <div className="players-menu-list">
-                          <button
-                            type="button"
-                            className={'players-menu-row' + (!gameFilter ? ' is-selected' : '')}
-                            aria-pressed={!gameFilter}
-                            onClick={() => updateParams({ game: '' })}
-                          >
-                            <HugeiconsIcon icon={GameController01Icon} size={15} className="players-menu-icon" aria-hidden="true" />
-                            <span className="players-menu-label">Все игры</span>
-                            {!gameFilter && <HugeiconsIcon icon={Tick02Icon} size={15} className="players-menu-tick" aria-hidden="true" />}
-                          </button>
-                          {games.map(game => {
-                            const active = gameFilter === game;
-                            return (
-                              <button
-                                key={game}
-                                type="button"
-                                className={'players-menu-row' + (active ? ' is-selected' : '')}
-                                aria-pressed={active}
-                                onClick={() => updateParams({ game })}
-                              >
-                                <GameAvatar name={game} />
-                                <span className="players-menu-label">{game}</span>
-                                {active && <HugeiconsIcon icon={Tick02Icon} size={15} className="players-menu-tick" aria-hidden="true" />}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {menuView === 'character' && (
-                    <>
-                      <button
-                        ref={backButton}
-                        type="button"
-                        className="players-menu-back"
-                        onClick={() => { setMenuView('root'); setCharSearch(''); }}
-                      >
-                        <HugeiconsIcon icon={ArrowLeft01Icon} size={15} className="players-menu-icon" aria-hidden="true" />
-                        <span>Персонаж</span>
-                      </button>
-
-                      <div className="players-submenu-search">
-                        <HugeiconsIcon icon={Search01Icon} size={14} className="players-menu-icon" aria-hidden="true" />
-                        <label htmlFor={charSearchId} className="sr-only">Найти персонажа</label>
-                        <input
-                          id={charSearchId}
-                          ref={charSearchInput}
-                          type="search"
-                          placeholder="Найти персонажа…"
-                          autoCorrect="off"
-                          autoCapitalize="none"
-                          spellCheck={false}
-                          value={charSearch}
-                          onChange={event => setCharSearch(event.target.value)}
-                        />
-                        {charSearch && (
-                          <button
-                            type="button"
-                            className="players-submenu-clear"
-                            aria-label="Очистить поиск персонажа"
-                            onClick={() => {
-                              setCharSearch('');
-                              charSearchInput.current?.focus();
-                            }}
-                          >
-                            <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
-                          </button>
-                        )}
-                      </div>
-
-                      {!charSearch.trim() && (
-                        <div className="players-filter-section">
-                          <div className="players-menu-list">
-                            {CHAR_PRESENCE_OPTIONS.map(option => {
-                              const active = charFilter === option.value;
-                              return (
-                                <button
-                                  key={option.value || 'all'}
-                                  type="button"
-                                  className={'players-menu-row' + (active ? ' is-selected' : '')}
-                                  aria-pressed={active}
-                                  onClick={() => updateParams({ char: option.value })}
-                                >
-                                  <HugeiconsIcon icon={option.icon} size={15} className="players-menu-icon" aria-hidden="true" />
-                                  <span className="players-menu-label">{option.label}</span>
-                                  {active && <HugeiconsIcon icon={Tick02Icon} size={15} className="players-menu-tick" aria-hidden="true" />}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="players-filter-section">
-                        {!charSearch.trim() && <span className="players-menu-heading">Конкретный персонаж</span>}
-                        <div className="players-menu-list players-menu-scroll">
-                          {matchingCharacters.length > 0 ? matchingCharacters.map(character => {
-                            const active = charFilter === character.name;
-                            return (
-                              <button
-                                key={character.name}
-                                type="button"
-                                className={'players-menu-row' + (active ? ' is-selected' : '')}
-                                aria-pressed={active}
-                                onClick={() => updateParams({ char: character.name })}
-                              >
-                                <span className="players-menu-avatar" aria-hidden="true">
-                                  {character.portrait
-                                    ? <SmoothImage src={character.portrait} alt="" width="24" height="24" skeletonShape="circle" skeletonSurface="subtle" />
-                                    : <span>{Array.from(character.name)[0]}</span>}
-                                </span>
-                                <span className="players-menu-label">{character.name}</span>
-                                {active && <HugeiconsIcon icon={Tick02Icon} size={15} className="players-menu-tick" aria-hidden="true" />}
-                              </button>
-                            );
-                          }) : (
-                            <p className="players-menu-empty">Персонажи не найдены</p>
-                          )}
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </form>
-        <div className="players-sort-wrap" ref={sortWrap}>
-          <button
-            type="button"
-            className="players-sort"
-            aria-expanded={sortOpen}
-            aria-controls={sortGroupId}
-            onClick={() => {
-              setFiltersOpen(false);
-              setSortOpen(open => !open);
-            }}
-          >
-            {sortCount ? <span className="players-sort-count">{sortCount}</span> : null}
-            <span>{sortLabel}</span>
-          </button>
-          <AnimatePresence>
-            {sortOpen && (
-              <motion.div
-                id={sortGroupId}
-                className="players-sort-menu"
-                role="group"
-                aria-label="Сортировка"
-                initial={reduced ? false : { opacity: 0, y: -6, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-                transition={reduced ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              >
-                {SORT_OPTIONS.map(option => {
-                  const optionId = `${sortGroupId}-${option.value}`;
-                  const active = sortFilter === option.value;
-                  return (
-                    <span key={option.value} className="players-menu-option">
-                      <input
-                        id={optionId}
-                        className="visually-hidden"
-                        type="radio"
-                        name="sort"
-                        value={option.value}
-                        checked={active}
-                        onChange={() => {
-                          updateParams({ sort: option.value === 'name-asc' ? '' : option.value });
-                          setSortOpen(false);
-                        }}
-                      />
-                      <label htmlFor={optionId}>
-                        <HugeiconsIcon icon={option.icon} size={15} className="players-menu-icon" aria-hidden="true" />
-                        <span className="players-menu-label">{option.label}</span>
-                        {active && <HugeiconsIcon icon={Tick02Icon} size={15} className="players-menu-tick" aria-hidden="true" />}
-                      </label>
-                    </span>
-                  );
-                })}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          )}
         </div>
       </search>
 
+      <div className="players-results-bar">
+        <p className="players-count">
+          {found ? peopleCount(found.length) : !failed && <Skeleton width="6rem" height="1.125rem" />}
+        </p>
+        <div className="players-results-controls">
+          {letters.length > 0 && (
+            <label className="players-jump">
+              <span className="sr-only">Перейти к букве</span>
+              <select value="" onChange={event => {
+                const card = document.getElementById('players-profile-' + event.target.value);
+                card?.focus({ preventScroll: true });
+                card?.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' });
+              }}>
+                <option value="" disabled>Буква</option>
+                {letters.map(section => <option key={section.title} value={section.players[0].slug}>{section.title}</option>)}
+              </select>
+              <HugeiconsIcon icon={ArrowDown01Icon} size={14} aria-hidden="true" />
+            </label>
+          )}
+          <CatalogPicker label="Сортировка" value={sortFilter} options={SORT_OPTIONS} icon={SortByDown01Icon} sort disabled={!players}
+            onChange={sort => updateParams({ sort: sort === 'name-asc' ? '' : sort })} />
+        </div>
+      </div>
+
       {failed ? (
-        <p className="players-message" role="alert">Не удалось загрузить список игроков.</p>
+        <div className="players-message players-empty">
+          <h2 role="alert">Не удалось загрузить игроков</h2>
+          <button type="button" className="players-empty-reset" onClick={() => {
+            setFailed(false);
+            setAttempt(value => value + 1);
+          }}>Повторить</button>
+        </div>
       ) : !found ? (
         <PlayersDirectorySkeleton />
       ) : (
         <>
-          <p role="status" className="sr-only">{statusAnnouncement}</p>
-          {found.length ? (
-            <div className="players-directory">
-              <div className="players-directory-main">
-                {groups?.map(group => (
-                  <section
-                    key={group.title || 'results'}
-                    className="players-section"
-                    id={group.title ? 'players-letter-' + group.title : undefined}
-                    aria-labelledby={group.title ? 'players-letter-label-' + group.title : undefined}
-                  >
-                    {group.title ? (
-                      <h2 className="players-section-title" id={'players-letter-label-' + group.title}>{group.title}</h2>
-                    ) : null}
-                    <ul className="players-list">
-                      {group.players.map(player => {
-                        const line = playerCatalogLine(player, query);
-                        return (
-                          <li key={player.slug}>
-                            <Link
-                              to={'/users/' + player.slug}
-                              state={{ catalogSearch: search }}
-                              className="player-row"
-                              onClick={event => {
-                                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                                rememberCatalogPlace(search);
-                              }}
-                            >
-                              <PlayerPortrait name={player.name} src={player.avatar} />
-                              <span className="player-row-identity">
-                                <strong className="player-row-name">{player.name}</strong>
-                                {line.character || line.role ? (
-                                  <span className="player-row-meta">
-                                    {line.character ? <span className="player-row-character">{line.character}</span> : null}
-                                    {line.role ? (
-                                      <span className={'player-row-role' + (line.titled ? ' is-titled' : '')}>{line.role}</span>
-                                    ) : null}
-                                  </span>
-                                ) : null}
-                              </span>
-                              <RowCharacters characters={player.characters} />
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
+          <p className="sr-only" role="status">{statusAnnouncement}</p>
+          {found.length ? groups.map((group, groupIndex) => (
+            <section className="players-group" key={group.title || 'results'} aria-label={group.title || 'Каталог игроков'}>
+              {group.title && <h2>{group.title}</h2>}
+              <ul className="players-list">
+                {group.players.map((player, index) => (
+                  <li key={player.slug}>
+                    <PlayerCatalogCard player={player} query={query} characterFilter={charFilter} gameFilter={gameFilter}
+                      catalogSearch={search} eager={groupIndex === 0 && index < 6} priority={groupIndex === 0 && index === 0} />
+                  </li>
                 ))}
-              </div>
-              {letters.length > 0 && (
-                <nav className="players-index" aria-label="Алфавитный указатель">
-                  {letters.map(letter => (
-                    <button
-                      key={letter}
-                      type="button"
-                      onClick={() => {
-                        document.getElementById('players-letter-' + letter)?.scrollIntoView({
-                          behavior: reduced ? 'auto' : 'smooth',
-                          block: 'start',
-                        });
-                      }}
-                    >
-                      {letter}
-                    </button>
-                  ))}
-                </nav>
-              )}
-            </div>
-          ) : (
+              </ul>
+            </section>
+          )) : (
             <div className="players-message players-empty">
               <h2>{hasQueryOrFilters ? 'Никого не нашли' : 'В каталоге пока нет игроков'}</h2>
               {hasQueryOrFilters && (
                 <>
-                  <p>Попробуйте изменить запрос или снять часть фильтров.</p>
-                  <button type="button" className="players-empty-reset" onClick={resetAll}>
-                    Показать всех
-                  </button>
+                  <p>Попробуйте другое имя или снимите фильтры.</p>
+                  <button type="button" className="players-empty-reset" onClick={() => {
+                    updateParams({ q: '', role: '', game: '', char: '' });
+                    input.current?.focus();
+                  }}>Показать всех</button>
                 </>
               )}
             </div>
@@ -881,7 +553,7 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                 {orderedCharacters.map(character => (
                   <li key={character.href ?? character.name}>
                     <ProfileItem href={character.href} className={'player-character' + (character.primary ? ' player-character-primary' : '')}>
-                      <PlayerPortrait name={character.name} src={character.portrait} character />
+                      <PlayerPortrait name={character.name} src={character.portrait} />
                       <span className="player-character-info">
                         {character.primary && <span className="player-character-label">Основной</span>}
                         <strong>{character.name}</strong>
@@ -955,32 +627,28 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
 }
 
 function PlayersDirectorySkeleton() {
-  const sections = [5, 4];
   return (
-    <div className="players-directory" aria-busy="true">
+    <div aria-busy="true">
       <span className="sr-only" role="status">Загружаем игроков…</span>
-      <div className="players-directory-main">
-        {sections.map((rows, groupIndex) => (
-          <div className="players-section" key={groupIndex} aria-hidden="true">
-            <Skeleton className="players-section-title" width="1rem" height="0.75rem" />
-            <ul className="players-list">
-              {Array.from({ length: rows }, (_, rowIndex) => (
-                <li className="player-row player-row--skeleton" key={rowIndex}>
-                  <span className="player-portrait"><Skeleton fill shape="circle" /></span>
-                  <span className="player-row-identity">
-                    <Skeleton width={`${52 + ((rowIndex * 19 + groupIndex * 11) % 34)}%`} height="0.95rem" />
-                    <Skeleton width={`${36 + ((rowIndex * 13) % 28)}%`} height="0.72rem" />
-                  </span>
-                  <span className="player-row-characters">
-                    <Skeleton width="22px" height="22px" shape="circle" />
-                    <Skeleton width="22px" height="22px" shape="circle" />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+      <ul className="players-list" aria-hidden="true">
+        {Array.from({ length: 9 }, (_, index) => (
+          <li key={index}>
+            <div className="player-catalog-card card-surface player-catalog-skeleton" ref={measureCard}>
+              <span className="player-catalog-identity">
+                <span className="player-portrait"><Skeleton fill shape="circle" /></span>
+                <span className="player-catalog-copy">
+                  <Skeleton width="72%" height="1.1rem" />
+                  <Skeleton width="48%" height="0.75rem" />
+                </span>
+              </span>
+              <span className="player-catalog-context">
+                <Skeleton width="26px" height="26px" shape="circle" />
+                <Skeleton width="41%" height="0.85rem" />
+              </span>
+            </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

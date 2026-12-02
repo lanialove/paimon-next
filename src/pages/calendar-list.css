@@ -159,7 +159,7 @@
 .calendar-card-grid, .calendar-wish-others { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .8rem; }
 .calendar-card-grid > li, .calendar-wish-others > li { flex: 1 1 18rem; min-width: 0; }
 .calendar-card { --calendar-card-inset: clamp(1rem, calc(var(--card-short-side, 250px) * .08), 2rem); position: relative; height: 100%; overflow: hidden; border: 1px solid var(--line); background: var(--surface-sunken); }
-.calendar-card:hover, .calendar-wish-heroes:hover { border-color: var(--line-strong); }
+.calendar-card:hover, .calendar-wish-hero:hover { border-color: var(--line-strong); }
 .calendar-card-main {
   width: 100%; height: 100%; min-height: 7rem; padding: 0; border: 0;
   display: grid; align-items: end; background: transparent; color: var(--heading); text-align: left;
@@ -178,15 +178,32 @@
 .calendar-card-progress { display: flex; align-items: center; gap: .35rem; color: var(--progress-color, var(--amber)); }
 .calendar-card-progress[data-urgent] { --progress-color: oklch(70% .20 24); }
 .calendar-card-progress svg { flex: none; }
-.calendar-wish-group + .calendar-wish-group { margin-top: 1.1rem; }
+.calendar-wish-phase + .calendar-wish-phase { margin-top: 1.1rem; }
+.calendar-wish-start {
+  margin: 0 0 .8rem; padding-top: .25rem; color: var(--heading);
+  display: flex; justify-content: center; gap: .35em;
+  font-size: clamp(1.05rem, 1.7vw, 1.25rem); font-weight: 650;
+}
+.calendar-wish-windows { display: flex; flex-wrap: wrap; gap: .8rem; }
+.calendar-wish-group { flex: 1 1 100%; min-width: 0; }
 .calendar-wish-heroes { display: flex; min-width: 0; gap: .8rem; }
+.calendar-wish-heroes[data-adaptive] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.calendar-wish-heroes[data-single] { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 960px) {
+  .calendar-wish-heroes[data-three] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .calendar-wish-heroes[data-three] .calendar-wish-character-name { font-size: clamp(1.15rem, 1.6vw, 1.5rem); }
+}
 .calendar-wish-hero { --calendar-card-inset: clamp(1rem, calc(var(--card-short-side, 250px) * .08), 2rem); position: relative; flex: 1 1 0; min-width: 0; aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
 
 .calendar-wish-character { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; overflow: hidden; text-align: left; color: white; background: var(--surface); }
 .calendar-wish-character::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(0deg, oklch(0% 0 0 / .78), transparent); }
-.calendar-wish-official { width: 100%; height: 100%; object-fit: cover; }
+.calendar-wish-official, .calendar-wish-render { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.calendar-wish-hero[data-game='Honkai: Star Rail'] .calendar-wish-render { object-position: center 35%; }
+.calendar-wish-hero[data-game='Zenless Zone Zero'] .calendar-wish-render {
+  height: 190%; object-fit: contain; object-position: center top;
+}
 .calendar-wish-character-name { position: absolute; z-index: 1; bottom: var(--calendar-card-inset); inset-inline: var(--calendar-card-inset); font-size: clamp(1.15rem, 2vw, 1.7rem); line-height: 1.12; font-weight: 600; text-wrap: balance; }
-.calendar-wish-hero[data-weapon] .calendar-wish-character-name { right: 52%; }
+.calendar-wish-hero[data-weapon] .calendar-wish-character-name { inset-inline-end: 52%; }
 .calendar-wish-weapon {
   position: absolute; z-index: 2; right: var(--calendar-card-inset); bottom: var(--calendar-card-inset);
   display: flex; align-items: center; gap: .55rem; max-width: 48%; min-height: 3.2rem;
@@ -195,11 +212,27 @@
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); font-size: .85rem; font-weight: 600; line-height: 1.15; text-align: left;
 }
 .calendar-wish-weapon:hover { background: oklch(25% 0 0 / .5); }
+.calendar-wish-heroes[data-adaptive] .calendar-wish-weapon { max-width: calc(48% - var(--calendar-card-inset)); }
 .calendar-wish-weapon-image { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; }
 .calendar-wish-weapon-image img { width: 100%; height: 100%; object-fit: contain; }
-.calendar-wish-weapon span:last-child { overflow-wrap: anywhere; }
+.calendar-wish-weapon-name { overflow-wrap: anywhere; }
 .calendar-wish-character:focus-visible, .calendar-card-main:focus-visible { outline-offset: -4px; }
 .calendar-wish-timing { margin: .65rem .3rem 0; }
+@media (min-width: 601px) {
+  .calendar-wish-group[data-zenless-single] { flex-basis: calc((100% - .8rem) / 2); }
+  .calendar-wish-group[data-zenless-single]:only-child .calendar-wish-hero,
+  .calendar-wish-hero[data-wide] { width: 100%; max-height: 21rem; }
+  .calendar-wish-hero[data-wide] .calendar-wish-character::before {
+    content: ''; position: absolute; inset: 0;
+    background: var(--calendar-wish-backdrop, none) center 35% / cover no-repeat;
+    filter: blur(2rem); opacity: .35; transform: scale(1.12);
+  }
+  .calendar-wish-hero[data-wide] .calendar-wish-render {
+    inset-inline: 50% auto; translate: -50% 0; width: min(100%, 46rem);
+    mask-image: linear-gradient(90deg, transparent, black 16%, black 84%, transparent);
+  }
+  .calendar-wish-hero[data-wide] .calendar-wish-character-name { font-size: clamp(1.55rem, 2.5vw, 2.25rem); }
+}
 .calendar-challenge-grid > li { flex-basis: 14rem; }
 .calendar-challenge-grid .calendar-card { min-height: clamp(7rem, 11vw, 11rem); }
 .calendar-challenge-grid .calendar-card-copy strong { font-size: 1rem; }
@@ -220,6 +253,7 @@
   .calendar-version-main { flex-basis: 7rem; gap: .4rem; }
   .calendar-version-more { min-height: 2.75rem; padding: .5rem .95rem; font-size: .88rem; }
   .calendar-wish-heroes { flex-direction: column; }
+  .calendar-wish-heroes[data-adaptive] { grid-template-columns: minmax(0, 1fr); }
   .calendar-wish-hero { flex: none; }
 
   .calendar-activity-grid > li, .calendar-tcg-grid > li { flex-basis: 100%; }
@@ -251,9 +285,6 @@
 .calendar-lineup-avatar img { width: 100%; height: 100%; }
 .calendar-lineup[data-lineup="weapon"] .calendar-lineup-avatar { width: clamp(3.75rem, 7vw, 5.75rem); }
 .calendar-lineup-member img[hidden] { display: none; }
-.calendar-wish-artwork { position: absolute; inset: 0; display: flex; justify-content: center; align-items: stretch; }
-.calendar-wish-render { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; }
-.calendar-wish-artwork:not([data-ensemble]) .calendar-wish-render[data-illustration] { object-fit: cover; }
 .calendar-wish-character-name { text-shadow: 0 1px 8px black; }
 .calendar-birthdays { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
 .calendar-birthday-row {
@@ -272,7 +303,11 @@
 }
 
 @media (max-width: 600px) {
-  .calendar-wish-hero[data-weapon] .calendar-wish-character-name { right: 64%; }
+  .calendar-wish-hero[data-game='Genshin Impact'][data-weapon] .calendar-wish-character-name { inset-inline-end: 64%; }
   .calendar-wish-weapon { max-width: 62%; font-size: .8rem; }
   .calendar-wish-weapon-image { width: 2.25rem; height: 2.25rem; }
+  .calendar-wish-hero[data-game='Zenless Zone Zero'][data-weapon] .calendar-wish-character-name { inset-inline-end: 61%; }
+  .calendar-wish-heroes[data-adaptive] .calendar-wish-weapon { gap: .4rem; padding-inline: .3rem .7rem; }
+  .calendar-wish-heroes[data-adaptive] .calendar-wish-weapon-image { width: 2rem; height: 2rem; }
+  .calendar-wish-hero[data-game='Zenless Zone Zero'] .calendar-wish-weapon { max-width: calc(58% - var(--calendar-card-inset)); }
 }

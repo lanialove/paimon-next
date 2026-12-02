@@ -6,6 +6,7 @@ import { ModalDialog } from '../components/ModalDialog';
 import { SmoothImage } from '../components/SmoothImage';
 import { measureCard } from '../components/measureCard';
 import type { CalendarBannerItem, CalendarBannerItemKind, CalendarEvent } from '../data/types';
+import { CalendarBannerImage } from './CalendarBannerImage';
 import { formatCalendarDate, formatCalendarRange } from './calendarLayout';
 import { calendarBannerTitle } from './calendarListLayout';
 import './calendar-detail.css';
@@ -60,7 +61,7 @@ function Roster({ kind, items }: { kind: CalendarBannerItemKind; items: Calendar
     <div className="calendar-roster-groups">{groups.map(group => <ul className={`calendar-roster calendar-roster--${rarityGroup(group[0]) === 'high' ? 'high' : 'rest'}`} key={rarityGroup(group[0])}>
       {group.map(item => <li key={`${item.kind}:${item.id}`}>
         <div ref={measureCard} className="calendar-roster-art card-surface" data-rarity={rarityGroup(item)}>
-          {item.image && <SmoothImage src={item.image} alt="" loading="eager" referrerPolicy="no-referrer" onError={e => { e.currentTarget.hidden = true; }} />}
+          <CalendarBannerImage sources={[item.image, item.imageFallback]} alt="" loading="eager" />
         </div>
         <strong>{item.name}</strong>
         {item.rarity && <span className="calendar-roster-rarity" data-rarity={rarityGroup(item)} aria-label={`Редкость: ${item.rarity}${/^\d+$/.test(item.rarity) ? ' звёзд' : ''}`}>
@@ -71,11 +72,13 @@ function Roster({ kind, items }: { kind: CalendarBannerItemKind; items: Calendar
   </section>;
 }
 
-export function CalendarEventDialog({ event, avatar, profile, onClose }: {
-  event: CalendarEvent; avatar?: string; profile: { href: string; internal: boolean } | null; onClose: () => void;
+export function CalendarEventDialog({ event, itemId, avatar, profile, onClose }: {
+  event: CalendarEvent; itemId?: string; avatar?: string; profile: { href: string; internal: boolean } | null; onClose: () => void;
 }) {
   const banner = event.banner;
-  const illustration = banner?.category === 'character' ? banner.featured.find(item => item.illustration)?.illustration : undefined;
+  const character = banner?.category === 'character' && itemId ? banner.featured.find(item => item.id === itemId) : undefined;
+  const illustrated = character ?? (banner?.category === 'character' ? banner.featured.find(item => item.illustration) : undefined);
+  const splash = [illustrated?.illustration, illustrated?.illustrationFallback];
   const birthday = event.kind === 'character_birthday' || event.kind === 'player_birthday';
   const date = birthday ? formatCalendarDate(event.start, true) : event.startsAt !== undefined && event.endsAt !== undefined
     ? exactDate.formatRange(event.startsAt, event.endsAt) : formatCalendarRange(event.start, event.end);
@@ -83,8 +86,9 @@ export function CalendarEventDialog({ event, avatar, profile, onClose }: {
     const items = banner.items.filter(item => item.kind === kind);
     return items.length ? <Roster key={kind} kind={kind} items={items} /> : null;
   });
-  return <CalendarDetailDialog title={calendarBannerTitle(event)} date={date} birthday={birthday}
-    images={banner ? [banner.artwork, illustration] : [event.image]} containImage={!!illustration && !banner?.artwork} avatar={avatar} onClose={onClose}>
+  return <CalendarDetailDialog title={character?.name ?? calendarBannerTitle(event)} date={date} birthday={birthday}
+    images={banner ? (character ? splash : [banner.artwork, ...splash]) : [event.image]}
+    containImage={!!illustrated?.illustration && (!!character || !banner?.artwork)} avatar={avatar} onClose={onClose}>
     {event.description && <p className="calendar-detail-description">{event.description}</p>}
     {rosters}
     {!!event.rewards?.length && <section className="calendar-detail-section"><h3>Награды</h3>

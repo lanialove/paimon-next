@@ -89,6 +89,32 @@ it('preserves unnamed W-Engine IDs and icons without inventing their names', () 
   ]);
 });
 
+it('uses the Zenless catalog to resolve named agents, signatures and alternate artwork filenames', async () => {
+  vi.resetModules();
+  const { listLiveCalendarGameEvents } = await import('./liveCalendar');
+  const dates = { start_time: 1800000000, end_time: 1800100000 };
+  const feed = { events: [], challenges: [], banners: [
+    { ...dates, agents: [{ id: 1651, name: '', rarity: 'S' }] },
+    { ...dates, agents: [{ id: 1401, name: 'Элис', rarity: 'S' }] },
+    { ...dates, w_engines: [{ id: 14165, name: 'Пряха судеб', rarity: 'S', icon: 'https://example.com/engine.png' }] },
+  ] };
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => {
+    if (url.endsWith('/avatars.json')) return {
+      1651: { Name: 'Avatar_Kafka', Image: '/ui/zzz/IconRole1651.png', WeaponId: 14165 },
+      1401: { Image: '/ui/zzz/IconRole46.png', WeaponId: 14140 },
+    };
+    if (url.endsWith('/locs.json')) return { ru: { Avatar_Kafka: 'Кафка' } };
+    if (url.endsWith('/weapons.json')) return { 14165: { ImagePath: '/ui/zzz/Weapon_S_1651.png' } };
+    return url.includes('/calendar?') ? feed : [];
+  } })));
+
+  const [kafka, alice, engine] = await listLiveCalendarGameEvents('Zenless Zone Zero');
+  expect(kafka.title).toBe('Кафка');
+  expect(kafka.banner?.featured[0]).toMatchObject({ name: 'Кафка', signatureId: '14165', illustration: '/assets/calendar/characters/zzz-1651.webp' });
+  expect(alice.banner?.featured[0]).toMatchObject({ signatureId: '14140', illustrationFallback: 'https://static.nanoka.cc/assets/zzz/IconRole46.webp' });
+  expect(engine.banner?.items[0]).toMatchObject({ image: 'https://static.nanoka.cc/assets/zzz/Weapon_S_1651.webp', imageFallback: 'https://example.com/engine.png' });
+});
+
 it('rolls over to an unpublished-in-Paimon version without borrowing dates or art from other versions', async () => {
   let schedule = {
     version: '9.8', startTime: '2028-04-04T00:00:00', endTime: '2028-05-16T00:00:00',

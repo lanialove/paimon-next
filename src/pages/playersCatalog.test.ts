@@ -4,7 +4,7 @@ import type { PlayerSummary } from '../data/types';
 import {
   collectCharacters,
   collectGames,
-  collectSpecialRoles,
+  collectRoles,
   filterAndSortPlayers,
   getTitleTier,
   groupPlayers,
@@ -25,9 +25,10 @@ it('classifies community title tiers correctly', () => {
 it('filters players by search query, title, game, specific character, and sort order', async () => {
   const players = await mockRepository.listPlayers();
 
-  expect(collectSpecialRoles(players)).toEqual([
+  expect(collectRoles(players)).toEqual([
     'Архонт звёзд',
     'Архонт инея',
+    'Путник',
     'Хранитель путей',
   ]);
   expect(collectGames(players)).toEqual([
@@ -144,7 +145,7 @@ it('groups titles and sorts equal character counts by name, then slug', () => {
   }))).toEqual([
     { title: 'Архонты', slugs: ['archon'] },
     { title: 'Старшие титулы', slugs: ['elder'] },
-    { title: 'Путники', slugs: ['walker'] },
+    { title: 'Другие титулы', slugs: ['walker'] },
     { title: 'Без титула', slugs: ['plain-a', 'plain-b', 'none'] },
   ]);
 
