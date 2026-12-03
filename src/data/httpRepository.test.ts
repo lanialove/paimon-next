@@ -164,7 +164,7 @@ describe('createApiRepository', () => {
       .mockResolvedValueOnce(response({ ...canonical, owners: [{ ...owner, characterId: 7, characterHref: '/character-cards/7', roleName: 'Фокалорс', isPrimary: true }], tags: [], media: [media] }))
       .mockResolvedValueOnce(response({ id: 7, name: 'Фокалорс', catalogId: 'furina', gameCode: 'genshin', isPrimary: true, affiliations: [], owner, tags: [], media: [{ ...media, sourceUrl: null }] }))
       .mockResolvedValueOnce(response([{ id: 3, title: 'List', owner, games: ['Genshin Impact'], rankedCount: 1, totalCount: 1, updatedAt: '2026-12-03', href: 'https://murrlestia.ru/tierlists/3', previewRows: [] }]))
-      .mockResolvedValueOnce(response({ id: 3, title: 'List', owner, games: ['Genshin Impact'], rankedCount: 1, totalCount: 1, updatedAt: '2026-12-03', href: '/tierlists/3', previewRows: [], entries: [], tierDescriptions: {} }));
+      .mockResolvedValueOnce(response({ id: 3, title: 'List', authorNote: 'Субъективные впечатления', owner, games: ['Genshin Impact'], rankedCount: 1, totalCount: 1, updatedAt: '2026-12-03', href: '/tierlists/3', previewRows: [], entries: [], tierDescriptions: {} }));
     vi.stubGlobal('fetch', fetchMock);
     const api = createApiRepository('https://murrlestia.ru/api/v1');
 
@@ -173,6 +173,7 @@ describe('createApiRepository', () => {
     expect((await api.getCharacterCard('7'))?.media?.[0].sourceUrl).toBeUndefined();
     expect((await api.listTierlists())?.[0].href).toBe('/tierlists/3');
     expect((await api.getTierlist('3'))?.href).toBe('/tierlists/3');
+    expect((await api.getTierlist('3'))?.authorNote).toBe('Субъективные впечатления');
     expect(fetchMock.mock.calls.map(call => new URL(call[0]).pathname)).toEqual([
       '/api/v1/character-catalog', '/api/v1/character-catalog/furina', '/api/v1/characters/7',
       '/api/v1/tierlists', '/api/v1/tierlists/3',
