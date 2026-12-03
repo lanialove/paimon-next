@@ -135,7 +135,7 @@ progress.gallery-spinner:indeterminate {
   position: fixed;
   z-index: var(--z-popover);
   left: 50%;
-  bottom: clamp(16px, 1.5vw, 32px);
+  bottom: calc(var(--dock-bottom) + env(safe-area-inset-bottom));
   translate: -50% 0;
   display: flex;
   flex-direction: column;

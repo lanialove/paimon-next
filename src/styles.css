@@ -42,6 +42,7 @@
   --radius-pill: 9999px;
   --nav-height: clamp(46px, 2.2vw, 56px);
   --nav-top: clamp(12px, 0.95vw, 24px);
+  --dock-bottom: clamp(16px, 1.5vw, 32px);
   --z-sticky: 10;
   --z-popover: 30;
   --z-nav: 40;
@@ -173,6 +174,10 @@ img { display: block; max-width: 100%; }
 .tierlists-popover-search input:focus-visible,
 .tier-filter-search input:focus-visible,
 .search-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+main[tabindex='-1']:focus {
   outline: none;
   box-shadow: none;
 }
