@@ -1,239 +1,479 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  ArrowDown01Icon, ArrowRight01Icon, ArrowUp01Icon, ArrowUpRight01Icon, BookOpenTextIcon,
-  Cancel01Icon, CompassIcon, HelpCircleIcon, Message01Icon, Search01Icon, ShieldKeyIcon, SparklesIcon,
+  ArrowDown01Icon,
+  ArrowRight01Icon,
+  ArrowUpRight01Icon,
+  Cancel01Icon,
+  CompassIcon,
+  Link01Icon,
+  Menu01Icon,
+  Search01Icon,
 } from '@hugeicons/core-free-icons';
-import { Destination } from '../app/Header';
 import { legacyHref } from '../app/navigation';
-import { measureCard } from '../components/measureCard';
-import { findHelpResults, helpData, helpDestinations, helpQuestions } from './helpContent';
+import {
+  findHelpResults,
+  getPageToc,
+  helpPages,
+  resolveHelpRoute,
+  type HelpAction,
+  type HelpSourceRef,
+} from './helpContent';
 import './help.css';
 
-const sections = [
-  { id: 'sections', label: 'Разделы сайта', icon: CompassIcon },
-  { id: 'questions', label: 'Частые вопросы', icon: HelpCircleIcon },
-  { id: 'data', label: 'Данные на сайте', icon: ShieldKeyIcon },
-  { id: 'feedback', label: 'Обратная связь', icon: Message01Icon },
-];
-
-type HelpArticle = (typeof helpQuestions)[number];
-
-function ArticleBody({ article, openSiteSearch }: { article: HelpArticle; openSiteSearch: () => void }) {
-  const { action } = article;
+function SourcePills({ sources }: { sources?: HelpSourceRef[] }) {
+  if (!sources?.length) return null;
   return (
-    <div className="help-article-body">
-      {article.text.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-      {action && ('to' in action
-        ? <Link className="help-text-action" to={action.to}>{action.label}<HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden="true" /></Link>
-        : <button className="help-text-action" type="button" onClick={openSiteSearch}>{action.label}<HugeiconsIcon icon={Search01Icon} size={16} aria-hidden="true" /></button>
-      )}
+    <div className="help-sources">
+      <span className="help-sources-label">Разделы:</span>
+      <div className="help-sources-list">
+        {sources.map(source =>
+          source.external ? (
+            <a key={source.to + source.label} className="help-source-pill" href={legacyHref(source.to)}>
+              <HugeiconsIcon icon={Link01Icon} size={13} aria-hidden="true" />
+              <span>{source.label}</span>
+            </a>
+          ) : (
+            <Link key={source.to + source.label} className="help-source-pill" to={source.to}>
+              <HugeiconsIcon icon={Link01Icon} size={13} aria-hidden="true" />
+              <span>{source.label}</span>
+            </Link>
+          ),
+        )}
+      </div>
     </div>
+  );
+}
+
+function ActionLink({ action, openSiteSearch }: { action?: HelpAction; openSiteSearch: () => void }) {
+  if (!action) return null;
+  if ('to' in action) {
+    return (
+      <Link className="help-text-action" to={action.to}>
+        {action.label}
+        <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden="true" />
+      </Link>
+    );
+  }
+  return (
+    <button className="help-text-action" type="button" onClick={openSiteSearch}>
+      {action.label}
+      <HugeiconsIcon icon={Search01Icon} size={16} aria-hidden="true" />
+    </button>
   );
 }
 
 export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
   const { hash, key } = useLocation();
-  const page = useRef<HTMLElement>(null);
-  const searchInput = useRef<HTMLInputElement>(null);
-  const resultsList = useRef<HTMLUListElement>(null);
-  const [query, setQuery] = useState('');
+  const navigate = useNavigate();
+  const pageRef = useRef<HTMLElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const resultsListRef = useRef<HTMLUListElement>(null);
   const reducedMotion = useReducedMotion();
+
+  const { page: activePage, anchorId } = useMemo(() => resolveHelpRoute(hash), [hash]);
+  const toc = useMemo(() => getPageToc(activePage), [activePage]);
+
+  const [query, setQuery] = useState('');
+  const [relatedOpen, setRelatedOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [activeHeadingId, setActiveHeadingId] = useState<string>(() => anchorId ?? toc[0]?.id ?? '');
+
   const searching = query.trim().length >= 2;
-  const results = findHelpResults(query);
-  const inData = hash === '#data' || helpData.some(article => hash === '#' + article.id);
-  const activeSection = inData ? '#data' : helpQuestions.some(article => hash === '#' + article.id) ? '#questions' : hash;
+  const results = useMemo(() => findHelpResults(query), [query]);
 
   function clearSearch() {
     setQuery('');
-    searchInput.current?.focus();
+    searchInputRef.current?.focus();
+  }
+
+  function handleResultSelect(href: string, external?: boolean) {
+    setQuery('');
+    setMobileNavOpen(false);
+    if (external) {
+      const target = legacyHref(href);
+      if (target) window.location.assign(target);
+      return;
+    }
+    navigate(href);
   }
 
   useEffect(() => {
-    document.title = (inData ? 'Данные на сайте' : 'Центр помощи') + ' — Paimon';
-  }, [inData]);
+    document.title = (activePage.id === 'overview' ? 'Центр помощи' : activePage.title) + ' — Paimon';
+  }, [activePage]);
 
   useEffect(() => {
-    const target = hash && document.getElementById(hash.slice(1));
-    if (!target || !page.current?.contains(target)) return;
-    const question = target.closest('details');
-    if (question) question.open = true;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ behavior: 'instant' });
-  }, [hash, key]);
+    setRelatedOpen(false);
+    setMobileNavOpen(false);
+  }, [activePage.id]);
 
-  return (
-    <main id="main" className="help-page" ref={page} tabIndex={-1}>
-      <div className="help-hero card-surface" ref={measureCard}>
-        <div className="help-hero-backdrop" aria-hidden="true">
-          <motion.div
-            className="help-hero-art"
-            initial={reducedMotion ? false : { opacity: .75, scale: .96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: .65, ease: 'easeOut' }}
-          >
-            <div className="help-orbit help-orbit-outer" />
-            <div className="help-orbit help-orbit-middle" />
-            <div className="help-orbit help-orbit-inner" />
-            <HugeiconsIcon className="help-orbit-stars" icon={SparklesIcon} size={30} />
-            <img src="/assets/paimon-logo.svg" alt="" width={112} height={112} />
-          </motion.div>
-        </div>
-        <div className="help-hero-copy">
-          <h1 id="help-top" tabIndex={-1}>Центр помощи</h1>
-          <p>Как пользоваться сайтом, где вводить команды Паймон и какие данные видны другим.</p>
-          <div className="help-searchbox" role="search" aria-label="Поиск по справке">
-            <HugeiconsIcon icon={Search01Icon} size={22} aria-hidden="true" />
-            <input
-              aria-label="Найти ответ в справке"
-              aria-controls={searching ? 'help-search-results' : undefined}
-              autoComplete="off"
-              onChange={event => setQuery(event.target.value)}
-              onKeyDown={event => {
-                if (event.nativeEvent.isComposing) return;
-                if (event.key === 'Escape' && query) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  clearSearch();
-                  return;
-                }
-                if (event.key !== 'Enter' && event.key !== 'ArrowDown') return;
-                const firstResult = resultsList.current?.querySelector('a');
-                if (!firstResult) return;
-                event.preventDefault();
-                if (event.key === 'Enter') firstResult.click();
-                else firstResult.focus();
-              }}
-              placeholder="Найти ответ в справке"
-              ref={searchInput}
-              type="search"
-              value={query}
-            />
-            {query && (
-              <button type="button" aria-label="Очистить запрос" onClick={clearSearch}>
-                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
-              </button>
-            )}
+  useEffect(() => {
+    if (anchorId) {
+      setActiveHeadingId(anchorId);
+      const target = document.getElementById(anchorId);
+      if (target && pageRef.current?.contains(target)) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ behavior: 'instant' });
+        return;
+      }
+    }
+    setActiveHeadingId(toc[0]?.id ?? '');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activePage.id, anchorId, key, toc]);
+
+  useEffect(() => {
+    if (!toc.length || typeof IntersectionObserver === 'undefined') return;
+    const elements = toc
+      .map(item => document.getElementById(item.id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (!elements.length) return;
+
+    const observer = new IntersectionObserver(
+      entries => {
+        const visible = entries
+          .filter(entry => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]?.target.id) {
+          setActiveHeadingId(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-96px 0px -65% 0px', threshold: [0, 1] },
+    );
+
+    for (const el of elements) observer.observe(el);
+    return () => observer.disconnect();
+  }, [toc]);
+
+  const sidebarTree = (
+    <nav className="help-tree" aria-label="Разделы справки">
+      {helpPages.map(pageItem => {
+        const isCurrentPage = pageItem.id === activePage.id;
+        return (
+          <div key={pageItem.id} className="help-tree-group">
+            <Link
+              className="help-tree-parent"
+              to={'#' + pageItem.id}
+              aria-current={isCurrentPage && !anchorId ? 'page' : undefined}
+              data-active={isCurrentPage || undefined}
+              onClick={() => setMobileNavOpen(false)}
+            >
+              {pageItem.title}
+            </Link>
+            <ul className="help-tree-children">
+              {pageItem.sections.map(section => {
+                const isActiveSection = isCurrentPage && activeHeadingId === section.id;
+                return (
+                  <li key={section.id}>
+                    <Link
+                      className="help-tree-child"
+                      to={'#' + section.id}
+                      aria-current={isActiveSection ? 'location' : undefined}
+                      onClick={() => setMobileNavOpen(false)}
+                    >
+                      {section.shortTitle ?? section.title}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-        </div>
-      </div>
+        );
+      })}
+    </nav>
+  );
 
+  const searchBlock = (
+    <div className="help-search-dock">
       <p className="sr-only" role="status">
-        {searching ? (results.length ? 'Результатов в справке: ' + results.length : 'Совпадений в справке нет') : ''}
+        {searching
+          ? results.length
+            ? 'Результатов в справке: ' + results.length
+            : 'Совпадений в справке нет'
+          : ''}
       </p>
+
       {searching && (
-        <section id="help-search-results" className="help-results card-surface" aria-labelledby="help-results" ref={measureCard}>
-          <h2 id="help-results">Результаты поиска</h2>
+        <section
+          id="help-search-results"
+          className="help-results-popover"
+          aria-labelledby="help-results-heading"
+        >
+          <div className="help-results-head">
+            <h2 id="help-results-heading">Результаты в справке</h2>
+            <span>{results.length}</span>
+          </div>
           {results.length ? (
-            <ul ref={resultsList}>{results.map(result => {
-              const content = <>
-                <span><strong>{result.title}</strong><small>{result.category}</small></span>
-                <HugeiconsIcon icon={result.external ? ArrowUpRight01Icon : ArrowRight01Icon} size={18} aria-hidden="true" />
-              </>;
-              return <li key={result.href}>{result.external
-                ? <a href={legacyHref(result.href)}>{content}</a>
-                : <Link to={result.href}>{content}</Link>}
-              </li>;
-            })}</ul>
+            <ul ref={resultsListRef} className="help-results-list">
+              {results.map(result => (
+                <li key={result.href + result.title}>
+                  {result.external ? (
+                    <a
+                      href={legacyHref(result.href)}
+                      onClick={event => {
+                        event.preventDefault();
+                        handleResultSelect(result.href, true);
+                      }}
+                    >
+                      <span>
+                        <strong>{result.title}</strong>
+                        <small>{result.category}</small>
+                      </span>
+                      <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <Link
+                      to={result.href}
+                      onClick={event => {
+                        event.preventDefault();
+                        handleResultSelect(result.href);
+                      }}
+                    >
+                      <span>
+                        <strong>{result.title}</strong>
+                        <small>{result.category}</small>
+                      </span>
+                      <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden="true" />
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
           ) : (
             <div className="help-empty">
-              <p>Совпадений в справке нет. Попробуйте запрос покороче, например «баннер» или «профиль».</p>
-              <Link className="help-text-action" to="#questions">Посмотреть частые вопросы<HugeiconsIcon icon={ArrowDown01Icon} size={16} aria-hidden="true" /></Link>
+              <p>Совпадений в справке нет. Попробуйте запрос покороче или откройте общий поиск по сайту.</p>
+              <button className="help-text-action" type="button" onClick={openSiteSearch}>
+                Открыть общий поиск
+                <HugeiconsIcon icon={Search01Icon} size={15} aria-hidden="true" />
+              </button>
             </div>
           )}
         </section>
       )}
 
-      <nav className="help-nav" aria-label="В центре помощи">
-        {sections.map(({ id, label, icon }) => (
-          <Link key={id} to={'#' + id} aria-current={activeSection === '#' + id ? 'location' : undefined}>
-            <HugeiconsIcon icon={icon} size={20} aria-hidden="true" />
-            <span>{label}</span>
-          </Link>
-        ))}
-      </nav>
+      <div className="help-searchbox" role="search" aria-label="Поиск по справке">
+        <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden="true" />
+        <input
+          ref={searchInputRef}
+          type="search"
+          autoComplete="off"
+          aria-label="Найти ответ в справке"
+          aria-controls={searching ? 'help-search-results' : undefined}
+          placeholder="Найти ответ в справке..."
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === 'Escape' && query) {
+              event.preventDefault();
+              event.stopPropagation();
+              clearSearch();
+              return;
+            }
+            if (event.key !== 'Enter' && event.key !== 'ArrowDown') return;
+            const firstResult = resultsListRef.current?.querySelector('a');
+            if (!firstResult) return;
+            event.preventDefault();
+            if (event.key === 'Enter') firstResult.click();
+            else firstResult.focus();
+          }}
+        />
+        {query ? (
+          <button type="button" className="help-search-clear" aria-label="Очистить запрос" onClick={clearSearch}>
+            <HugeiconsIcon icon={Cancel01Icon} size={16} aria-hidden="true" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="help-search-global"
+            aria-label="Открыть общий поиск по сайту"
+            title="Общий поиск по сайту (Ctrl+K)"
+            onClick={openSiteSearch}
+          >
+            <HugeiconsIcon icon={CompassIcon} size={16} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
 
-      <section className="help-split" aria-labelledby="sections">
-        <div className="help-section-intro">
-          <h2 id="sections" tabIndex={-1}>Разделы сайта</h2>
-          <p>Где смотреть работы, следить за игровыми событиями и читать о жизни чата.</p>
-        </div>
-        <ul className="help-destinations">
-          {helpDestinations.map(entry => (
-            <li key={entry.href}>
-              <Destination entry={entry}>
-                <HugeiconsIcon className="help-destination-icon" icon={entry.icon} size={21} aria-hidden="true" />
-                <span><strong>{entry.label}</strong><small>{entry.description}</small></span>
-                <HugeiconsIcon className="help-destination-arrow" icon={entry.internal ? ArrowRight01Icon : ArrowUpRight01Icon} size={17} aria-hidden="true" />
-              </Destination>
-            </li>
-          ))}
-        </ul>
-      </section>
+  return (
+    <main id="main" className="help-page" ref={pageRef} tabIndex={-1}>
+      <div className="help-mobile-bar">
+        <button
+          type="button"
+          className="help-mobile-toggle"
+          aria-expanded={mobileNavOpen}
+          aria-controls="help-mobile-drawer"
+          onClick={() => setMobileNavOpen(open => !open)}
+        >
+          <span className="help-mobile-toggle-label">
+            <HugeiconsIcon icon={Menu01Icon} size={18} aria-hidden="true" />
+            <span>Раздел: {activePage.title}</span>
+          </span>
+          <HugeiconsIcon
+            icon={ArrowDown01Icon}
+            size={18}
+            className="help-mobile-chevron"
+            data-open={mobileNavOpen || undefined}
+            aria-hidden="true"
+          />
+        </button>
 
-      <section className="help-split" aria-labelledby="questions">
-        <div className="help-section-intro">
-          <h2 id="questions" tabIndex={-1}>Частые вопросы</h2>
-        </div>
-        <div className="help-questions">
-          {helpQuestions.map(article => (
-            <details key={article.id}>
-              <summary id={article.id}>
-                <span>{article.title}</span>
-                <HugeiconsIcon icon={ArrowDown01Icon} size={20} aria-hidden="true" />
-              </summary>
-              <ArticleBody article={article} openSiteSearch={openSiteSearch} />
-            </details>
-          ))}
-        </div>
-      </section>
+        {mobileNavOpen && (
+          <div id="help-mobile-drawer" className="help-mobile-drawer">
+            {sidebarTree}
+          </div>
+        )}
+      </div>
 
-      <section className="help-data card-surface" aria-labelledby="data" ref={measureCard}>
-        <header className="help-data-header">
-          <div>
-            <h2 id="data" tabIndex={-1}>Данные на сайте</h2>
-            <p>Что видно другим посетителям, откуда берутся сведения и что запоминает ваш браузер.</p>
+      <div className="help-wiki">
+        <aside className="help-sidebar" aria-label="Навигация по справке">
+          <div className="help-sidebar-meta">
+            <span className="help-sidebar-kicker">Центр помощи</span>
+            <span className="help-sidebar-sub">Справка Paimon</span>
           </div>
-          <HugeiconsIcon className="help-data-mark" icon={ShieldKeyIcon} size={62} strokeWidth={1.1} aria-hidden="true" />
-        </header>
-        <div className="help-data-layout">
-          <nav className="help-data-nav" aria-label="Темы о данных">
-            {helpData.map(({ id, title }) => (
-              <Link key={id} to={'#' + id} aria-current={hash === '#' + id ? 'location' : undefined}>
-                {title}<HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden="true" />
-              </Link>
-            ))}
-          </nav>
-          <div className="help-data-articles">
-            {helpData.map(article => (
-              <section key={article.id} aria-labelledby={article.id}>
-                <h3 id={article.id} tabIndex={-1}>{article.title}</h3>
-                <ArticleBody article={article} openSiteSearch={openSiteSearch} />
-              </section>
-            ))}
-          </div>
-        </div>
-      </section>
+          {sidebarTree}
+        </aside>
 
-      <section className="help-split help-feedback" aria-labelledby="feedback">
-        <div className="help-section-intro">
-          <h2 id="feedback" tabIndex={-1}>Обратная связь</h2>
-          <p>Напишите администратору сообщества в личные сообщения в Telegram. Выберите администратора из списка участников чата.</p>
+        <div className="help-center">
+          <motion.article
+            key={activePage.id}
+            className="help-article"
+            initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+          >
+            <header className="help-article-header">
+              <h1 id={activePage.id} tabIndex={-1}>
+                {activePage.title}
+              </h1>
+              <p className="help-article-lead">{activePage.lead}</p>
+            </header>
+
+            {activePage.relatedSources && activePage.relatedSources.length > 0 && (
+              <div className="help-related-box">
+                <button
+                  type="button"
+                  className="help-related-toggle"
+                  aria-expanded={relatedOpen}
+                  onClick={() => setRelatedOpen(open => !open)}
+                >
+                  <HugeiconsIcon
+                    icon={ArrowRight01Icon}
+                    size={16}
+                    className="help-related-chevron"
+                    data-open={relatedOpen || undefined}
+                    aria-hidden="true"
+                  />
+                  <span>{activePage.relatedLabel ?? 'Связанные разделы'}</span>
+                </button>
+                {relatedOpen && (
+                  <div className="help-related-content">
+                    {activePage.relatedSources.map(source =>
+                      source.external ? (
+                        <a key={source.to} className="help-source-pill" href={legacyHref(source.to)}>
+                          <HugeiconsIcon icon={Link01Icon} size={13} aria-hidden="true" />
+                          <span>{source.label}</span>
+                        </a>
+                      ) : (
+                        <Link key={source.to} className="help-source-pill" to={source.to}>
+                          <HugeiconsIcon icon={Link01Icon} size={13} aria-hidden="true" />
+                          <span>{source.label}</span>
+                        </Link>
+                      ),
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="help-sections">
+              {activePage.sections.map(section => (
+                <section key={section.id} className="help-section" aria-labelledby={section.id}>
+                  <h2 id={section.id} tabIndex={-1}>
+                    {section.title}
+                  </h2>
+                  {section.paragraphs.map(paragraph => (
+                    <p key={paragraph}>{paragraph}</p>
+                  ))}
+
+                  {section.bullets && section.bullets.length > 0 && (
+                    <ul className="help-bullets">
+                      {section.bullets.map(bullet => (
+                        <li key={bullet.to + bullet.label}>
+                          <Link className="help-bullet-link" to={bullet.to}>
+                            {bullet.label}
+                          </Link>
+                          {bullet.description && (
+                            <>
+                              {': '}
+                              <span className="help-bullet-desc">{bullet.description}</span>
+                            </>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  <SourcePills sources={section.sources} />
+                  <ActionLink action={section.action} openSiteSearch={openSiteSearch} />
+
+                  {section.subsections && section.subsections.length > 0 && (
+                    <div className="help-subsections">
+                      {section.subsections.map(sub => (
+                        <div key={sub.id} className="help-subsection">
+                          <h3 id={sub.id} tabIndex={-1}>
+                            {sub.title}
+                          </h3>
+                          {sub.paragraphs.map(paragraph => (
+                            <p key={paragraph}>{paragraph}</p>
+                          ))}
+                          <SourcePills sources={sub.sources} />
+                          <ActionLink action={sub.action} openSiteSearch={openSiteSearch} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              ))}
+            </div>
+          </motion.article>
+
+          {searchBlock}
         </div>
-        <div className="help-feedback-topics">
-          <div>
-            <HugeiconsIcon icon={Message01Icon} size={23} aria-hidden="true" />
-            <div><h3>Сообщить об ошибке</h3><p>Пришлите ссылку, название браузера и шаги, после которых возникла ошибка. Если можно, приложите скриншот.</p></div>
+
+        <aside className="help-toc" aria-label="На этой странице">
+          <div className="help-aside-card">
+            <p className="help-aside-title">Поиск по всему сайту</p>
+            <p className="help-aside-desc">Игроки, работы, теги и команды Паймон</p>
+            <button type="button" className="help-aside-btn" onClick={openSiteSearch}>
+              <HugeiconsIcon icon={Search01Icon} size={15} aria-hidden="true" />
+              <span>Открыть поиск</span>
+            </button>
           </div>
-          <div>
-            <HugeiconsIcon icon={BookOpenTextIcon} size={23} aria-hidden="true" />
-            <div><h3>Исправить данные или убрать материал</h3><p>Пришлите ссылку на профиль, событие или публикацию и укажите, что нужно изменить или убрать.</p></div>
-          </div>
-        </div>
-      </section>
-      <Link className="help-text-action help-back" to="#help-top">К началу справки<HugeiconsIcon icon={ArrowUp01Icon} size={16} aria-hidden="true" /></Link>
+
+          {toc.length > 0 && (
+            <div className="help-toc-block">
+              <p className="help-toc-heading">На этой странице</p>
+              <nav className="help-toc-list" aria-label="Оглавление страницы">
+                {toc.map(item => (
+                  <Link
+                    key={item.id}
+                    to={'#' + item.id}
+                    className="help-toc-link"
+                    data-level={item.level}
+                    aria-current={activeHeadingId === item.id ? 'location' : undefined}
+                  >
+                    {item.title}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+          )}
+        </aside>
+      </div>
     </main>
   );
 }
