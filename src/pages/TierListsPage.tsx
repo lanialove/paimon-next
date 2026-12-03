@@ -1,20 +1,27 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
+  ArrowDown01Icon,
   ArrowLeft02Icon,
   Cancel01Icon,
   Download01Icon,
+  FilterResetIcon,
+  GameController01Icon,
   Search01Icon,
+  Tick02Icon,
   UserCircleIcon,
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
-import type { TierList, TierListEntry, TierListSummary } from '../data/types';
+import type { PlayerSummary, TierList, TierListEntry, TierListSummary } from '../data/types';
 import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
+import { GameMark } from './CalendarGameMark';
 import { AVAILABILITY_LABELS, characterGameName, knownMetadata } from './characterCatalog';
 import {
+  buildOwnerAvatarLookup,
   collectTierListAffiliations,
   collectTierListMetadata,
   filterTierListSummaries,
@@ -26,12 +33,31 @@ import { exportTierListAsPng } from './tierlistExport';
 import './tierlists.css';
 
 const updatedDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const plural = new Intl.PluralRules('ru');
 
-function listsCount(count: number) {
-  const form = plural.select(count);
-  const noun = form === 'one' ? 'тирлист' : form === 'few' ? 'тирлиста' : 'тирлистов';
-  return `${count} ${noun}`;
+function OwnerAvatar({ name, avatar, size = 24 }: { name: string; avatar?: string; size?: number }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const initial = Array.from(name.trim())[0]?.toLocaleUpperCase('ru') ?? '?';
+  if (!avatar || failedSrc === avatar) {
+    return (
+      <span className="tierlist-avatar tierlist-avatar--fallback" style={{ width: size, height: size }} aria-hidden="true">
+        <span>{initial}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="tierlist-avatar" style={{ width: size, height: size }} aria-hidden="true">
+      <SmoothImage
+        src={avatar}
+        alt=""
+        width={size}
+        height={size}
+        loading="lazy"
+        skeletonShape="circle"
+        skeletonSurface="subtle"
+        onError={() => setFailedSrc(avatar)}
+      />
+    </span>
+  );
 }
 
 function TierListPreview({ tierlist }: { tierlist: TierListSummary }) {
@@ -46,9 +72,15 @@ function TierListPreview({ tierlist }: { tierlist: TierListSummary }) {
 
 function TierListsSkeleton() {
   return <div aria-busy="true"><span className="sr-only" role="status">Загружаем тирлисты…</span><ul className="tierlist-grid" aria-hidden="true">
-    {Array.from({ length: 6 }, (_, index) => <li key={index} className="tierlist-card card-surface">
-      <Skeleton width="45%" height="0.8rem" /><Skeleton width="75%" height="1.6rem" /><Skeleton width="52%" height="0.9rem" />
-      <Skeleton height="7rem" /><Skeleton width="100%" height="1rem" />
+    {Array.from({ length: 4 }, (_, index) => <li key={index} className="tierlist-card card-surface">
+      <div className="tierlist-card-head">
+        <div className="tierlist-card-title-group">
+          <Skeleton width="72%" height="1.45rem" />
+          <Skeleton width="42%" height="1.75rem" />
+        </div>
+        <Skeleton width="2.25rem" height="2.25rem" shape="circle" />
+      </div>
+      <Skeleton height="6.5rem" />
     </li>)}
   </ul></div>;
 }
@@ -56,61 +88,281 @@ function TierListsSkeleton() {
 export function TierListsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [items, setItems] = useState<TierListSummary[]>();
+  const [players, setPlayers] = useState<PlayerSummary[]>([]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [playerOpen, setPlayerOpen] = useState(false);
+  const [playerQuery, setPlayerQuery] = useState('');
+  const reduced = useReducedMotion();
   const searchId = useId();
+  const playerPopoverId = useId();
+  const playerSearchId = useId();
+  const playerPickerRef = useRef<HTMLDivElement>(null);
+  const playerBtnRef = useRef<HTMLButtonElement>(null);
+  const playerInputRef = useRef<HTMLInputElement>(null);
+
   const query = searchParams.get('q') ?? '';
-  const game = searchParams.get('game') ?? '';
+  const selectedGames = useMemo(
+    () => searchParams.getAll('game').filter((value, index, all) => Boolean(value) && all.indexOf(value) === index),
+    [searchParams],
+  );
   const player = searchParams.get('player') ?? '';
-  const found = useMemo(() => items ? filterTierListSummaries(items, query, game, player) : undefined, [items, query, game, player]);
+  const found = useMemo(() => items ? filterTierListSummaries(items, query, selectedGames, player) : undefined, [items, query, selectedGames, player]);
   const games = useMemo(() => [...new Set((items ?? []).flatMap(item => item.games))].sort((a, b) => a.localeCompare(b, 'ru')), [items]);
   const owners = useMemo(() => [...new Map((items ?? []).map(item => [item.owner.id, item.owner])).values()]
     .sort((a, b) => a.name.localeCompare(b.name, 'ru')), [items]);
-  const hasFilters = Boolean(query.trim() || game || player);
+  const getOwnerAvatar = useMemo(() => buildOwnerAvatarLookup(players), [players]);
+  const selectedOwner = useMemo(() => owners.find(owner => String(owner.id) === player), [owners, player]);
+  const filteredOwners = useMemo(() => {
+    const term = playerQuery.trim().toLocaleLowerCase('ru');
+    if (!term) return owners;
+    return owners.filter(owner => owner.name.toLocaleLowerCase('ru').includes(term));
+  }, [owners, playerQuery]);
+  const hasFilters = Boolean(query.trim() || selectedGames.length || player);
 
   useEffect(() => {
     document.title = 'Тирлисты — Paimon';
     let active = true;
-    repository.listTierlists().then(value => { if (active) { setItems(value); setFailed(false); } })
-      .catch(() => { if (active) setFailed(true); });
+    Promise.allSettled([repository.listTierlists(), repository.listPlayers()]).then(([tierlistsRes, playersRes]) => {
+      if (!active) return;
+      if (tierlistsRes.status === 'fulfilled') {
+        setItems(tierlistsRes.value);
+        setFailed(false);
+      } else {
+        setFailed(true);
+      }
+      if (playersRes.status === 'fulfilled') {
+        setPlayers(playersRes.value);
+      }
+    });
     return () => { active = false; };
   }, [attempt]);
 
-  function update(key: 'q' | 'game' | 'player', value: string) {
+  useEffect(() => {
+    if (!playerOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!playerPickerRef.current?.contains(event.target as Node)) {
+        setPlayerOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      setPlayerOpen(false);
+      playerBtnRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    const focusTimer = window.setTimeout(() => playerInputRef.current?.focus(), 0);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.clearTimeout(focusTimer);
+    };
+  }, [playerOpen]);
+
+  function update(key: 'q' | 'player', value: string) {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value); else next.delete(key);
     setSearchParams(next, { replace: true });
   }
 
-  function reset() { setSearchParams({}, { replace: true }); }
+  function toggleGame(value: string) {
+    const next = new URLSearchParams(searchParams);
+    const updated = selectedGames.includes(value)
+      ? selectedGames.filter(item => item !== value)
+      : [...selectedGames, value];
+    next.delete('game');
+    for (const entry of updated) next.append('game', entry);
+    setSearchParams(next, { replace: true });
+  }
+
+  function clearGames() {
+    const next = new URLSearchParams(searchParams);
+    next.delete('game');
+    setSearchParams(next, { replace: true });
+  }
+
+  function selectPlayer(value: string) {
+    update('player', value);
+    setPlayerOpen(false);
+    setPlayerQuery('');
+  }
+
+  function reset() {
+    setSearchParams({}, { replace: true });
+    setPlayerOpen(false);
+    setPlayerQuery('');
+  }
 
   return <main id="main" className="tierlists-page tierlists-catalog">
+    <h1 className="sr-only">Тирлисты</h1>
     <search className="tierlists-controls" aria-label="Поиск и фильтры тирлистов">
-      <div className="tierlists-intro"><div><p className="tierlist-eyebrow">Публичные рейтинги</p><h1>Тирлисты</h1><p>Как участники сообщества оценивают персонажей Genshin, HSR и ZZZ</p></div>
+      {games.length > 0 && (
+        <div className="tierlists-game-picker" role="group" aria-label="Выбор игры">
+          <button
+            type="button"
+            className={'tierlists-game-choice' + (!selectedGames.length ? ' is-selected' : '')}
+            aria-pressed={!selectedGames.length}
+            onClick={clearGames}
+          >
+            <HugeiconsIcon icon={GameController01Icon} size={18} className="tierlists-game-icon" aria-hidden="true" />
+            <span>Все игры</span>
+          </button>
+          {games.map(value => {
+            const active = selectedGames.includes(value);
+            return (
+              <button
+                key={value}
+                type="button"
+                className={'tierlists-game-choice' + (active ? ' is-selected' : '')}
+                aria-pressed={active}
+                onClick={() => toggleGame(value)}
+              >
+                <GameMark name={value} />
+                <span>{value}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="tierlists-toolbar">
         <div className="tierlists-search-field"><HugeiconsIcon icon={Search01Icon} size={21} aria-hidden="true" />
           <label className="sr-only" htmlFor={searchId}>Поиск тирлистов</label>
           <input id={searchId} type="search" value={query} placeholder="Название, автор или игра" autoComplete="off" onChange={event => update('q', event.target.value)} />
           {query && <button type="button" aria-label="Очистить поиск тирлистов" onClick={() => update('q', '')}><HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" /></button>}
         </div>
-      </div>
-      <div className="tierlists-filters" role="group" aria-label="Фильтры тирлистов">
-        <select aria-label="Игра" value={game} disabled={!items} onChange={event => update('game', event.target.value)}><option value="">Все игры</option>{games.map(value => <option key={value}>{value}</option>)}</select>
-        <select aria-label="Автор" value={player} disabled={!items} onChange={event => update('player', event.target.value)}><option value="">Все игроки</option>{owners.map(owner => <option key={owner.id} value={owner.id}>{owner.name}</option>)}</select>
-        {hasFilters && <button type="button" onClick={reset}>Сбросить</button>}
+        <div className="tierlists-player-picker" ref={playerPickerRef}>
+          <button
+            ref={playerBtnRef}
+            type="button"
+            className={'tierlists-player-trigger' + (selectedOwner ? ' is-active' : '')}
+            aria-expanded={playerOpen}
+            aria-haspopup="dialog"
+            aria-controls={playerPopoverId}
+            disabled={!items}
+            onClick={() => setPlayerOpen(open => !open)}
+          >
+            {selectedOwner ? (
+              <OwnerAvatar name={selectedOwner.name} avatar={getOwnerAvatar(selectedOwner)} size={24} />
+            ) : (
+              <HugeiconsIcon icon={UserCircleIcon} size={20} aria-hidden="true" />
+            )}
+            <span>{selectedOwner ? selectedOwner.name : 'Все игроки'}</span>
+            <HugeiconsIcon icon={ArrowDown01Icon} size={16} className={'tierlists-player-chevron' + (playerOpen ? ' is-open' : '')} aria-hidden="true" />
+          </button>
+          <AnimatePresence>
+            {playerOpen && (
+              <motion.div
+                id={playerPopoverId}
+                role="dialog"
+                aria-label="Выбор игрока"
+                className="tierlists-player-popover surface-panel"
+                initial={reduced ? { opacity: 1 } : { opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: reduced ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <div className="tierlists-popover-header">
+                  <span className="tierlists-popover-title">Игрок</span>
+                  {player && (
+                    <button type="button" className="tierlists-popover-clear" onClick={() => selectPlayer('')}>
+                      <HugeiconsIcon icon={FilterResetIcon} size={15} aria-hidden="true" />
+                      Сбросить
+                    </button>
+                  )}
+                </div>
+                <div className="tierlists-popover-search">
+                  <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden="true" />
+                  <label htmlFor={playerSearchId} className="sr-only">Найти игрока</label>
+                  <input
+                    id={playerSearchId}
+                    ref={playerInputRef}
+                    type="search"
+                    placeholder="Найти игрока…"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={playerQuery}
+                    onChange={event => setPlayerQuery(event.target.value)}
+                  />
+                  {playerQuery && (
+                    <button
+                      type="button"
+                      className="tierlists-popover-search-clear"
+                      aria-label="Очистить поиск игрока"
+                      onClick={() => { setPlayerQuery(''); playerInputRef.current?.focus(); }}
+                    >
+                      <HugeiconsIcon icon={Cancel01Icon} size={16} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                <div className="tierlists-popover-list">
+                  {!playerQuery.trim() && (
+                    <button
+                      type="button"
+                      className={'tierlists-choice-row' + (!player ? ' is-selected' : '')}
+                      onClick={() => selectPlayer('')}
+                    >
+                      <span className="tierlist-avatar tierlist-avatar--icon" style={{ width: 36, height: 36 }} aria-hidden="true">
+                        <HugeiconsIcon icon={UserCircleIcon} size={19} />
+                      </span>
+                      <span className="tierlists-choice-label">Все игроки</span>
+                      {!player && <HugeiconsIcon icon={Tick02Icon} size={18} className="tierlists-choice-tick" aria-hidden="true" />}
+                    </button>
+                  )}
+                  {filteredOwners.length > 0 ? filteredOwners.map(owner => {
+                    const selected = String(owner.id) === player;
+                    return (
+                      <button
+                        key={owner.id}
+                        type="button"
+                        className={'tierlists-choice-row' + (selected ? ' is-selected' : '')}
+                        onClick={() => selectPlayer(selected ? '' : String(owner.id))}
+                      >
+                        <OwnerAvatar name={owner.name} avatar={getOwnerAvatar(owner)} size={36} />
+                        <span className="tierlists-choice-label">{owner.name}</span>
+                        {selected && <HugeiconsIcon icon={Tick02Icon} size={18} className="tierlists-choice-tick" aria-hidden="true" />}
+                      </button>
+                    );
+                  }) : (
+                    <p className="tierlists-popover-empty">Игроки не найдены</p>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        {hasFilters && <button type="button" className="tierlists-reset" onClick={reset}>Сбросить</button>}
       </div>
     </search>
-    <div className="tierlists-results"><p>{found ? listsCount(found.length) : !failed && <Skeleton width="7rem" height="1.1rem" />}</p></div>
     {failed ? <div className="tierlist-message" role="alert"><h2>Не удалось загрузить тирлисты</h2><button type="button" onClick={() => setAttempt(value => value + 1)}>Повторить</button></div>
       : !found ? <TierListsSkeleton />
-      : found.length ? <ul className="tierlist-grid">{found.map(tierlist => <li key={tierlist.id}>
-        <article className="tierlist-card card-surface" ref={measureCard}>
-          <p className="tierlist-games">{tierlist.games.join(', ')}</p>
-          <h2><Link to={tierlist.href || `/tierlists/${tierlist.id}`}>{tierlist.title}</Link></h2>
-          <Link to={tierlist.owner.href} className="tierlist-owner"><HugeiconsIcon icon={UserCircleIcon} size={17} aria-hidden="true" />{tierlist.owner.name}</Link>
-          <TierListPreview tierlist={tierlist} />
-          <footer><span>Обновлён <time dateTime={tierlist.updatedAt}>{updatedDate.format(new Date(tierlist.updatedAt))}</time></span><span title="Расставлено по тирам / всего персонажей">{tierlist.rankedCount}/{tierlist.totalCount}</span></footer>
-        </article>
-      </li>)}</ul>
+      : found.length ? <ul className="tierlist-grid">{found.map(tierlist => (
+        <li key={tierlist.id}>
+          <article className="tierlist-card card-surface" ref={measureCard}>
+            <div className="tierlist-card-head">
+              <div className="tierlist-card-title-group">
+                <h2><Link to={tierlist.href || `/tierlists/${tierlist.id}`} title={tierlist.title}>{tierlist.title}</Link></h2>
+                <Link to={tierlist.owner.href} className="tierlist-owner">
+                  <OwnerAvatar name={tierlist.owner.name} avatar={getOwnerAvatar(tierlist.owner)} size={30} />
+                  <span>{tierlist.owner.name}</span>
+                </Link>
+              </div>
+              {tierlist.games.length > 0 && (
+                <div className="tierlist-card-games" aria-label={tierlist.games.join(', ')}>
+                  {tierlist.games.map(value => (
+                    <span key={value} className="tierlist-card-game" title={value} aria-label={value}>
+                      <GameMark name={value} />
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <TierListPreview tierlist={tierlist} />
+          </article>
+        </li>
+      ))}</ul>
       : <div className="tierlist-message"><h2>{hasFilters ? 'Тирлисты не найдены' : 'Публичных тирлистов пока нет'}</h2>{hasFilters && <><p>Попробуйте другой запрос или снимите фильтры.</p><button type="button" onClick={reset}>Показать все</button></>}</div>}
   </main>;
 }
