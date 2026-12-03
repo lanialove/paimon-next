@@ -1,18 +1,53 @@
-import { useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router';
 import { MotionConfig } from 'motion/react';
 import { Header } from './Header';
 import { SiteFooter } from './SiteFooter';
 import { HomePage } from '../pages/HomePage';
-import { GalleryPage } from '../pages/GalleryPage';
-import { PlayerRoute, PlayersPage } from '../pages/PlayersPage';
-import { CalendarPage } from '../pages/CalendarPage';
-import { InsightsPage } from '../pages/InsightsPage';
-import { CommandsPage } from '../pages/CommandsPage';
-import { NewsPage, NewsArticlePage } from '../pages/NewsPage';
-import { HelpPage } from '../pages/HelpPage';
-import { CanonicalCharacterRoute, CharacterCardRoute, CharactersPage } from '../pages/CharactersPage';
-import { TierListRoute, TierListsPage } from '../pages/TierListsPage';
+import { Skeleton } from '../components/Skeleton';
+import {
+  loadCalendarPage,
+  loadCharactersPage,
+  loadCommandsPage,
+  loadGalleryPage,
+  loadHelpPage,
+  loadInsightsPage,
+  loadNewsPage,
+  loadPlayersPage,
+  loadTierListsPage,
+} from './prefetch';
+
+const GalleryPage = lazy(() => loadGalleryPage().then(m => ({ default: m.GalleryPage })));
+const PlayersPage = lazy(() => loadPlayersPage().then(m => ({ default: m.PlayersPage })));
+const PlayerRoute = lazy(() => loadPlayersPage().then(m => ({ default: m.PlayerRoute })));
+const CharactersPage = lazy(() => loadCharactersPage().then(m => ({ default: m.CharactersPage })));
+const CanonicalCharacterRoute = lazy(() => loadCharactersPage().then(m => ({ default: m.CanonicalCharacterRoute })));
+const CharacterCardRoute = lazy(() => loadCharactersPage().then(m => ({ default: m.CharacterCardRoute })));
+const TierListsPage = lazy(() => loadTierListsPage().then(m => ({ default: m.TierListsPage })));
+const TierListRoute = lazy(() => loadTierListsPage().then(m => ({ default: m.TierListRoute })));
+const CalendarPage = lazy(() => loadCalendarPage().then(m => ({ default: m.CalendarPage })));
+const InsightsPage = lazy(() => loadInsightsPage().then(m => ({ default: m.InsightsPage })));
+const CommandsPage = lazy(() => loadCommandsPage().then(m => ({ default: m.CommandsPage })));
+const NewsPage = lazy(() => loadNewsPage().then(m => ({ default: m.NewsPage })));
+const NewsArticlePage = lazy(() => loadNewsPage().then(m => ({ default: m.NewsArticlePage })));
+const HelpPage = lazy(() => loadHelpPage().then(m => ({ default: m.HelpPage })));
+
+class PageBoundary extends Component<{ children: ReactNode; pathname: string }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidUpdate(previous: Readonly<{ pathname: string }>) {
+    if (this.state.failed && previous.pathname !== this.props.pathname) this.setState({ failed: false });
+  }
+  render() {
+    if (this.state.failed) return <main id="main" className="inner-page">
+      <h1>Не удалось открыть страницу</h1>
+      <button className="button button-light" onClick={() => window.location.reload()}>Обновить страницу</button>
+    </main>;
+    return <Suspense fallback={<main id="main" className="inner-page" aria-busy="true" aria-label="Загружаем раздел">
+      <Skeleton width="min(24rem, 70%)" height="3rem" />
+    </main>}>{this.props.children}</Suspense>;
+  }
+}
 
 export function App() {
   const [search, setSearch] = useState(false);
@@ -48,25 +83,26 @@ export function App() {
   return <MotionConfig reducedMotion="user" transition={{ type:'spring', stiffness:380, damping:36 }}>
     <a className="skip-link" href="#main">К содержимому</a>
     <Header search={search} openSearch={openSearch} closeSearch={closeSearch} />
-    <Routes>
-      <Route path="/" element={<HomePage openSearch={openSearch} />} />
-      <Route path="/media/:id?" element={<GalleryPage />} />
-      <Route path="/users" element={<PlayersPage />} />
-      <Route path="/users/:slug" element={<PlayerRoute />} />
-      <Route path="/characters" element={<CharactersPage />} />
-      <Route path="/characters/:id" element={<CanonicalCharacterRoute />} />
-      <Route path="/character-cards/:id" element={<CharacterCardRoute />} />
-      <Route path="/tierlists" element={<TierListsPage />} />
-      <Route path="/tierlists/:id" element={<TierListRoute />} />
-      <Route path="/insights" element={<InsightsPage />} />
-      <Route path="/calendar" element={<CalendarPage />} />
-      <Route path="/help" element={<HelpPage openSiteSearch={openSearch} />} />
-      <Route path="/commands" element={<CommandsPage />} />
-      <Route path="/news" element={<NewsPage />} />
-      <Route path="/news/:id" element={<NewsArticlePage />} />
-      <Route path="*" element={<main id="main" className="inner-page"><h1>Страница не найдена</h1><Link to="/">На главную</Link></main>} />
-    </Routes>
+    <PageBoundary pathname={pathname}>
+      <Routes>
+        <Route path="/" element={<HomePage openSearch={openSearch} />} />
+        <Route path="/media/:id?" element={<GalleryPage />} />
+        <Route path="/users" element={<PlayersPage />} />
+        <Route path="/users/:slug" element={<PlayerRoute />} />
+        <Route path="/characters" element={<CharactersPage />} />
+        <Route path="/characters/:id" element={<CanonicalCharacterRoute />} />
+        <Route path="/character-cards/:id" element={<CharacterCardRoute />} />
+        <Route path="/tierlists" element={<TierListsPage />} />
+        <Route path="/tierlists/:id" element={<TierListRoute />} />
+        <Route path="/insights" element={<InsightsPage />} />
+        <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/help" element={<HelpPage openSiteSearch={openSearch} />} />
+        <Route path="/commands" element={<CommandsPage />} />
+        <Route path="/news" element={<NewsPage />} />
+        <Route path="/news/:id" element={<NewsArticlePage />} />
+        <Route path="*" element={<main id="main" className="inner-page"><h1>Страница не найдена</h1><Link to="/">На главную</Link></main>} />
+      </Routes>
+    </PageBoundary>
     {!gallery && !calendar && !insights && <SiteFooter />}
   </MotionConfig>;
 }
-

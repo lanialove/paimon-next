@@ -1,18 +1,43 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { AnimatePresence, motion } from 'motion/react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowDownNarrowWideIcon, FilterIcon } from '@hugeicons/core-free-icons';
-import { MediaGrid, MediaGridSkeleton } from '../components/MediaGrid';
-import { ImageViewer } from '../components/ImageViewer';
+import { MediaGrid } from '../components/MediaGrid';
+import { MediaGridSkeleton } from '../components/MediaGridSkeleton';
+import {
+  buildGalleryTaxonomy,
+  FALLBACK_GAMES,
+  getLockedCharacterGames,
+  type GalleryTaxonomy,
+} from '../data/galleryCatalog';
 import { repository } from '../data/repository';
-import type { MediaItem } from '../data/types';
+import type { GalleryQuery, MediaItem, MediaKind } from '../data/types';
+import { isISODate } from './calendarLayout';
+import { GalleryToolbar, type GalleryOpenPopover } from './GalleryFilters';
+import './gallery.css';
+
+const ImageViewer = lazy(() => import('../components/ImageViewer').then(m => ({ default: m.ImageViewer })));
+
+function isMediaKind(value: string): value is MediaKind {
+  return value === 'photo' || value === 'video' || value === 'link';
+}
+
+function uniqueList<T extends string>(values: readonly T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of values) {
+    const trimmed = item.trim() as T;
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    out.push(trimmed);
+  }
+  return out;
+}
 
 export function GalleryPage() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const [items, setItems] = useState<MediaItem[] | null>(null);
+  const [taxonomy, setTaxonomy] = useState<GalleryTaxonomy | null>(null);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -20,22 +45,66 @@ export function GalleryPage() {
   const [directItem, setDirectItem] = useState<MediaItem | null | undefined>(undefined);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [panel, setPanel] = useState<'sort' | 'filter' | null>(null);
-  const toolbar = useRef<HTMLDivElement>(null);
+  const [openPopover, setOpenPopover] = useState<GalleryOpenPopover>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const queryEpoch = useRef(0);
   const loadingMoreRef = useRef(false);
-  const rawKind = params.get('type');
-  const kind = rawKind === 'photo' || rawKind === 'video' || rawKind === 'link' ? rawKind : undefined;
-  const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest';
-  const tag = params.get('tag') ?? '';
-  const game = params.get('game') ?? '';
-  const from = params.get('from') ?? '';
-  const to = params.get('to') ?? '';
+
+  const selectedKinds = useMemo(
+    () => uniqueList(params.getAll('type').filter(isMediaKind)),
+    [params],
+  );
+  const selectedGames = useMemo(
+    () => uniqueList(params.getAll('game')),
+    [params],
+  );
+  const selectedCharacters = useMemo(
+    () => uniqueList(params.getAll('char')),
+    [params],
+  );
+  const selectedTags = useMemo(
+    () => uniqueList(params.getAll('tag')),
+    [params],
+  );
+  const sort: 'newest' | 'oldest' = params.get('sort') === 'oldest' ? 'oldest' : 'newest';
+  const rawFrom = params.get('from') ?? '';
+  const rawTo = params.get('to') ?? '';
+  const from = isISODate(rawFrom) ? rawFrom : '';
+  const to = isISODate(rawTo) ? rawTo : '';
+
+  const galleryQuery = useMemo<GalleryQuery>(() => ({
+    kinds: selectedKinds,
+    games: selectedGames,
+    characters: selectedCharacters,
+    tags: selectedTags,
+    from: from || undefined,
+    to: to || undefined,
+    sort,
+  }), [selectedKinds, selectedGames, selectedCharacters, selectedTags, from, to, sort]);
+
+  const querySignature = JSON.stringify(galleryQuery);
   const suffix = params.size ? '?' + params.toString() : '';
   const selected = items?.find(item => item.id === id) ?? (directItem?.id === id ? directItem : null);
   const notFound = Boolean(id && directItem === null && !selected);
   const hasMore = Boolean(items && items.length > 0 && page < pages && !failed && !notFound);
+  const needsTaxonomy = openPopover === 'filter' || selectedGames.length > 0 || selectedCharacters.length > 0 || selectedTags.length > 0;
+
+  useEffect(() => {
+    if (!needsTaxonomy || taxonomy) return;
+    let active = true;
+    Promise.allSettled([
+      repository.listCharacterCatalog(),
+      repository.listTags(),
+      repository.listGames(),
+    ]).then(([charsRes, tagsRes, gamesRes]) => {
+      if (!active) return;
+      const chars = charsRes.status === 'fulfilled' ? charsRes.value : [];
+      const tags = tagsRes.status === 'fulfilled' ? tagsRes.value : [];
+      const games = gamesRes.status === 'fulfilled' ? gamesRes.value : FALLBACK_GAMES;
+      setTaxonomy(buildGalleryTaxonomy(chars, tags, games));
+    });
+    return () => { active = false; };
+  }, [needsTaxonomy, taxonomy]);
 
   useEffect(() => {
     const epoch = ++queryEpoch.current;
@@ -46,7 +115,7 @@ export function GalleryPage() {
     setItems(null);
     setPage(1);
     setPages(1);
-    repository.listMediaPage({ kind, tag, game, from, to, sort }).then(result => {
+    repository.listMediaPage(galleryQuery, 1).then(result => {
       if (queryEpoch.current !== epoch) return;
       setItems(result.items);
       setPage(result.page);
@@ -55,7 +124,8 @@ export function GalleryPage() {
       if (queryEpoch.current === epoch) setFailed(true);
     });
     return () => { queryEpoch.current += 1; };
-  }, [kind, tag, game, from, to, sort]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [querySignature]);
 
   useEffect(() => {
     let active = true;
@@ -68,30 +138,128 @@ export function GalleryPage() {
   }, [id]);
 
   useEffect(() => {
-    const dismiss = (event: PointerEvent) => {
-      if (!toolbar.current?.contains(event.target as Node)) setPanel(null);
-    };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || document.fullscreenElement) return;
-      if (panel) {
-        setPanel(null);
-        toolbar.current?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus();
-      } else if (id && !document.querySelector('[data-search-open]')) navigate('/media' + suffix);
+      if (openPopover) return;
+      if (id && !document.querySelector('[data-search-open]')) navigate('/media' + suffix);
     };
-    document.addEventListener('pointerdown', dismiss);
     document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', dismiss);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [id, panel, suffix, navigate]);
+    return () => document.removeEventListener('keydown', escape);
+  }, [id, openPopover, suffix, navigate]);
 
-  function update(key: string, value: string) {
+  const mutateParams = useCallback((mutator: (next: URLSearchParams) => void) => {
     const next = new URLSearchParams(params);
-    if (value) next.set(key, value); else next.delete(key);
+    mutator(next);
     if (id) navigate({ pathname: '/media', search: next.toString() }, { replace: true });
     else setParams(next, { replace: true });
-  }
+  }, [id, navigate, params, setParams]);
+
+  const handleSortChange = useCallback((nextSort: 'newest' | 'oldest') => {
+    mutateParams(next => {
+      if (nextSort === 'oldest') next.set('sort', 'oldest');
+      else next.delete('sort');
+    });
+  }, [mutateParams]);
+
+  const handleToggleKind = useCallback((kind: MediaKind) => {
+    mutateParams(next => {
+      const current = uniqueList(next.getAll('type').filter(isMediaKind));
+      next.delete('type');
+      const updated = current.includes(kind)
+        ? current.filter(entry => entry !== kind)
+        : [...current, kind];
+      for (const entry of updated) next.append('type', entry);
+    });
+  }, [mutateParams]);
+
+  const handleClearKinds = useCallback(() => {
+    mutateParams(next => next.delete('type'));
+  }, [mutateParams]);
+
+  const handleToggleGame = useCallback((code: string) => {
+    mutateParams(next => {
+      const chars = uniqueList(next.getAll('char'));
+      const locked = taxonomy ? getLockedCharacterGames(chars, taxonomy) : [];
+      const current = uniqueList(next.getAll('game'));
+      if (locked.length > 0 && current.length === 0) return;
+      if (locked.includes(code) && current.includes(code)) return;
+
+      next.delete('game');
+      const updated = current.includes(code)
+        ? current.filter(entry => entry !== code)
+        : [...current, code];
+      for (const entry of updated) next.append('game', entry);
+
+      if (taxonomy && updated.length > 0) {
+        const allowed = new Set([...updated, ...locked]);
+        const validChars = chars.filter(charId => {
+          const game = taxonomy.characterById.get(charId)?.game;
+          return !game || allowed.has(game);
+        });
+        next.delete('char');
+        for (const charId of validChars) next.append('char', charId);
+      }
+    });
+  }, [mutateParams, taxonomy]);
+
+  const handleClearGames = useCallback(() => {
+    mutateParams(next => {
+      const chars = uniqueList(next.getAll('char'));
+      const locked = taxonomy ? getLockedCharacterGames(chars, taxonomy) : [];
+      if (locked.length > 0) return;
+      next.delete('game');
+    });
+  }, [mutateParams, taxonomy]);
+
+  const handleToggleCharacter = useCallback((charId: string) => {
+    mutateParams(next => {
+      const current = uniqueList(next.getAll('char'));
+      next.delete('char');
+      const updated = current.includes(charId)
+        ? current.filter(entry => entry !== charId)
+        : [...current, charId];
+      for (const entry of updated) next.append('char', entry);
+    });
+  }, [mutateParams]);
+
+  const handleClearCharacters = useCallback(() => {
+    mutateParams(next => next.delete('char'));
+  }, [mutateParams]);
+
+  const handleToggleTag = useCallback((tag: string) => {
+    mutateParams(next => {
+      const current = uniqueList(next.getAll('tag'));
+      const lower = tag.toLocaleLowerCase('ru');
+      const exists = current.some(entry => entry.toLocaleLowerCase('ru') === lower);
+      next.delete('tag');
+      const updated = exists
+        ? current.filter(entry => entry.toLocaleLowerCase('ru') !== lower)
+        : [...current, tag];
+      for (const entry of updated) next.append('tag', entry);
+    });
+  }, [mutateParams]);
+
+  const handleClearTags = useCallback(() => {
+    mutateParams(next => next.delete('tag'));
+  }, [mutateParams]);
+
+  const handleDateRangeChange = useCallback((nextFrom: string, nextTo: string) => {
+    mutateParams(next => {
+      if (nextFrom) next.set('from', nextFrom); else next.delete('from');
+      if (nextTo) next.set('to', nextTo); else next.delete('to');
+    });
+  }, [mutateParams]);
+
+  const handleResetAllFilters = useCallback(() => {
+    mutateParams(next => {
+      next.delete('type');
+      next.delete('game');
+      next.delete('char');
+      next.delete('tag');
+      next.delete('from');
+      next.delete('to');
+    });
+  }, [mutateParams]);
 
   const loadMore = useCallback(() => {
     if (loadingMoreRef.current || page >= pages) return;
@@ -99,7 +267,7 @@ export function GalleryPage() {
     loadingMoreRef.current = true;
     setLoadingMore(true);
     setLoadMoreFailed(false);
-    repository.listMediaPage({ kind, tag, game, from, to, sort }, page + 1).then(result => {
+    repository.listMediaPage(galleryQuery, page + 1).then(result => {
       if (queryEpoch.current !== epoch) return;
       setItems(current => {
         const existing = new Set((current ?? []).map(item => item.id));
@@ -115,7 +283,8 @@ export function GalleryPage() {
         setLoadingMore(false);
       }
     });
-  }, [kind, tag, game, from, to, sort, page, pages]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [querySignature, page, pages]);
 
   useEffect(() => {
     const target = sentinel.current;
@@ -128,47 +297,80 @@ export function GalleryPage() {
     return () => observer.disconnect();
   }, [hasMore, loadingMore, loadMoreFailed, loadMore]);
 
-  return <main id="main" className="gallery-page">
-    <h1 className="sr-only">Галерея</h1>
-    {failed ? <p role="alert">Не удалось загрузить галерею.</p> :
-      !items ? <MediaGridSkeleton count={14} label="Загружаем галерею…" /> :
-      notFound ? <div className="gallery-empty"><h2>Материал не найден</h2><Link to={'/media' + suffix}>Вернуться в галерею</Link></div> :
-      !items.length && !id ? <div className="gallery-empty"><h2>Ничего не нашлось</h2><button onClick={() => setParams({})}>Сбросить фильтры</button></div> :
-      <MediaGrid items={items} selected={selected} search={suffix} onView={() => setViewerOpen(true)} />}
-    {hasMore && <div ref={sentinel} className="gallery-sentinel" aria-hidden={!loadingMore && !loadMoreFailed}>
-      {loadingMore && <progress className="gallery-spinner" aria-label="Загружаем работы" />}
-      {loadMoreFailed && !loadingMore && <div className="gallery-load-error" role="status">
-        <span>Не удалось догрузить материалы</span>
-        <button type="button" onClick={loadMore}>Повторить</button>
-      </div>}
-    </div>}
-    {viewerOpen && selected && items && <ImageViewer item={selected} items={items} onClose={() => setViewerOpen(false)} onSelect={item => {
-      navigate('/media/' + item.id + suffix, { replace: true });
-      if (hasMore && !loadingMore && !loadMoreFailed) {
-        const viewable = items.filter(entry => entry.kind === 'photo' || entry.kind === 'video');
-        const index = viewable.findIndex(entry => entry.id === item.id);
-        if (index >= viewable.length - 4) loadMore();
-      }
-    }} />}
-    <div ref={toolbar} className="gallery-tools">
-      <div className="gallery-pill island">
-        <button aria-label="Сортировка" title="Сортировка" aria-expanded={panel === 'sort'} onClick={() => setPanel(panel === 'sort' ? null : 'sort')}><HugeiconsIcon icon={ArrowDownNarrowWideIcon} /></button>
-        <span>Галерея</span>
-        <button aria-label="Фильтры" title="Фильтры" className={kind || tag || game || from || to ? 'has-filter' : ''} aria-expanded={panel === 'filter'} onClick={() => setPanel(panel === 'filter' ? null : 'filter')}><HugeiconsIcon icon={FilterIcon} /></button>
-      </div>
-      <AnimatePresence mode="wait">{panel && <motion.div key={panel} className="gallery-panel surface-panel" initial={{opacity:0, y:6}} animate={{opacity:1, y:0}} exit={{opacity:0, y:6}}>
-        {panel === 'sort' ? <label>Сортировка<select value={sort} onChange={e => { update('sort', e.target.value === 'newest' ? '' : 'oldest'); setPanel(null); }}>
-          <option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option></select></label> :
-          <form onSubmit={e => e.preventDefault()}>
-            <label>Тег<input type="search" placeholder="Название тега" value={tag} onChange={e => update('tag', e.target.value)} /></label>
-            <label>Игра<select value={game} onChange={e => update('game', e.target.value)}><option value="">Все игры</option><option value="genshin">Genshin Impact</option><option value="hsr">Honkai: Star Rail</option><option value="zzz">Zenless Zone Zero</option></select></label>
-            <label>Тип<select value={kind ?? ''} onChange={e => update('type', e.target.value)}><option value="">Все материалы</option><option value="photo">Фото</option><option value="video">Видео</option><option value="link">Ссылки</option></select></label>
-            <label>С даты<input type="date" value={from} max={to || undefined} onChange={e => update('from', e.target.value)} /></label>
-            <label>По дату<input type="date" value={to} min={from || undefined} onChange={e => update('to', e.target.value)} /></label>
-            <button type="button" onClick={() => setParams({})}>Сбросить</button>
-          </form>}
-      </motion.div>}</AnimatePresence>
-    </div>
-  </main>;
-}
+  return (
+    <main id="main" className="gallery-page">
+      <h1 className="sr-only">Галерея</h1>
+      {failed ? (
+        <p role="alert">Не удалось загрузить галерею.</p>
+      ) : !items ? (
+        <MediaGridSkeleton count={14} label="Загружаем галерею…" />
+      ) : notFound ? (
+        <div className="gallery-empty">
+          <h2>Материал не найден</h2>
+          <Link to={'/media' + suffix}>Вернуться в галерею</Link>
+        </div>
+      ) : !items.length && !id ? (
+        <div className="gallery-empty">
+          <h2>Ничего не нашлось</h2>
+          <button type="button" onClick={handleResetAllFilters}>Сбросить фильтры</button>
+        </div>
+      ) : (
+        <MediaGrid items={items} selected={selected} search={suffix} onView={() => setViewerOpen(true)} />
+      )}
 
+      {hasMore && (
+        <div ref={sentinel} className="gallery-sentinel" aria-hidden={!loadingMore && !loadMoreFailed}>
+          {loadingMore && <progress className="gallery-spinner" aria-label="Загружаем работы" />}
+          {loadMoreFailed && !loadingMore && (
+            <div className="gallery-load-error" role="status">
+              <span>Не удалось догрузить материалы</span>
+              <button type="button" onClick={loadMore}>Повторить</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {viewerOpen && selected && items && (
+        <Suspense fallback={null}>
+          <ImageViewer
+            item={selected}
+            items={items}
+            onClose={() => setViewerOpen(false)}
+            onSelect={item => {
+              navigate('/media/' + item.id + suffix, { replace: true });
+              if (hasMore && !loadingMore && !loadMoreFailed) {
+                const viewable = items.filter(entry => entry.kind === 'photo' || entry.kind === 'video');
+                const index = viewable.findIndex(entry => entry.id === item.id);
+                if (index >= viewable.length - 4) loadMore();
+              }
+            }}
+          />
+        </Suspense>
+      )}
+
+      <GalleryToolbar
+        taxonomy={taxonomy}
+        sort={sort}
+        selectedKinds={selectedKinds}
+        selectedGames={selectedGames}
+        selectedCharacters={selectedCharacters}
+        selectedTags={selectedTags}
+        from={from}
+        to={to}
+        openPopover={openPopover}
+        onOpenPopoverChange={setOpenPopover}
+        onSortChange={handleSortChange}
+        onToggleKind={handleToggleKind}
+        onClearKinds={handleClearKinds}
+        onToggleGame={handleToggleGame}
+        onClearGames={handleClearGames}
+        onToggleCharacter={handleToggleCharacter}
+        onClearCharacters={handleClearCharacters}
+        onToggleTag={handleToggleTag}
+        onClearTags={handleClearTags}
+        onDateRangeChange={handleDateRangeChange}
+        onResetAll={handleResetAllFilters}
+      />
+    </main>
+  );
+}

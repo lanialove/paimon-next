@@ -1,18 +1,23 @@
 import type { PaimonRepository } from './types';
-import { mockRepository } from './mockRepository';
 import { createApiRepository } from './httpRepository';
-import { getCalendarVersion, listLiveCalendarEvents } from './liveCalendar';
+import { listBotCommands } from './botCommands';
 
-const api = createApiRepository(import.meta.env.VITE_API_BASE_URL ?? 'https://murrlestia.ru/api/v1');
+const defaultApiBase = import.meta.env.DEV && !import.meta.env.VITEST
+  ? '/api/v1'
+  : 'https://murrlestia.ru/api/v1';
+const api = createApiRepository(import.meta.env.VITE_API_BASE_URL ?? defaultApiBase);
 
 export const repository: PaimonRepository = {
-  ...mockRepository,
   ...api,
+  listBotCommands,
   async listCalendarEvents() {
     const [events, birthdays] = await Promise.all([
-      listLiveCalendarEvents(), api.listCalendarBirthdays(),
+      import('./liveCalendar').then(module => module.listLiveCalendarEvents()), api.listCalendarBirthdays(),
     ]);
     return [...events, ...birthdays];
   },
-  getCalendarVersion,
+  async getCalendarVersion(game, date, bannerVersion) {
+    const { getCalendarVersion } = await import('./liveCalendar');
+    return getCalendarVersion(game, date, bannerVersion);
+  },
 };

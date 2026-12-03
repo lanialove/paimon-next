@@ -14,10 +14,33 @@ export interface MediaItem {
   gameCodes?: string[];
 }
 
+export interface CatalogCharacter {
+  id: string;
+  name: string;
+  game: string;
+  image: string;
+}
+
+export interface TagInfo {
+  id: number;
+  name: string;
+  aliases: string[];
+  characterIds: string[];
+}
+
+export interface GameInfo {
+  code: string;
+  name: string;
+}
+
 export interface GalleryQuery {
   kind?: MediaKind;
+  kinds?: MediaKind[];
   tag?: string;
+  tags?: string[];
   game?: string;
+  games?: string[];
+  characters?: string[];
   from?: string;
   to?: string;
   sort: 'newest' | 'oldest';
@@ -274,6 +297,9 @@ export interface PaimonRepository {
   listMediaPage(query: GalleryQuery, page?: number): Promise<Page<MediaItem>>;
   listMedia(query: GalleryQuery): Promise<MediaItem[]>;
   getMedia(id: string): Promise<MediaItem | null>;
+  listCharacterCatalog(): Promise<CatalogCharacter[]>;
+  listTags(): Promise<TagInfo[]>;
+  listGames(): Promise<GameInfo[]>;
   listNews(): Promise<NewsItem[]>;
   getNews(id: string): Promise<NewsDetails | null>;
   listPlayers(): Promise<PlayerSummary[]>;
