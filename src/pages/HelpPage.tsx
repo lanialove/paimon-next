@@ -17,7 +17,6 @@ import {
   ZshIcon,
 } from '@hugeicons/core-free-icons';
 import { legacyHref } from '../app/navigation';
-import { measureCard } from '../components/measureCard';
 import {
   findHelpResults,
   getPageToc,
@@ -156,13 +155,7 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
         </aside>
 
         <article className="help-article">
-          <header className="help-intro" data-overview={isOverview || undefined} ref={isOverview ? measureCard : undefined}>
-            {isOverview && (
-              <div className="help-emblem" aria-hidden="true">
-                <img src="/assets/paimon-logo.svg" alt="" width="55" height="55" />
-                <HugeiconsIcon icon={SparklesIcon} size={32} />
-              </div>
-            )}
+          <header className="help-intro">
             <h1 id={page.id} tabIndex={-1}>{heading}</h1>
             <p className="help-lead">{page.lead}</p>
             <form
@@ -264,9 +257,7 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
                     {helpShortcuts.map(shortcut => (
                       <li key={shortcut.to}>
                         <Link to={shortcut.to} className="help-shortcut">
-                          <span className="help-shortcut-icon">
-                            <HugeiconsIcon icon={shortcutIcons[shortcut.to]} size={21} aria-hidden="true" />
-                          </span>
+                          <HugeiconsIcon icon={shortcutIcons[shortcut.to]} size={21} aria-hidden="true" />
                           <span>
                             <strong>{shortcut.title}</strong>
                             <small>{shortcut.description}</small>
@@ -302,7 +293,7 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
         </article>
 
         <aside className="help-context" aria-label="Дополнительная помощь">
-          <div className="help-context-card" ref={measureCard}>
+          <div className="help-context-links">
             <h2>Может пригодиться</h2>
             <ul>
               {relatedHelpLinks[page.id].map(link => (
@@ -317,11 +308,8 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
           </div>
           {page.id !== 'feedback' && (
             <div className="help-contact">
-              <HugeiconsIcon icon={BubbleChatIcon} size={22} aria-hidden="true" />
-              <div>
-                <h2>Остался вопрос?</h2>
-                <Link to="#feedback" className="help-inline-link">Как обратиться за помощью</Link>
-              </div>
+              <h2>Остался вопрос?</h2>
+              <Link to="#feedback" className="help-inline-link">Как обратиться за помощью</Link>
             </div>
           )}
         </aside>
