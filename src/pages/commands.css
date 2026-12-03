@@ -32,7 +32,7 @@
   margin: 0.35rem auto 0;
   max-width: 40rem;
   color: var(--muted);
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   line-height: 1.55;
 }
 .commands-lead span { display: block; }
@@ -80,7 +80,7 @@
   outline: 0;
   background: transparent;
   color: var(--heading);
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 .commands-search input::placeholder { color: var(--muted); }
 .commands-search input::-webkit-search-cancel-button { appearance: none; }
@@ -93,7 +93,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--line-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   color: var(--muted);
   font: 500 0.85rem/1 var(--font-sans);
 }
@@ -130,7 +130,7 @@
   corner-shape: round;
   background: transparent;
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -160,7 +160,7 @@
   color: var(--muted);
   text-align: center;
 }
-.commands-empty p { margin: 0 0 1rem; color: var(--heading); font-size: 1.15rem; }
+.commands-empty p { margin: 0 0 1rem; color: var(--heading); font-size: var(--text-lg); }
 .commands-empty .button { min-width: 12rem; }
 
 .commands-group { margin-top: clamp(2.25rem, 4.5vw, 4rem); }
@@ -174,7 +174,7 @@
   margin: 0.45rem 0 1.15rem;
   max-width: 40rem;
   color: var(--muted);
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   line-height: 1.45;
 }
 .command-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
@@ -204,13 +204,13 @@
 }
 .command-title {
   color: var(--heading);
-  font-size: 1.3rem;
-  font-weight: 600;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-heading);
   line-height: 1.25;
 }
 .command-syntax {
   color: var(--muted);
-  font-size: 1rem;
+  font-size: var(--text-base);
   overflow-wrap: anywhere;
 }
 .command-syntax span,
@@ -246,15 +246,15 @@
   line-height: 1.3;
   text-align: center;
 }
-.command-guide-pill code { overflow-wrap: anywhere; font-size: 1rem; }
+.command-guide-pill code { overflow-wrap: anywhere; font-size: var(--text-base); }
 .command-guide-pill span { color: var(--muted); }
 .modal-dialog__surface.surface-panel.command-guide-panel:has(.status-pill) { padding-bottom: 63px; }
 .command-guide-panel h2 {
   margin: 1.75rem 1.5rem 0;
   color: var(--heading);
-  font-size: clamp(1.8rem, 3.2vw, 2.3rem);
+  font-size: var(--text-2xl);
   line-height: 1.18;
-  font-weight: 600;
+  font-weight: var(--weight-heading);
   letter-spacing: -0.025em;
 }
 .command-chat {
@@ -284,14 +284,14 @@
 .command-chat-sent-content { display: grid; justify-items: end; gap: 0.5rem; min-width: 0; flex: 1 1 auto; }
 .command-chat-sent img,
 .command-chat-reply img { width: 48px; height: 48px; flex: none; border-radius: 50%; object-fit: cover; }
-.command-chat-speaker { color: var(--muted); font-size: 1rem; font-weight: 600; }
+.command-chat-speaker { color: var(--muted); font-size: var(--text-base); font-weight: var(--weight-heading); }
 .command-chat-sent code,
 .command-chat-reply p {
   padding: 0.85rem 1.05rem;
-  border-radius: 18px;
+  border-radius: var(--radius-md);
   color: var(--heading);
   overflow-wrap: anywhere;
-  font-size: 1.2rem;
+  font-size: var(--text-lg);
   line-height: 1.45;
 }
 .command-chat-sent code {
@@ -299,7 +299,7 @@
   min-width: 0;
   border-end-end-radius: 4px;
   background: var(--accent-soft);
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 .command-chat-sent mark { background: none; color: var(--accent); }
 .command-chat-reply {
@@ -320,7 +320,7 @@
   from { opacity: 0; translate: 0 12px; }
   to { opacity: 1; translate: 0 0; }
 }
-.command-guide-hint { margin: 0.75rem 1.5rem 0; color: var(--muted); font-size: 1rem; line-height: 1.5; }
+.command-guide-hint { margin: 0.75rem 1.5rem 0; color: var(--muted); font-size: var(--text-base); line-height: 1.5; }
 .command-guide-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.5rem 1.5rem 1rem; }
 .command-guide-copy { gap: 0.5rem; }
 .command-guide-copy-secondary { background: var(--tint); }
@@ -330,7 +330,7 @@
   gap: 0.4rem;
   margin: 0.85rem 1rem 1rem;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 .command-guide-manual input {
   width: 100%;
@@ -344,9 +344,9 @@
 
 @media (max-width: 680px) {
   .commands-intro h1 { font-size: clamp(3rem, 12vw, 4rem); margin-bottom: 0.35em; }
-  .commands-lead { font-size: 1.05rem; }
+  .commands-lead { font-size: var(--text-lg); }
   .command-chat { min-height: 264px; padding: 1rem; border-radius: 24px; }
-  .command-guide-panel h2 { margin: 1.75rem 1rem 0; font-size: clamp(1.7rem, 7vw, 2.1rem); }
+  .command-guide-panel h2 { margin: 1.75rem 1rem 0; font-size: var(--text-2xl); }
   .command-guide-hint { margin: 0.65rem 1rem 0; }
   .command-guide-actions { gap: 0.65rem; margin: 1.5rem 1rem 0.9rem; }
   .commands-search kbd { display: none; }
@@ -362,7 +362,7 @@
     min-height: 92px;
     padding-inline: 0.25rem 0.35rem;
   }
-  .command-title { grid-area: title; font-size: 1.2rem; }
+  .command-title { grid-area: title; font-size: var(--text-lg); }
   .command-syntax { grid-area: syntax; }
   .command-open { grid-area: open; }
 }

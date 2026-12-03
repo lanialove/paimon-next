@@ -10,14 +10,14 @@
 .characters-page h2 {
   margin: 0;
   color: var(--heading);
-  font-weight: 600;
+  font-weight: var(--weight-heading);
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
-.characters-page h1 { font-size: clamp(2.75rem, 5.9vw, 5rem); line-height: 1; }
-.characters-page h2 { font-size: clamp(1.35rem, 2.2vw, 1.875rem); line-height: 1.25; }
+.characters-page h1 { font-size: var(--text-3xl); line-height: 1; }
+.characters-page h2 { font-size: var(--text-xl); line-height: 1.25; }
 .characters-page ul { list-style: none; margin: 0; padding: 0; }
 
 .canonical-intro {
@@ -30,7 +30,7 @@
 .canonical-intro p {
   margin: 0.85rem 0 0;
   color: var(--muted);
-  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  font-size: var(--text-lg);
   line-height: 1.55;
   text-wrap: pretty;
 }
@@ -63,7 +63,7 @@
   outline: none;
   background: transparent;
   color: var(--heading);
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 .canonical-search-field input::placeholder { color: var(--muted); opacity: 1; }
 .canonical-search-field input::-webkit-search-cancel-button { appearance: none; }
@@ -99,7 +99,7 @@
   border-radius: var(--radius-pill);
   background: var(--surface-sunken);
   color: var(--text);
-  font-size: 0.9375rem;
+  font-size: var(--text-md);
 }
 
 .canonical-filters select {
@@ -140,8 +140,8 @@
   border-radius: var(--radius-pill);
   background: var(--surface-sunken);
   color: var(--muted);
-  font-size: 0.95rem;
-  font-weight: 500;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -164,8 +164,8 @@
 .canonical-game-heading { display: flex; align-items: center; gap: 0.65rem; margin-bottom: 1rem; }
 .canonical-game-heading .calendar-menu-avatar { width: 30px; height: 30px; overflow: hidden; border-radius: 50%; }
 .canonical-game-heading .calendar-menu-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.canonical-game-heading h2 { font-size: clamp(1.4rem, 2.2vw, 1.875rem); }
-.canonical-game-heading > span:last-child { margin-left: auto; color: var(--muted); font-size: 0.875rem; }
+.canonical-game-heading h2 { font-size: var(--text-xl); }
+.canonical-game-heading > span:last-child { margin-left: auto; color: var(--muted); font-size: var(--text-sm); }
 
 .canonical-results-bar {
   display: flex;
@@ -176,8 +176,8 @@
   padding-top: 0.75rem;
   border-top: 1px solid var(--line);
 }
-.canonical-results-bar p { margin: 0; font-size: 1.0625rem; font-weight: 530; }
-.canonical-results-bar > span { color: var(--muted); font-size: 0.875rem; text-align: end; }
+.canonical-results-bar p { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-medium); }
+.canonical-results-bar > span { color: var(--muted); font-size: var(--text-sm); text-align: end; }
 
 .canonical-grid {
   display: grid;
@@ -208,17 +208,17 @@ a.canonical-card:is(:hover, :focus-visible) { transform: translateY(-3px); borde
 }
 .canonical-card-image img,
 .canonical-detail-image img { width: 100%; height: 100%; object-fit: cover; }
-.canonical-image-fallback { font-size: clamp(3rem, 8vw, 7rem); font-weight: 500; }
+.canonical-image-fallback { font-size: clamp(3rem, 8vw, 7rem); font-weight: var(--weight-medium); }
 .canonical-card-copy { display: grid; align-content: start; gap: 0.35rem; padding: 1rem; }
-.canonical-card-copy strong { color: var(--heading); font-size: 1.125rem; line-height: 1.2; overflow-wrap: anywhere; }
-.canonical-card-copy > span { color: var(--muted); font-size: 0.875rem; line-height: 1.35; }
+.canonical-card-copy strong { color: var(--heading); font-size: var(--text-lg); line-height: 1.2; overflow-wrap: anywhere; }
+.canonical-card-copy > span { color: var(--muted); font-size: var(--text-sm); line-height: 1.35; }
 .canonical-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.65rem; margin-top: 0.25rem; }
 .canonical-card-meta > span { display: inline-flex; align-items: center; gap: 0.3rem; }
 .canonical-badge { padding: 0.2rem 0.5rem; border: 1px solid var(--accent-line); border-radius: var(--radius-pill); color: var(--amber) !important; }
 
 .canonical-message { padding-block: clamp(3rem, 8vw, 5rem); text-align: center; color: var(--muted); }
-.canonical-message h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
-.canonical-message h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); }
+.canonical-message h1 { font-size: var(--text-2xl); }
+.canonical-message h2 { font-size: var(--text-xl); }
 .canonical-message p { margin: 0.75rem 0 0; }
 .canonical-message button,
 .canonical-message > a { display: inline-flex; align-items: center; margin-top: 1.25rem; padding: 0.6rem 1.25rem; }
@@ -235,18 +235,18 @@ a.canonical-card:is(:hover, :focus-visible) { transform: translateY(-3px); borde
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: var(--text-md);
 }
 .character-back:hover { background: var(--surface); }
 .character-detail-hero { display: grid; grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 6vw, 5rem); }
-.character-detail-image { border: 1px solid var(--hairline); border-radius: clamp(1.5rem, 4vw, 3rem); corner-shape: squircle; }
+.character-detail-image { border: 1px solid var(--hairline); border-radius: var(--radius-lg); corner-shape: squircle; }
 .character-detail-copy { min-width: 0; }
-.character-detail-copy h1 { font-size: clamp(2.75rem, 6vw, 5rem); }
-.character-eyebrow { margin: 0 0 0.75rem; color: var(--amber); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
-.character-game-name { margin: 0.85rem 0 0; color: var(--muted); font-size: 1.125rem; }
+.character-detail-copy h1 { font-size: var(--text-3xl); }
+.character-eyebrow { margin: 0 0 0.75rem; color: var(--amber); font-size: var(--text-sm); font-weight: var(--weight-heading); letter-spacing: 0.08em; text-transform: uppercase; }
+.character-game-name { margin: 0.85rem 0 0; color: var(--muted); font-size: var(--text-lg); }
 .character-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; margin: 2rem 0 0; }
 .character-facts div { min-width: 0; padding-top: 0.75rem; border-top: 1px solid var(--line); }
-.character-facts dt { color: var(--muted); font-size: 0.8125rem; }
+.character-facts dt { color: var(--muted); font-size: var(--text-sm); }
 .character-facts dd { margin: 0.3rem 0 0; color: var(--heading); line-height: 1.45; overflow-wrap: anywhere; }
 .character-detail-content { display: grid; gap: clamp(2.25rem, 5vw, 4rem); margin-top: clamp(3rem, 7vw, 5rem); }
 .character-detail-content > section { padding-top: clamp(1.5rem, 3vw, 2.25rem); border-top: 1px solid var(--line); }
@@ -258,14 +258,14 @@ a.canonical-card:is(:hover, :focus-visible) { transform: translateY(-3px); borde
 .character-role-link:hover { background: var(--hover); }
 .character-role-link > span { display: grid; gap: 0.25rem; min-width: 0; }
 .character-role-link small { color: var(--muted); }
-.character-role-link strong { color: var(--heading); font-size: 1.125rem; overflow-wrap: anywhere; }
+.character-role-link strong { color: var(--heading); font-size: var(--text-lg); overflow-wrap: anywhere; }
 .character-role-link > svg { flex: none; color: var(--muted); }
 .character-player-link,
 .character-owner-inline { display: inline-flex; align-items: center; gap: 0.4rem; width: fit-content; color: var(--muted); }
-.character-player-link { margin: 0.45rem 0.5rem 0; font-size: 0.9rem; }
+.character-player-link { margin: 0.45rem 0.5rem 0; font-size: var(--text-md); }
 .character-player-link:hover,
 .character-owner-inline:hover { color: var(--heading); }
-.character-owner-inline { margin-top: 1rem; font-size: 1.0625rem; }
+.character-owner-inline { margin-top: 1rem; font-size: var(--text-lg); }
 .character-description { margin: 1.5rem 0 0; color: var(--text); line-height: 1.7; white-space: pre-line; text-wrap: pretty; }
 .character-detail-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.75rem; }
 .character-action { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 0.85rem; }
@@ -280,9 +280,9 @@ a.canonical-card:is(:hover, :focus-visible) { transform: translateY(-3px); borde
 .character-media-preview img,
 .character-media-preview .media-preview__video,
 .character-media-preview .media-preview__placeholder { width: 100%; height: 100%; object-fit: cover; }
-.character-media-card > span:last-child { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem; font-size: 0.875rem; line-height: 1.35; }
+.character-media-card > span:last-child { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem; font-size: var(--text-sm); line-height: 1.35; }
 .character-media-card > span:last-child > svg { flex: none; color: var(--muted); }
-.character-detail-skeleton .character-detail-hero > .skeleton { border-radius: 2rem; }
+.character-detail-skeleton .character-detail-hero > .skeleton { border-radius: var(--radius-lg); }
 .character-detail-skeleton .character-detail-copy { display: grid; gap: 1rem; }
 
 @media (min-width: 1500px) {
@@ -309,15 +309,15 @@ a.canonical-card:is(:hover, :focus-visible) { transform: translateY(-3px); borde
 @media (max-width: 520px) {
   .canonical-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
   .canonical-card-copy { padding: 0.75rem; }
-  .canonical-card-copy strong { font-size: 1rem; }
-  .canonical-card-copy > span { font-size: 0.75rem; }
+  .canonical-card-copy strong { font-size: var(--text-base); }
+  .canonical-card-copy > span { font-size: var(--text-xs); }
   .canonical-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .canonical-filters label,
   .canonical-filters select { width: 100%; }
   .canonical-reset,
   .canonical-show-all { grid-column: 1 / -1; }
   .canonical-game-picker { width: 100%; justify-content: start; }
-  .canonical-game-picker .calendar-game-choice { min-height: 2.75rem; padding-inline: 0.8rem; font-size: 0.88rem; }
+  .canonical-game-picker .calendar-game-choice { min-height: 2.75rem; padding-inline: 0.8rem; font-size: var(--text-sm); }
   .character-facts { grid-template-columns: minmax(0, 1fr); text-align: start; }
   .character-owner-list { grid-template-columns: minmax(0, 1fr); }
   .character-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
