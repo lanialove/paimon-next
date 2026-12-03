@@ -35,7 +35,18 @@ export function ImageViewer({ item, items, onClose, onSelect }: { item: MediaIte
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     node.showModal();
-    return () => { clearTimeout(closeTimer.current); node.close(); document.body.style.overflow = oldOverflow; };
+    return () => {
+      clearTimeout(closeTimer.current);
+      node.close();
+      document.body.style.overflow = oldOverflow;
+      // Paging can unmount the button that opened the dialog. In that case
+      // return keyboard users to the currently selected card instead.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) {
+          document.querySelector<HTMLElement>('.art-wall--virtual .selected-art')?.focus({ preventScroll: true });
+        }
+      });
+    };
   }, []);
   useEffect(() => {
     setStatus(null);

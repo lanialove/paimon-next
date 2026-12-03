@@ -1,5 +1,6 @@
 .gallery-page { --gallery-top:max(calc(var(--nav-top) + var(--nav-height) + 14px),4.8vw); width:calc(100% - 2 * var(--gutter)); margin-inline:auto; padding-top:var(--gallery-top); padding-bottom:7rem; min-height:100dvh; }
 .art-wall { --columns:7; display:grid; grid-template-columns:repeat(var(--columns),minmax(0,1fr)); grid-auto-rows:1px; grid-auto-flow:row dense; column-gap:var(--gap); align-items:start; }
+.art-wall--virtual { display:block; position:relative; overflow-anchor:none; }
 .selected-art,.art-tile a,.selected-image,.gallery-popover { corner-shape:squircle; }
 .art-tile { margin:0; min-width:0; }
 .art-tile a,.selected-image { display:block; position:relative; overflow:hidden; border-radius:var(--art-radius); background:var(--surface); }
@@ -111,10 +112,9 @@ progress.gallery-spinner:indeterminate {
 
 @media (prefers-reduced-motion: reduce) {
   progress.gallery-spinner:indeterminate {
-    --_used-spinner-duration:6s;
-    --progress-dash-animation: ;
+    --arc-start:0deg;
     --arc-end:158deg;
-    animation-duration:var(--_used-spinner-duration) !important;
+    animation:none !important;
   }
 }
 .gallery-empty button {
