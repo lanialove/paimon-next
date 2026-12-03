@@ -564,6 +564,7 @@
 .calendar-view-switch button[aria-pressed='true'] { color: var(--ink-inverse); }
 .calendar-view-highlight { position: absolute; inset: 0; z-index: -1; border-radius: var(--radius-pill); background: var(--pill); }
 .calendar-bar--static { cursor: default; }
+a.calendar-bar--static { cursor: pointer; }
 .calendar-empty { color: var(--muted); }
 .calendar-empty button { border: 0; border-radius: var(--radius-pill); padding: .6rem; background: transparent; color: var(--accent-light); }
 .calendar-empty button:hover { background: var(--hover); }

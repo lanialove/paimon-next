@@ -11,6 +11,8 @@ import { InsightsPage } from '../pages/InsightsPage';
 import { CommandsPage } from '../pages/CommandsPage';
 import { NewsPage, NewsArticlePage } from '../pages/NewsPage';
 import { HelpPage } from '../pages/HelpPage';
+import { CanonicalCharacterRoute, CharacterCardRoute, CharactersPage } from '../pages/CharactersPage';
+import { TierListRoute, TierListsPage } from '../pages/TierListsPage';
 
 export function App() {
   const [search, setSearch] = useState(false);
@@ -51,6 +53,11 @@ export function App() {
       <Route path="/media/:id?" element={<GalleryPage />} />
       <Route path="/users" element={<PlayersPage />} />
       <Route path="/users/:slug" element={<PlayerRoute />} />
+      <Route path="/characters" element={<CharactersPage />} />
+      <Route path="/characters/:id" element={<CanonicalCharacterRoute />} />
+      <Route path="/character-cards/:id" element={<CharacterCardRoute />} />
+      <Route path="/tierlists" element={<TierListsPage />} />
+      <Route path="/tierlists/:id" element={<TierListRoute />} />
       <Route path="/insights" element={<InsightsPage />} />
       <Route path="/calendar" element={<CalendarPage />} />
       <Route path="/help" element={<HelpPage openSiteSearch={openSearch} />} />

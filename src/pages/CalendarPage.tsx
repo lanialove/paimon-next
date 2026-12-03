@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -700,9 +700,14 @@ function TimelineBar({ span, avatar, opened, onOpen }: {
 }) {
   const { event } = span;
   const person = event.kind === 'player_birthday' || event.kind === 'character_birthday';
-  if (event.kind === 'character_birthday') return <div className="calendar-bar calendar-bar--static" style={{ gridColumn: `${span.startIndex + 1} / ${span.endIndex + 2}` }} data-kind={event.kind}>
-    <PersonFace name={event.title} src={avatar} /><span className="calendar-bar-copy"><span className="calendar-bar-title">{event.title}</span></span>
-  </div>;
+  if (event.kind === 'character_birthday') {
+    const href = birthdayHref(event);
+    const content = <><PersonFace name={event.title} src={avatar} /><span className="calendar-bar-copy"><span className="calendar-bar-title">{event.title}</span></span></>;
+    const style = { gridColumn: `${span.startIndex + 1} / ${span.endIndex + 2}` };
+    if (href?.internal) return <Link to={href.href} className="calendar-bar calendar-bar--static" style={style} data-kind={event.kind} aria-label={`${event.title}, открыть страницу`}>{content}</Link>;
+    if (href) return <a href={href.href} className="calendar-bar calendar-bar--static" style={style} data-kind={event.kind}>{content}</a>;
+    return <div className="calendar-bar calendar-bar--static" style={style} data-kind={event.kind}>{content}</div>;
+  }
   return (
     <button
       type="button"
@@ -742,7 +747,7 @@ function portraitOf(event: CalendarEvent, players: PlayerSummary[]): string | un
 function birthdayHref(event: CalendarEvent): { href: string; internal: boolean } | null {
   if (event.kind !== 'player_birthday' && event.kind !== 'character_birthday') return null;
   if (event.playerSlug) return { href: '/users/' + event.playerSlug, internal: true };
-  if (event.href) return { href: event.href, internal: false };
+  if (event.href) return { href: event.href, internal: event.href.startsWith('/') };
   return null;
 }
 

@@ -1,7 +1,8 @@
-import type { CalendarEvent, GalleryQuery, MediaItem, NewsDetails, NewsItem, Page, PaimonRepository, PlayerProfile, SearchResponse } from './types';
+import type { CalendarEvent, CanonicalCharacter, CanonicalCharacterDetails, GalleryQuery, MediaItem, NewsDetails, NewsItem, Page, PaimonRepository, PlayerCharacterCard, PlayerProfile, PlayerSummary, SearchResponse, TierList, TierListSummary } from './types';
 
 export type PublicApiRepository = Pick<PaimonRepository,
-  'getInsights' | 'listMediaPage' | 'listMedia' | 'getMedia' | 'listNews' | 'getNews' | 'listPlayers' | 'getPlayer' | 'search'> & {
+  'getInsights' | 'listMediaPage' | 'listMedia' | 'getMedia' | 'listNews' | 'getNews' | 'listPlayers' | 'getPlayer' |
+  'listCanonicalCharacters' | 'getCanonicalCharacter' | 'getCharacterCard' | 'listTierlists' | 'getTierlist' | 'search'> & {
   listCalendarBirthdays(): Promise<CalendarEvent[]>;
 };
 
@@ -11,6 +12,7 @@ type ApiBirthday = Pick<CalendarEvent, 'id' | 'title' | 'start' | 'end'> & {
   gameName?: string | null;
   gameCode?: string | null;
   playerSlug?: string | null;
+  characterSlug?: string | null;
   href?: string | null;
   image?: string | null;
 };
@@ -111,12 +113,49 @@ function newsItem(item: NewsItem): NewsItem {
   return { ...item, href: item.href ?? undefined, authorSlug: item.authorSlug ?? undefined };
 }
 
+function localPath(href?: string) {
+  if (!href) return undefined;
+  if (href.startsWith('/')) return href;
+  try {
+    const url = new URL(href);
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return href;
+  }
+}
+
+function playerSummaryItem(player: PlayerSummary): PlayerSummary {
+  return {
+    ...player,
+    characters: player.characters.map(character => {
+      const href = localPath(character.href);
+      return {
+        ...character,
+        href: href?.startsWith('/characters/') ? href.replace('/characters/', '/character-cards/') : href,
+      };
+    }),
+  };
+}
+
 function profileItem(profile: PlayerProfile): PlayerProfile {
   return {
-    ...profile,
+    ...playerSummaryItem(profile),
+    tierlists: profile.tierlists.map(tierlist => ({ ...tierlist, href: localPath(tierlist.href) })),
     media: profile.media.map(mediaItem),
     news: profile.news.map(newsItem),
   };
+}
+
+function canonicalCharacterDetails(item: CanonicalCharacterDetails): CanonicalCharacterDetails {
+  return { ...item, media: (item.media ?? []).map(mediaItem) };
+}
+
+function characterCard(item: PlayerCharacterCard): PlayerCharacterCard {
+  return { ...item, media: item.media?.map(mediaItem) };
+}
+
+function tierList(item: TierList): TierList {
+  return { ...item, href: localPath(item.href) ?? `/tierlists/${item.id}` };
 }
 
 export function createApiRepository(origin: string): PublicApiRepository {
@@ -168,8 +207,45 @@ export function createApiRepository(origin: string): PublicApiRepository {
         throw error;
       }
     },
-    listPlayers() {
-      return request(baseUrl, '/players');
+    async listPlayers() {
+      return (await request<PlayerSummary[]>(baseUrl, '/players')).map(playerSummaryItem);
+    },
+    listCanonicalCharacters() {
+      return request<CanonicalCharacter[]>(baseUrl, '/character-catalog');
+    },
+    async getCanonicalCharacter(id) {
+      try {
+        return canonicalCharacterDetails(await request<CanonicalCharacterDetails>(
+          baseUrl, '/character-catalog/' + encodeURIComponent(id),
+        ));
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    async getCharacterCard(id) {
+      try {
+        return characterCard(await request<PlayerCharacterCard>(
+          baseUrl, '/characters/' + encodeURIComponent(id),
+        ));
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    async listTierlists() {
+      return (await request<TierListSummary[]>(baseUrl, '/tierlists')).map(tierListSummary => ({
+        ...tierListSummary,
+        href: localPath(tierListSummary.href) ?? `/tierlists/${tierListSummary.id}`,
+      }));
+    },
+    async getTierlist(id) {
+      try {
+        return tierList(await request<TierList>(baseUrl, '/tierlists/' + encodeURIComponent(id)));
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
     },
     async search(query) {
       const result = await request<SearchResponse>(baseUrl, '/search?q=' + encodeURIComponent(query));
@@ -180,13 +256,19 @@ export function createApiRepository(origin: string): PublicApiRepository {
       const results = await Promise.allSettled(kinds.map(kind =>
         request<ApiBirthday[]>(baseUrl, '/calendar/events?type=' + kind, AbortSignal.timeout(4500))
           .then(items => items.filter(item => item.kind === kind))));
-      return results.flatMap(result => result.status === 'fulfilled' ? result.value.map(item => ({
-        id: item.id, kind: item.kind, title: item.title, start: item.start, end: item.end,
-        game: (item.gameCode ? birthdayGames[item.gameCode] : undefined) ?? item.gameName ?? undefined,
-        image: item.image ?? undefined,
-        href: item.href ?? undefined,
-        playerSlug: item.playerSlug ?? undefined,
-      })) : []);
+      return results.flatMap(result => result.status === 'fulfilled' ? result.value.map(item => {
+        const originalHref = localPath(item.href ?? undefined);
+        const roleHref = originalHref?.startsWith('/characters/')
+          ? originalHref.replace('/characters/', '/character-cards/') : originalHref;
+        return {
+          id: item.id, kind: item.kind, title: item.title, start: item.start, end: item.end,
+          game: (item.gameCode ? birthdayGames[item.gameCode] : undefined) ?? item.gameName ?? undefined,
+          image: item.image ?? undefined,
+          href: item.kind === 'character_birthday' && item.gameCode && item.characterSlug
+            ? '/characters/' + encodeURIComponent(item.characterSlug) : roleHref,
+          playerSlug: item.playerSlug ?? undefined,
+        };
+      }) : []);
     },
     async getPlayer(slug) {
       try {

@@ -39,7 +39,9 @@ const groupLabels: Record<string, string> = {
 
 function remoteResults(response: SearchResponse): Result[] {
   return Object.entries(response.groups).flatMap(([group, entries]) => entries.map(item => ({
-    href: item.kind === 'news' || group === 'news' ? '/news/' + encodeURIComponent(item.id) : item.href,
+    href: item.kind === 'news' || group === 'news' ? '/news/' + encodeURIComponent(item.id)
+      : item.kind === 'tierlist' ? '/tierlists/' + encodeURIComponent(item.id)
+      : item.kind === 'character' ? '/character-cards/' + encodeURIComponent(item.id) : item.href,
     title: item.title,
     subtitle: item.subtitle ?? undefined,
     group: groupLabels[group] ?? group,

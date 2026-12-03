@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Calendar03Icon, Cancel01Icon, Home01Icon, Image02Icon, Menu01Icon, Search01Icon, UserCircleIcon } from '@hugeicons/core-free-icons';
-import { accountEntry, adminEntry, galleryEntry, groups, legacyHref, navHref, utilityEntries, type NavEntry } from './navigation';
+import { accountEntry, adminEntry, galleryEntry, groups, navHref, utilityEntries, type NavEntry } from './navigation';
 import { SiteSearch } from './SiteSearch';
 
 type OpenNavMenu = { label: string; source: 'hover' | 'press' };
@@ -45,7 +45,6 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
   const searchTrigger = useRef<HTMLButtonElement | null>(null);
   const gallery = pathname.startsWith('/media');
   const calendar = pathname.startsWith('/calendar');
-  const charactersHref = legacyHref('/characters');
   const activeGroup = groups.find(group => group.entries.some(link => link.internal && (pathname === link.href || pathname.startsWith(link.href + '/'))));
   const highlighted = focused || hovered || menu?.label || (gallery ? galleryEntry.label : activeGroup?.label);
 
@@ -195,9 +194,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
       <nav className="mobile-bar" aria-label="Быстрая навигация"><div className="mobile-tabs island">
         <Link to="/" aria-label="Главная" aria-current={pathname === '/' ? 'page' : undefined}><HugeiconsIcon icon={Home01Icon} size={20} aria-hidden="true" /></Link>
         <Link to="/media" aria-label="Галерея" aria-current={gallery ? 'page' : undefined}><HugeiconsIcon icon={Image02Icon} size={20} aria-hidden="true" /></Link>
-        {charactersHref ?
-          <a href={charactersHref} aria-label="Персонажи"><HugeiconsIcon icon={UserCircleIcon} size={20} aria-hidden="true" /></a> :
-          <NavLink to="/users" aria-label="Игроки"><HugeiconsIcon icon={UserCircleIcon} size={20} aria-hidden="true" /></NavLink>}
+        <Link to="/characters" aria-label="Персонажи" aria-current={pathname.startsWith('/characters') ? 'page' : undefined}><HugeiconsIcon icon={UserCircleIcon} size={20} aria-hidden="true" /></Link>
         <Link to="/calendar" aria-label="Календарь" aria-current={calendar ? 'page' : undefined}><HugeiconsIcon icon={Calendar03Icon} size={20} aria-hidden="true" /></Link>
       </div><button type="button" aria-label="Поиск" className="mobile-find island" onClick={e=>find(e.currentTarget)}><HugeiconsIcon icon={Search01Icon} size={20} aria-hidden="true" /></button></nav>
     </>}

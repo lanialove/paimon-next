@@ -26,7 +26,7 @@ export const galleryEntry: NavEntry = { label: 'Галерея', href: '/media',
 const navGroups: NavGroup[] = [
   { label: 'Участники', entries: [
     { label: 'Игроки', href: '/users', description: 'Люди нашего сообщества', icon: UsersRound, internal: true },
-    { label: 'Персонажи', href: '/characters', description: 'Герои и их истории', icon: UserRound },
+    { label: 'Персонажи', href: '/characters', description: 'Герои и их истории', icon: UserRound, internal: true },
   ] },
   { label: 'Летопись', entries: [
     { label: 'Новости', href: '/news', description: 'Что нового на сайте', icon: Newspaper, internal: true },
@@ -35,7 +35,7 @@ const navGroups: NavGroup[] = [
     { label: 'Карта чата', href: '/insights', description: 'Слова и их связи', icon: Map, internal: true },
   ] },
   { label: 'Активности', entries: [
-    { label: 'Тирлисты', href: '/tierlists', description: 'Рейтинги игроков', icon: ListFilter },
+    { label: 'Тирлисты', href: '/tierlists', description: 'Рейтинги игроков', icon: ListFilter, internal: true },
     { label: 'Молитвы', href: '/wishes', description: 'Ваши молитвы', icon: Sparkles },
   ] },
 ];
