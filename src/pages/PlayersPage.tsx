@@ -1,3 +1,4 @@
+import { PageState } from '../components/PageState';
 import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
@@ -453,13 +454,7 @@ export function PlayersPage() {
       </div>
 
       {failed ? (
-        <div className="players-message players-empty">
-          <h2 role="alert">Не удалось загрузить игроков</h2>
-          <button type="button" className="players-empty-reset" onClick={() => {
-            setFailed(false);
-            setAttempt(value => value + 1);
-          }}>Повторить</button>
-        </div>
+        <PageState kind="error" heading="h2" onRetry={() => { setFailed(false); setAttempt(value => value + 1); }} />
       ) : !found ? (
         <PlayersDirectorySkeleton />
       ) : (
@@ -716,11 +711,11 @@ function PlayerPage({ slug }: { slug: string }) {
         <HugeiconsIcon icon={ArrowLeft02Icon} size={19} aria-hidden="true" />Игроки
       </Link>
       {failed ? (
-        <p className="players-message" role="alert">Не удалось загрузить профиль.</p>
+        <PageState kind="error" />
       ) : profile === undefined ? (
         <PlayerProfileSkeleton />
       ) : profile === null ? (
-        <h1>Игрок не найден</h1>
+        <PageState kind="missing" destination={{ to: "/users" + catalogSearch, label: "К игрокам" }} />
       ) : (
         <ProfileContent profile={profile} />
       )}

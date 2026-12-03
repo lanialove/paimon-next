@@ -1,3 +1,4 @@
+import { PageState } from '../components/PageState';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -50,6 +51,7 @@ export function CalendarPage() {
   const [events, setEvents] = useState<CalendarEvent[]>();
   const [players, setPlayers] = useState<PlayerSummary[]>([]);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerMonth, setPickerMonth] = useState(() => todayISO().slice(0, 7));
@@ -123,6 +125,7 @@ export function CalendarPage() {
         loading = false;
       }
     };
+    setFailed(false);
     void refresh();
     const timer = window.setInterval(refresh, CALENDAR_REFRESH_MS);
     window.addEventListener('focus', refresh);
@@ -132,7 +135,7 @@ export function CalendarPage() {
       window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
     };
-  }, []);
+  }, [attempt]);
   useLayoutEffect(() => {
     const node = scroller.current;
     if (!node || !bounds) return;
@@ -308,7 +311,7 @@ export function CalendarPage() {
     <main id="main" className="calendar-page" data-view={view}>
       <h1 className="sr-only">Игровые события</h1>
       {view === 'list' ? <CalendarConstellation game={selectedListGame} /> : null}
-      {failed ? <p className="calendar-message" role="alert">Не удалось загрузить календарь.</p> : null}
+      {failed ? <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} /> : null}
       {!failed && !events ? <CalendarLoadingSkeleton view={view} /> : null}
 
       {view === 'list' && events ? (

@@ -1,3 +1,4 @@
+import { PageState } from '../components/PageState';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -206,7 +207,7 @@ export function CharactersPage() {
         {found && <span>{showAll ? 'Полный каталог, привязанные первыми' : 'Привязаны к игрокам'}</span>}
       </div>
 
-      {failed ? <div className="canonical-message" role="alert"><h2>Не удалось загрузить персонажей</h2><button type="button" onClick={() => setAttempt(value => value + 1)}>Повторить</button></div>
+      {failed ? <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} />
         : !found ? <CatalogSkeleton />
         : found.length ? <div className="canonical-sections">{sections.map(section => <section key={section.game} aria-labelledby={'canonical-game-' + section.game}>
           <header className="canonical-game-heading"><GameMark name={characterGameName(section.game)} /><h2 id={'canonical-game-' + section.game}>{characterGameName(section.game)}</h2><span>{charactersCount(section.characters.length)}</span></header>
@@ -249,8 +250,8 @@ function DetailSkeleton() {
 }
 
 function DetailMessage({ failed, missing }: { failed: boolean; missing: boolean }) {
-  if (failed) return <div className="canonical-message" role="alert"><h1>Не удалось загрузить страницу</h1><button type="button" onClick={() => window.location.reload()}>Повторить</button></div>;
-  if (missing) return <div className="canonical-message"><h1>Персонаж не найден</h1><Link to="/characters">Вернуться в каталог</Link></div>;
+  if (failed) return <PageState kind="error" />;
+  if (missing) return <PageState kind="missing" destination={{ to: "/characters", label: "К персонажам" }} />;
   return <DetailSkeleton />;
 }
 

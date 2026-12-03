@@ -1,3 +1,4 @@
+import { PageState } from '../components/PageState';
 import {
   useCallback,
   useEffect,
@@ -378,13 +379,7 @@ export function InsightsPage() {
       {!current && !failed ? (
         <InsightsSkeleton />
       ) : failed ? (
-        <div className="insights-state surface-panel" role="alert">
-          <h2>Не удалось загрузить карту</h2>
-          <p>Проверьте соединение и попробуйте ещё раз.</p>
-          <button type="button" className="button button-light" onClick={() => setAttempt(value => value + 1)}>
-            Повторить
-          </button>
-        </div>
+        <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} />
       ) : current && (
         <>
           {nodes.length === 0 ? (
