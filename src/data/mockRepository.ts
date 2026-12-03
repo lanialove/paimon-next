@@ -64,7 +64,7 @@ const news: NewsItem[] = [
 ];
 
 function filterMedia(query: GalleryQuery) {
-  return media.filter(item => (!query.kind || item.kind === query.kind) && (!query.tag || item.tags.some(tag => tag.toLocaleLowerCase('ru') === query.tag?.toLocaleLowerCase('ru'))) && (!query.from || item.publishedAt >= query.from) && (!query.to || item.publishedAt <= query.to))
+  return media.filter(item => (!query.kind || item.kind === query.kind) && (!query.tag || item.tags.some(tag => tag.toLocaleLowerCase('ru') === query.tag?.toLocaleLowerCase('ru'))) && (!query.game || item.gameCodes?.includes(query.game)) && (!query.from || item.publishedAt >= query.from) && (!query.to || item.publishedAt <= query.to))
     .sort((a, b) => query.sort === 'oldest' ? a.publishedAt.localeCompare(b.publishedAt) : b.publishedAt.localeCompare(a.publishedAt));
 }
 

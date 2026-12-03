@@ -36,7 +36,7 @@ describe('createApiRepository', () => {
     vi.stubGlobal('fetch', fetchMock);
     const api = createApiRepository('https://murrlestia.ru/api/v1/');
 
-    const result = await api.listMedia({ kind: 'photo', tag: 'Архонт', from: '2026-01-01', to: '2026-12-01', sort: 'newest' });
+    const result = await api.listMedia({ kind: 'photo', tag: 'Архонт', game: 'genshin', from: '2026-01-01', to: '2026-12-01', sort: 'newest' });
 
     expect(result).toHaveLength(2);
     expect(result[0].author).toBeUndefined();
@@ -45,6 +45,7 @@ describe('createApiRepository', () => {
     expect(url.pathname).toBe('/api/v1/media');
     expect(url.searchParams.get('kind')).toBe('photo');
     expect(url.searchParams.get('tag')).toBe('Архонт');
+    expect(url.searchParams.get('game')).toBe('genshin');
     expect(url.searchParams.get('date_from')).toBe('2026-01-01');
     expect(url.searchParams.get('date_to')).toBe('2026-12-01');
     expect(url.searchParams.get('page')).toBe('1');

@@ -11,11 +11,13 @@ export interface MediaItem {
   tags: string[];
   publishedAt: string;
   sourceUrl?: string;
+  gameCodes?: string[];
 }
 
 export interface GalleryQuery {
   kind?: MediaKind;
   tag?: string;
+  game?: string;
   from?: string;
   to?: string;
   sort: 'newest' | 'oldest';
@@ -120,6 +122,11 @@ export interface NewsDetails extends NewsItem {
 
 export interface PlayerCharacter {
   name: string;
+  catalogId?: string;
+  gameCode?: string;
+  gameName?: string;
+  birthMonth?: number;
+  birthDay?: number;
   href?: string;
   portrait?: string;
   description?: string;

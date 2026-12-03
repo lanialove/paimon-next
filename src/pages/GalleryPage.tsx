@@ -29,6 +29,7 @@ export function GalleryPage() {
   const kind = rawKind === 'photo' || rawKind === 'video' || rawKind === 'link' ? rawKind : undefined;
   const sort = params.get('sort') === 'oldest' ? 'oldest' : 'newest';
   const tag = params.get('tag') ?? '';
+  const game = params.get('game') ?? '';
   const from = params.get('from') ?? '';
   const to = params.get('to') ?? '';
   const suffix = params.size ? '?' + params.toString() : '';
@@ -45,7 +46,7 @@ export function GalleryPage() {
     setItems(null);
     setPage(1);
     setPages(1);
-    repository.listMediaPage({ kind, tag, from, to, sort }).then(result => {
+    repository.listMediaPage({ kind, tag, game, from, to, sort }).then(result => {
       if (queryEpoch.current !== epoch) return;
       setItems(result.items);
       setPage(result.page);
@@ -54,7 +55,7 @@ export function GalleryPage() {
       if (queryEpoch.current === epoch) setFailed(true);
     });
     return () => { queryEpoch.current += 1; };
-  }, [kind, tag, from, to, sort]);
+  }, [kind, tag, game, from, to, sort]);
 
   useEffect(() => {
     let active = true;
@@ -98,7 +99,7 @@ export function GalleryPage() {
     loadingMoreRef.current = true;
     setLoadingMore(true);
     setLoadMoreFailed(false);
-    repository.listMediaPage({ kind, tag, from, to, sort }, page + 1).then(result => {
+    repository.listMediaPage({ kind, tag, game, from, to, sort }, page + 1).then(result => {
       if (queryEpoch.current !== epoch) return;
       setItems(current => {
         const existing = new Set((current ?? []).map(item => item.id));
@@ -114,7 +115,7 @@ export function GalleryPage() {
         setLoadingMore(false);
       }
     });
-  }, [kind, tag, from, to, sort, page, pages]);
+  }, [kind, tag, game, from, to, sort, page, pages]);
 
   useEffect(() => {
     const target = sentinel.current;
@@ -153,13 +154,14 @@ export function GalleryPage() {
       <div className="gallery-pill island">
         <button aria-label="Сортировка" title="Сортировка" aria-expanded={panel === 'sort'} onClick={() => setPanel(panel === 'sort' ? null : 'sort')}><HugeiconsIcon icon={ArrowDownNarrowWideIcon} /></button>
         <span>Галерея</span>
-        <button aria-label="Фильтры" title="Фильтры" className={kind || tag || from || to ? 'has-filter' : ''} aria-expanded={panel === 'filter'} onClick={() => setPanel(panel === 'filter' ? null : 'filter')}><HugeiconsIcon icon={FilterIcon} /></button>
+        <button aria-label="Фильтры" title="Фильтры" className={kind || tag || game || from || to ? 'has-filter' : ''} aria-expanded={panel === 'filter'} onClick={() => setPanel(panel === 'filter' ? null : 'filter')}><HugeiconsIcon icon={FilterIcon} /></button>
       </div>
       <AnimatePresence mode="wait">{panel && <motion.div key={panel} className="gallery-panel surface-panel" initial={{opacity:0, y:6}} animate={{opacity:1, y:0}} exit={{opacity:0, y:6}}>
         {panel === 'sort' ? <label>Сортировка<select value={sort} onChange={e => { update('sort', e.target.value === 'newest' ? '' : 'oldest'); setPanel(null); }}>
           <option value="newest">Сначала новые</option><option value="oldest">Сначала старые</option></select></label> :
           <form onSubmit={e => e.preventDefault()}>
             <label>Тег<input type="search" placeholder="Название тега" value={tag} onChange={e => update('tag', e.target.value)} /></label>
+            <label>Игра<select value={game} onChange={e => update('game', e.target.value)}><option value="">Все игры</option><option value="genshin">Genshin Impact</option><option value="hsr">Honkai: Star Rail</option><option value="zzz">Zenless Zone Zero</option></select></label>
             <label>Тип<select value={kind ?? ''} onChange={e => update('type', e.target.value)}><option value="">Все материалы</option><option value="photo">Фото</option><option value="video">Видео</option><option value="link">Ссылки</option></select></label>
             <label>С даты<input type="date" value={from} max={to || undefined} onChange={e => update('from', e.target.value)} /></label>
             <label>По дату<input type="date" value={to} min={from || undefined} onChange={e => update('to', e.target.value)} /></label>
