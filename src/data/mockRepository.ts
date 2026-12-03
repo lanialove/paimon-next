@@ -1,5 +1,5 @@
 import type { CatalogCharacter, GalleryQuery, GameInfo, MediaItem, NewsItem, PaimonRepository, TagInfo } from './types';
-import { botCommands } from './botCommands';
+import { listBotCommands } from './botCommands';
 import {
   buildGalleryTaxonomy,
   compareMediaItems,
@@ -134,7 +134,5 @@ export const mockRepository: Omit<PaimonRepository, 'listCalendarEvents' | 'getC
   async search(query) {
     return { query, groups: {} };
   },
-  async listBotCommands() {
-    return botCommands.map(command => ({ ...command, example: { ...command.example } }));
-  },
+  listBotCommands,
 };

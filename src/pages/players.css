@@ -862,3 +862,8 @@ a.player-character:hover,
     color: HighlightText;
   }
 }
+
+.players-list > li:nth-child(n + 10) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 116px;
+}

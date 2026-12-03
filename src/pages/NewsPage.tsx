@@ -1,6 +1,5 @@
-import { Children, useEffect, useState, type ReactNode } from 'react';
+import { Children, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
-import Markdown from 'react-markdown';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ArrowRight01Icon, UserIcon } from '@hugeicons/core-free-icons';
 import { Skeleton } from '../components/Skeleton';
@@ -10,6 +9,7 @@ import { repository } from '../data/repository';
 import type { NewsDetails, PlayerSummary } from '../data/types';
 import './news.css';
 
+const Markdown = lazy(() => import('react-markdown'));
 const date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const formatDate = (value: string) => date.format(new Date(value.slice(0, 10) + 'T00:00:00Z'));
 
@@ -75,18 +75,22 @@ export function NewsPage() {
     document.title = 'Новости сообщества — Paimon';
     let active = true;
     setState({ status: 'loading' });
-    Promise.all([repository.listNews(), repository.listPlayers()]).then(async ([list, authors]) => {
-      const posts = await Promise.all(list.map(item => repository.getNews(item.id)));
+    const details = repository.listNews().then(list => Promise.all(list.map(item => repository.getNews(item.id))));
+    Promise.all([details, repository.listPlayers()]).then(([posts, authors]) => {
       if (active) setState({ status: 'ready', posts: posts.filter((post): post is NewsDetails => post !== null), authors });
     }).catch(() => { if (active) setState({ status: 'error' }); });
     return () => { active = false; };
   }, [attempt]);
+  const authorBySlug = useMemo(
+    () => (state.status === 'ready' ? new Map(state.authors.map(author => [author.slug, author])) : new Map<string, PlayerSummary>()),
+    [state],
+  );
   const posts = state.status === 'ready' ? state.posts.filter(post => !selected || post.tags.some(tag => tag.toLocaleLowerCase('ru') === selected.toLocaleLowerCase('ru'))) : [];
   return <main id="main" className="community-news-page"><h1 className="sr-only">Новости сообщества</h1>
     {selected && <div className="community-news-selection"><Link className="text-link" to="/news">Все новости</Link></div>}
     {state.status === 'loading' && <div className="community-news-grid" aria-busy="true"><span className="sr-only">Загружаем новости</span><NewsCardSkeleton /><NewsCardSkeleton /></div>}
     {state.status === 'error' && <div className="community-news-empty" role="alert"><h2>Не удалось загрузить новости</h2><button className="button button-light" onClick={() => setAttempt(n => n + 1)}>Попробовать ещё раз</button></div>}
-    {state.status === 'ready' && (posts.length ? <div className="community-news-grid">{posts.map((post, index) => <NewsCard key={post.id} post={post} author={state.authors.find(author => author.slug === post.authorSlug)} search={search} priority={index === 0} />)}</div> : <div className="community-news-empty"><h2>{selected ? 'По этому тегу новостей пока нет' : 'Новостей пока нет'}</h2>{selected && <Link className="text-link" to="/news">Все новости</Link>}</div>)}
+    {state.status === 'ready' && (posts.length ? <div className="community-news-grid">{posts.map((post, index) => <NewsCard key={post.id} post={post} author={post.authorSlug ? authorBySlug.get(post.authorSlug) : undefined} search={search} priority={index === 0} />)}</div> : <div className="community-news-empty"><h2>{selected ? 'По этому тегу новостей пока нет' : 'Новостей пока нет'}</h2>{selected && <Link className="text-link" to="/news">Все новости</Link>}</div>)}
   </main>;
 }
 
@@ -101,10 +105,15 @@ export function NewsArticlePage() {
     let active = true;
     document.title = 'Новости сообщества — Paimon';
     setState({ status: 'loading', id });
-    repository.getNews(id).then(async post => {
-      if (!post) { if (active) setState({ status: 'missing', id }); return; }
-      const authors = post.authorSlug ? await repository.listPlayers().catch(() => []) : [];
-      if (active) { setState({ status: 'ready', id, post, author: authors.find(author => author.slug === post.authorSlug) }); document.title = post.title + ' — Paimon'; }
+    Promise.all([
+      repository.getNews(id),
+      repository.listPlayers().catch(() => [] as PlayerSummary[]),
+    ]).then(([post, authors]) => {
+      if (!active) return;
+      if (!post) { setState({ status: 'missing', id }); return; }
+      const author = post.authorSlug ? authors.find(entry => entry.slug === post.authorSlug) : undefined;
+      setState({ status: 'ready', id, post, author });
+      document.title = post.title + ' — Paimon';
     }).catch(() => { if (active) setState({ status: 'error', id }); });
     return () => { active = false; };
   }, [id, attempt]);
@@ -117,6 +126,8 @@ export function NewsArticlePage() {
     {current.status === 'ready' && <article><header className="community-article-hero" data-has-cover={!!current.post.coverImage}>
       {current.post.coverImage && <><div className="community-article-backdrop" style={{ backgroundImage: `url(${JSON.stringify(current.post.coverImage)})` }} aria-hidden="true" /><div className="community-article-hero-image"><SmoothImage src={current.post.coverImage} alt={current.post.coverAlt || ''} priority /></div><div className="community-article-shade" aria-hidden="true" /></>}
       <div className="community-article-header"><Meta post={current.post} author={current.author} /><h1>{current.post.title}</h1>{current.post.description && <p>{current.post.description}</p>}</div>
-    </header><div className="community-article-body"><Markdown components={{ a: ({ href, children }) => <ArticleLink href={href}>{children}</ArticleLink>, img: ({ src, alt }) => <ArticleImage src={src} alt={alt} /> }} skipHtml>{current.post.content}</Markdown></div></article>}
+    </header><div className="community-article-body"><Suspense fallback={<div aria-busy="true" aria-label="Загружаем текст публикации"><Skeleton width="100%" height="1.2rem" /><Skeleton width="75%" height="1.2rem" /></div>}>
+      <Markdown components={{ a: ({ href, children }) => <ArticleLink href={href}>{children}</ArticleLink>, img: ({ src, alt }) => <ArticleImage src={src} alt={alt} /> }} skipHtml>{current.post.content}</Markdown>
+    </Suspense></div></article>}
   </main>;
 }

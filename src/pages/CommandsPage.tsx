@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { AnimatePresence } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Cancel01Icon, Copy01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { botCommandCategories, commandAnchor } from '../data/botCommands';
+import avatar from '../assets/paimon-avatar.webp';
 import { repository } from '../data/repository';
 import type { BotCommand } from '../data/types';
 import { ModalDialog } from '../components/ModalDialog';
@@ -52,7 +53,7 @@ function CommandGuide({ command, notice, manual, onCopy, onClose }: {
           </div>
         </div>
         <div className="command-chat-reply">
-          <img src="/assets/paimon-avatar.png" width="48" height="48" alt="" />
+          <img src={avatar} width="48" height="48" alt="" />
           <div>
             <span className="command-chat-speaker">Паймон</span>
             <p>{reply}</p>
@@ -168,7 +169,11 @@ export function CommandsPage() {
     searchField.current?.focus();
   }
 
-  const visible = visibleCommands(commands ?? [], query, category);
+  const deferredQuery = useDeferredValue(query);
+  const visible = useMemo(
+    () => visibleCommands(commands ?? [], deferredQuery, category),
+    [commands, deferredQuery, category],
+  );
   const filters: { id: CommandFilter; label: string }[] = [
     { id: 'all', label: 'Все' },
     ...botCommandCategories,

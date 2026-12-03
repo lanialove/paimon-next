@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Skeleton } from '../components/Skeleton';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -94,12 +94,30 @@ export function SiteSearch({ close }: { close: (restoreFocus?: boolean) => void 
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
   }, [close]);
 
-  const localSections = term ? sections.filter(item => matches(item, term)) : sections;
-  const localCommands = term ? commands.filter(item => matches(item, term)) : [];
-  const allVisible = term ? [...localSections, ...(remote.term === term ? remote.items : []), ...localCommands] : localSections;
-  const filters = ['Все', ...new Set(allVisible.map(item => item.group))];
-  const visible = filter === 'Все' ? allVisible : allVisible.filter(item => item.group === filter);
-  const groups = [...new Set(visible.map(item => item.group))];
+  const localSections = useMemo(
+    () => (term ? sections.filter(item => matches(item, term)) : sections),
+    [term],
+  );
+  const localCommands = useMemo(
+    () => (term ? commands.filter(item => matches(item, term)) : []),
+    [term],
+  );
+  const allVisible = useMemo(
+    () => (term ? [...localSections, ...(remote.term === term ? remote.items : []), ...localCommands] : localSections),
+    [term, localSections, remote, localCommands],
+  );
+  const filters = useMemo(
+    () => ['Все', ...new Set(allVisible.map(item => item.group))],
+    [allVisible],
+  );
+  const visible = useMemo(
+    () => (filter === 'Все' ? allVisible : allVisible.filter(item => item.group === filter)),
+    [filter, allVisible],
+  );
+  const groups = useMemo(
+    () => [...new Set(visible.map(item => item.group))],
+    [visible],
+  );
   const searching = term.length >= 2 && searchState === 'loading';
 
   function updateQuery(value: string) { setFilter('Все'); setQuery(value); }
