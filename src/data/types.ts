@@ -208,10 +208,10 @@ export interface CharacterOwner {
 }
 
 export interface CanonicalCharacterOwner extends CharacterOwner {
-  characterId: number;
-  characterHref: string;
-  roleName: string;
-  isPrimary: boolean;
+  characterId?: number;
+  characterHref?: string;
+  roleName?: string;
+  isPrimary?: boolean;
 }
 
 export interface CanonicalCharacterDetails extends CanonicalCharacter {

@@ -258,11 +258,11 @@ function CanonicalDetails({ character }: { character: CanonicalCharacterDetails 
         <section aria-labelledby="character-owners-heading">
           <h2 id="character-owners-heading">У игроков</h2>
           {character.owners.length ? <ul className="character-owner-list">
-            {character.owners.map(owner => <li key={owner.characterId} className="character-owner-card card-surface" ref={measureCard}>
-              <Link to={owner.characterHref} className="character-role-link">
-                <span><small>Карточка игрока{owner.isPrimary ? ' — основная' : ''}</small><strong>{owner.roleName}</strong></span>
+            {character.owners.map(owner => <li key={owner.characterId ?? owner.id} className="character-owner-card card-surface" ref={measureCard}>
+              {owner.characterHref && <Link to={owner.characterHref} className="character-role-link">
+                <span><small>Карточка игрока{owner.isPrimary ? ' — основная' : ''}</small><strong>{owner.roleName ?? character.name}</strong></span>
                 <HugeiconsIcon icon={ArrowRight01Icon} size={19} aria-hidden="true" />
-              </Link>
+              </Link>}
               <Link to={owner.href} className="character-player-link"><HugeiconsIcon icon={UserCircleIcon} size={17} aria-hidden="true" />{owner.name}</Link>
             </li>)}
           </ul> : <p className="character-muted">Пока ни один игрок не выбрал этого персонажа.</p>}
