@@ -4,7 +4,7 @@ import { AnimatePresence } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Cancel01Icon, Copy01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { botCommandCategories, commandAnchor } from '../data/botCommands';
-import avatar from '../../public/assets/paimon-avatar.png?w=192&quality=88&format=webp';
+import avatar from '../assets/paimon-avatar.webp';
 import { repository } from '../data/repository';
 import type { BotCommand } from '../data/types';
 import { ModalDialog } from '../components/ModalDialog';

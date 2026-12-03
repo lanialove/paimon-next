@@ -6,7 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Calendar03Icon, Cancel01Icon, Home01Icon, Image02Icon, Menu01Icon, Search01Icon, UserCircleIcon } from '@hugeicons/core-free-icons';
 import { accountEntry, adminEntry, galleryEntry, groups, legacyHref, navHref, utilityEntries, type NavEntry } from './navigation';
 import { SiteSearch } from './SiteSearch';
-import avatar from '../../public/assets/paimon-avatar.png?w=192&quality=88&format=webp';
+import avatar from '../assets/paimon-avatar.webp';
 
 type OpenNavMenu = { label: string; source: 'hover' | 'press' };
 

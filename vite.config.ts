@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { imagetools } from 'vite-imagetools';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), imagetools({ exclude: /[/\\]public[/\\][^?]+$/ })],
+  plugins: [react(), tailwindcss(), imagetools()],
   server: {
     proxy: {
       '/api/v1': {

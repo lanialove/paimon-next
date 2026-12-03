@@ -9,14 +9,18 @@ import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
 import { repository } from '../data/repository';
 import type { CalendarEvent, MediaItem, NewsDetails } from '../data/types';
-import heroSources from '../../public/assets/hero.png?w=1280;1920;2560;3840&format=webp&quality=86&as=srcset';
-import avatar from '../../public/assets/paimon-avatar.png?w=192&quality=88&format=webp';
+import hero1280 from '../assets/hero-1280.webp';
+import hero1920 from '../assets/hero-1920.webp';
+import hero2560 from '../assets/hero-2560.webp';
+import hero3840 from '../assets/hero-3840.webp';
+import avatar from '../assets/paimon-avatar.webp';
 import { CalendarEventDialog } from './CalendarDetailDialog';
 import { calendarKindLabel, formatCalendarRange, todayISO } from './calendarLayout';
 import './home.css';
 
 const MediaGrid = lazy(() => import('../components/MediaGrid').then(m => ({ default: m.MediaGrid })));
 
+const heroSources = [`${hero1280} 1280w`, `${hero1920} 1920w`, `${hero2560} 2560w`, `${hero3840} 3840w`].join(', ');
 const revealEase = [.22, 1, .36, 1] as const;
 const titleReveal = { opacity: 1, y: 0, filter: 'blur(0px)' };
 const contentViewport = { once: true, amount: .18, margin: '0px 0px -32px 0px' } as const;
@@ -48,13 +52,13 @@ function HomeHero({ openSearch }: { openSearch: () => void }) {
 
   return <section ref={heroRef} className="hero" aria-labelledby="hero-title">
     <motion.div className="hero-art" aria-hidden="true" style={reduced ? undefined : { y: artY, scale: artScale }}>
-      <SmoothImage src="/assets/hero.png" srcSet={heroSources} sizes="max(112vw, 177.78dvh)" alt="" width={3840} height={2160} priority />
+      <SmoothImage src={hero1920} srcSet={heroSources} sizes="max(112vw, 177.78dvh)" alt="" width={3840} height={2160} priority />
     </motion.div>
     {visible && !reduced && <><ShootingStar side="right" delay={1.9} /><ShootingStar side="left" delay={7.9} /></>}
     <div className="hero-copy">
       <h1 id="hero-title">
-        <motion.span className="hero-title-line" initial={reduced ? false : { opacity: 0, y: 18, filter: 'blur(10px)' }} animate={titleReveal}
-          transition={{ type: 'tween', duration: .9, delay: .28, ease: revealEase }}>Летопись нашего</motion.span>{' '}
+        <motion.span className="hero-title-line" initial={reduced ? false : { opacity: .72, y: 8 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ type: 'tween', duration: .6, ease: revealEase }}>Летопись нашего</motion.span>{' '}
         <motion.em initial={reduced ? false : { opacity: 0, y: 14, filter: 'blur(10px)' }} animate={titleReveal}
           transition={{ type: 'tween', duration: .94, delay: .49, ease: revealEase }}>
           Тейвата
