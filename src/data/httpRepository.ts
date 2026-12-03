@@ -1,7 +1,42 @@
-import type { CalendarEvent, GalleryQuery, MediaItem, NewsDetails, NewsItem, Page, PaimonRepository, PlayerProfile, SearchResponse } from './types';
+import type {
+  CalendarEvent,
+  CatalogCharacter,
+  GalleryQuery,
+  GameInfo,
+  MediaItem,
+  MediaKind,
+  NewsDetails,
+  NewsItem,
+  Page,
+  PaimonRepository,
+  PlayerProfile,
+  SearchResponse,
+  TagInfo,
+} from './types';
+import {
+  buildGalleryTaxonomy,
+  compareMediaItems,
+  GALLERY_PAGE_SIZE,
+  isSingleServerMediaQuery,
+  mediaItemMatches,
+  normalizeGalleryQuery,
+  resolveCharacterTagNames,
+  type NormalizedGalleryQuery,
+} from './galleryCatalog';
 
 export type PublicApiRepository = Pick<PaimonRepository,
-  'getInsights' | 'listMediaPage' | 'listMedia' | 'getMedia' | 'listNews' | 'getNews' | 'listPlayers' | 'getPlayer' | 'search'> & {
+  | 'getInsights'
+  | 'listMediaPage'
+  | 'listMedia'
+  | 'getMedia'
+  | 'listCharacterCatalog'
+  | 'listTags'
+  | 'listGames'
+  | 'listNews'
+  | 'getNews'
+  | 'listPlayers'
+  | 'getPlayer'
+  | 'search'> & {
   listCalendarBirthdays(): Promise<CalendarEvent[]>;
 };
 
@@ -104,7 +139,14 @@ async function request<T>(baseUrl: string, path: string, signal?: AbortSignal): 
 }
 
 function mediaItem(item: MediaItem): MediaItem {
-  return { ...item, author: item.author ?? undefined, sourceUrl: item.sourceUrl ?? undefined };
+  return {
+    ...item,
+    author: item.author ?? undefined,
+    sourceUrl: item.sourceUrl ?? undefined,
+    width: item.width ?? undefined,
+    height: item.height ?? undefined,
+    gameCodes: item.gameCodes ?? undefined,
+  };
 }
 
 function newsItem(item: NewsItem): NewsItem {
@@ -122,11 +164,20 @@ function profileItem(profile: PlayerProfile): PlayerProfile {
 export function createApiRepository(origin: string): PublicApiRepository {
   const baseUrl = origin.replace(/\/$/, '');
 
-  async function listMediaPage(query: GalleryQuery, page = 1): Promise<Page<MediaItem>> {
+  interface SingleMediaParams {
+    kind?: MediaKind;
+    game?: string;
+    tag?: string;
+    from?: string;
+    to?: string;
+    sort: 'newest' | 'oldest';
+  }
+
+  async function fetchSingleMediaPage(query: SingleMediaParams, page = 1): Promise<Page<MediaItem>> {
     const params = new URLSearchParams();
     if (query.kind) params.set('kind', query.kind);
-    if (query.tag) params.set('tag', query.tag);
     if (query.game) params.set('game', query.game);
+    if (query.tag) params.set('tag', query.tag);
     if (query.from) params.set('date_from', query.from);
     if (query.to) params.set('date_to', query.to);
     params.set('sort', query.sort);
@@ -135,19 +186,145 @@ export function createApiRepository(origin: string): PublicApiRepository {
     return { ...result, items: result.items.map(mediaItem) };
   }
 
+  async function fetchAllSinglePages(query: SingleMediaParams): Promise<MediaItem[]> {
+    const first = await fetchSingleMediaPage(query, 1);
+    if (first.pages <= 1) return first.items;
+    const restPages = await Promise.all(
+      Array.from({ length: first.pages - 1 }, (_, index) => fetchSingleMediaPage(query, index + 2)),
+    );
+    return [first, ...restPages].flatMap(entry => entry.items);
+  }
+
+  function listCharacterCatalog(): Promise<CatalogCharacter[]> {
+    return request<CatalogCharacter[]>(baseUrl, '/character-catalog').then(items =>
+      items.map(item => ({
+        id: item.id,
+        name: item.name,
+        game: item.game,
+        image: item.image,
+      })),
+    );
+  }
+
+  function listTags(): Promise<TagInfo[]> {
+    return request<TagInfo[]>(baseUrl, '/tags').then(items =>
+      items.map(item => ({
+        id: item.id,
+        name: item.name,
+        aliases: item.aliases ?? [],
+        characterIds: item.characterIds ?? [],
+      })),
+    );
+  }
+
+  function listGames(): Promise<GameInfo[]> {
+    return request<GameInfo[]>(baseUrl, '/games').then(items =>
+      items.map(item => ({ code: item.code, name: item.name })),
+    );
+  }
+
+  async function fetchMergedMedia(normalized: NormalizedGalleryQuery): Promise<MediaItem[]> {
+    const [catalog, tags, games] = await Promise.all([
+      listCharacterCatalog(),
+      listTags(),
+      listGames(),
+    ]);
+    const taxonomy = buildGalleryTaxonomy(catalog, tags, games);
+
+    const charTags = normalized.characters.length > 0
+      ? resolveCharacterTagNames(normalized.characters, taxonomy)
+      : [];
+    if (normalized.characters.length > 0 && charTags.length === 0) {
+      return [];
+    }
+
+    const singleKind = normalized.kinds.length === 1 ? normalized.kinds[0] : undefined;
+    const singleGame = normalized.games.length === 1 ? normalized.games[0] : undefined;
+    const baseCommon = {
+      kind: singleKind,
+      from: normalized.from || undefined,
+      to: normalized.to || undefined,
+      sort: normalized.sort,
+    } as const;
+
+    let fanout: SingleMediaParams[];
+    if (normalized.characters.length > 0 && normalized.tags.length > 0) {
+      const chosenTags = charTags.length <= normalized.tags.length ? charTags : normalized.tags;
+      fanout = chosenTags.map(tag => ({ ...baseCommon, tag }));
+    } else if (normalized.characters.length > 0) {
+      fanout = charTags.map(tag => ({ ...baseCommon, tag }));
+    } else if (normalized.tags.length > 0) {
+      fanout = normalized.tags.map(tag => ({ ...baseCommon, tag }));
+    } else if (normalized.games.length > 1) {
+      fanout = normalized.games.map(game => ({ ...baseCommon, game }));
+    } else {
+      fanout = normalized.kinds.map(kind => ({
+        ...baseCommon,
+        kind,
+        game: singleGame,
+      }));
+    }
+
+    const batches = await Promise.all(fanout.map(params => fetchAllSinglePages(params)));
+    const byId = new Map<string, MediaItem>();
+    for (const batch of batches) {
+      for (const item of batch) {
+        if (!byId.has(item.id)) byId.set(item.id, item);
+      }
+    }
+
+    return [...byId.values()]
+      .filter(item => mediaItemMatches(item, normalized, taxonomy))
+      .sort((a, b) => compareMediaItems(a, b, normalized.sort));
+  }
+
+  async function listMediaPage(query: GalleryQuery, page = 1): Promise<Page<MediaItem>> {
+    const normalized = normalizeGalleryQuery(query);
+    if (isSingleServerMediaQuery(normalized)) {
+      return fetchSingleMediaPage({
+        kind: normalized.kinds[0],
+        game: normalized.games[0],
+        tag: normalized.tags[0],
+        from: normalized.from || undefined,
+        to: normalized.to || undefined,
+        sort: normalized.sort,
+      }, page);
+    }
+
+    const all = await fetchMergedMedia(normalized);
+    const pages = Math.max(1, Math.ceil(all.length / GALLERY_PAGE_SIZE));
+    const safePage = Math.min(Math.max(1, page), pages);
+    const start = (safePage - 1) * GALLERY_PAGE_SIZE;
+    return {
+      items: all.slice(start, start + GALLERY_PAGE_SIZE),
+      page: safePage,
+      pages,
+      total: all.length,
+    };
+  }
+
   return {
     getInsights(period) {
       return request(baseUrl, '/insights?period=' + encodeURIComponent(period));
     },
     listMediaPage,
     async listMedia(query) {
-      const first = await listMediaPage(query);
-      const items = [...first.items];
-      for (let page = 2; page <= first.pages; page += 1) {
-        items.push(...(await listMediaPage(query, page)).items);
+      const normalized = normalizeGalleryQuery(query);
+      if (!isSingleServerMediaQuery(normalized)) {
+        return fetchMergedMedia(normalized);
       }
-      return items;
+      return fetchAllSinglePages({
+        kind: normalized.kinds[0],
+        game: normalized.games[0],
+        tag: normalized.tags[0],
+        from: normalized.from || undefined,
+        to: normalized.to || undefined,
+        sort: normalized.sort,
+      });
     },
+    listCharacterCatalog,
+    listTags,
+    listGames,
     async getMedia(id) {
       try {
         return mediaItem(await request<MediaItem>(baseUrl, '/media/' + encodeURIComponent(id)));
