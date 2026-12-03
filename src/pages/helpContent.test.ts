@@ -31,7 +31,7 @@ describe('helpContent', () => {
     const overview = helpPages.find(page => page.id === 'overview')!;
     const toc = getPageToc(overview);
     expect(toc).toEqual([
-      { id: 'purpose', title: 'Назначение', level: 2 },
+      { id: 'purpose', title: 'Быстрые ответы', level: 2 },
       { id: 'navigation', title: 'Навигация', level: 2 },
       { id: 'desktop-and-mobile', title: 'Компьютер и телефон', level: 3 },
       { id: 'global-search', title: 'Быстрый поиск по сайту', level: 3 },
@@ -46,5 +46,10 @@ describe('helpContent', () => {
     expect(cookieResults.some(item => item.href === '#browser-storage')).toBe(true);
 
     expect(findHelpResults('а')).toEqual([]);
+  });
+
+  it('finds the profile answer from everyday wording', () => {
+    expect(findHelpResults('как поменять аватар')[0]?.href).toBe('#profile-changes');
+    expect(findHelpResults('сменить аву')[0]?.href).toBe('#profile-changes');
   });
 });

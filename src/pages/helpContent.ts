@@ -16,13 +16,13 @@ export interface HelpInlineLink {
   label: string;
   to: string;
   description?: string;
+  external?: boolean;
 }
 
 export interface HelpSubsection {
   id: string;
   title: string;
   paragraphs: string[];
-  sources?: HelpSourceRef[];
   action?: HelpAction;
 }
 
@@ -32,7 +32,6 @@ export interface HelpSection {
   shortTitle?: string;
   paragraphs: string[];
   bullets?: HelpInlineLink[];
-  sources?: HelpSourceRef[];
   action?: HelpAction;
   subsections?: HelpSubsection[];
 }
@@ -41,8 +40,6 @@ export interface HelpPageDoc {
   id: HelpPageId;
   title: string;
   lead: string;
-  relatedLabel?: string;
-  relatedSources?: HelpSourceRef[];
   sections: HelpSection[];
 }
 
@@ -56,6 +53,7 @@ export interface HelpResult {
   title: string;
   category: string;
   href: string;
+  preview: string;
   index: string;
   external?: boolean;
 }
@@ -87,6 +85,7 @@ function destBullet(href: string): HelpInlineLink | null {
     label: entry.label,
     to: entry.href,
     description: entry.description,
+    external: !entry.internal,
   };
 }
 
@@ -122,16 +121,14 @@ export const helpQuestions = [
     shortTitle: 'Поделиться работой',
     text: ['Откройте нужную работу и скопируйте адрес из строки браузера. По этой ссылке откроется тот же материал. Чтобы перейти к похожим работам, выберите тег в просмотрщике.'],
     keywords: 'арт картинка рисунок фото видео ссылка автор поделиться отправить скопировать',
-    sources: [{ label: '/media', to: '/media' }],
     action: { label: 'Открыть галерею', to: '/media' } as HelpAction,
   },
   {
     id: 'canonical-and-player-characters',
-    title: 'Чем канонический персонаж отличается от карточки игрока?',
+    title: 'Чем игровой персонаж отличается от карточки роли?',
     shortTitle: 'Персонажи и карточки',
-    text: ['Каноническая страница описывает одного игрового героя: игру, день рождения и общие свойства. Карточка игрока содержит выбранное имя, историю и должность конкретного участника. Они связаны между собой, но не объединяют разных владельцев в одну роль.'],
+    text: ['В каталоге у каждого игрового героя одна общая страница с датой рождения и игровыми свойствами. Карточка роли принадлежит участнику сообщества: у неё может быть своё имя, история и должность. У одного героя может быть несколько таких карточек.'],
     keywords: 'персонаж канонический карточка роль игрок владелец фурина фокалорс разница',
-    sources: [{ label: '/characters', to: '/characters' }, { label: '/users', to: '/users' }],
     action: { label: 'Открыть каталог персонажей', to: '/characters' } as HelpAction,
   },
   {
@@ -140,7 +137,6 @@ export const helpQuestions = [
     shortTitle: 'Даты баннеров и событий',
     text: ['Откройте календарь, выберите игру и нажмите на событие. В деталях видны даты и время, если источник их передал. Переключатель «Список» и «Шкала» меняет вид календаря: в списке удобнее читать карточки, на шкале — сравнивать даты.'],
     keywords: 'конец начало срок молитва ивент геншин genshin хонкай honkai zzz расписание когда закончится баннер стрим',
-    sources: [{ label: '/calendar', to: '/calendar' }],
     action: { label: 'Открыть календарь', to: '/calendar' } as HelpAction,
   },
   {
@@ -149,7 +145,6 @@ export const helpQuestions = [
     shortTitle: 'Команды Паймон',
     text: ['В справочнике откройте пример, чтобы увидеть команду и порядок аргументов. Скопируйте команду и отправьте её в Telegram-чат сообщества. На сайте можно посмотреть, как команда выглядит в переписке.'],
     keywords: 'бот телеграм telegram slash команда подписка уведомления sub',
-    sources: [{ label: '/commands', to: '/commands' }],
     action: { label: 'Перейти к командам', to: '/commands' } as HelpAction,
   },
   {
@@ -158,15 +153,14 @@ export const helpQuestions = [
     shortTitle: 'Карта чата',
     text: ['Выберите период и нажмите на слово. В панели откроются его частота и ближайшие связи. Толщина линии показывает силу связи между словами, а при наведении на связь виден счётчик общих сообщений.'],
     keywords: 'граф чат статистика анализ переписки темы слова кластеры',
-    sources: [{ label: '/insights', to: '/insights' }],
     action: { label: 'Открыть Карту чата', to: '/insights' } as HelpAction,
   },
   {
     id: 'profile-changes',
     title: 'Как исправить свой профиль или убрать материал?',
     shortTitle: 'Исправление профиля',
-    text: ['Напишите администратору сообщества в личные сообщения в Telegram. Приложите ссылку на профиль или публикацию и укажите, какое имя, дату, аватар или подпись нужно исправить, либо какой материал вы просите убрать.'],
-    keywords: 'изменить день рождения др данные удалить удаление скрыть приватность авторство жалоба фотография',
+    text: ['Напишите администратору сообщества в Telegram. Приложите ссылку на профиль или публикацию и скажите, что нужно изменить: имя, аватар, день рождения или подпись. Если хотите убрать работу, приложите ссылку на неё.'],
+    keywords: 'изменить правка исправление день рождения др данные удалить удаление скрыть приватность авторство жалоба фотография смена аватарки',
     action: { label: 'Как обратиться', to: '#feedback' } as HelpAction,
   },
   {
@@ -182,13 +176,12 @@ export const helpQuestions = [
 export const helpData = [
   {
     id: 'public-profiles',
-    title: 'Профили и публикации',
+    title: 'Что видно в моём профиле?',
     text: [
       'В каталоге игроки видны под именами и аватарами, с которыми опубликованы их профили. В профиле могут отображаться описание, игры, персонажи, день рождения и связанные работы. Опубликованные дни рождения также видны в календаре.',
       'У материала в галерее или новости может быть указан автор. Если публикация связана с профилем, по имени автора можно перейти на его страницу.',
     ],
     keywords: 'публичные личные персональные данные аватар ник день рождения др медиа авторство',
-    sources: [{ label: '/users', to: '/users' }, { label: '/media', to: '/media' }],
     action: { label: 'Как попросить исправление', to: '#feedback' } as HelpAction,
   },
   {
@@ -196,7 +189,6 @@ export const helpData = [
     title: 'Данные Карты чата',
     text: ['Карта основана на выгрузке переписки сообщества. Она показывает сводные числа за выбранный период: частоту слов и то, как часто они встречались вместе. В графе собраны самые заметные слова из выгрузки.'],
     keywords: 'телеграм telegram архив чата история сообщения данные граф статистика',
-    sources: [{ label: '/insights', to: '/insights' }],
     action: { label: 'Перейти к Карте чата', to: '/insights' } as HelpAction,
   },
   {
@@ -214,7 +206,6 @@ export const helpData = [
     title: 'Источники календаря',
     text: ['Игровые даты, баннеры и часть изображений загружаются из внешних игровых источников. Записи сообщества, включая дни рождения игроков, приходят с сервера Paimon. Если игровая дата выглядит неверно, укажите игру, событие и дату в обращении.'],
     keywords: 'внешние сервисы ленты откуда дата время баннер ивенты данные календаря',
-    sources: [{ label: '/calendar', to: '/calendar' }],
     action: { label: 'Открыть календарь', to: '/calendar' } as HelpAction,
   },
 ];
@@ -222,69 +213,32 @@ export const helpData = [
 export const helpPages: HelpPageDoc[] = [
   {
     id: 'overview',
-    title: 'Обзор',
-    lead: 'Как устроен сайт Paimon, где искать разделы, вводить команды бота и какие данные видны другим.',
-    relatedLabel: 'Основные разделы сайта',
-    relatedSources: [
-      { label: 'Галерея', to: '/media' },
-      { label: 'Игроки', to: '/users' },
-      { label: 'Персонажи', to: '/characters' },
-      { label: 'Календарь', to: '/calendar' },
-      { label: 'Команды бота', to: '/commands' },
-    ],
+    title: 'Начало',
+    lead: 'Найдите ответ о сайте, профиле или командах бота.',
     sections: [
       {
         id: 'purpose',
-        title: 'Назначение и разделы справки',
-        shortTitle: 'Назначение',
-        paragraphs: [
-          'Paimon объединяет материалы Telegram-сообщества HoYoverse: галерею работ участников, профили игроков, общий каталог игровых персонажей, календарь баннеров и событий, новости, карту чата и справочник команд бота.',
-          'В этой справке собраны путеводитель по разделам, ответы на частые вопросы, описание публичных данных и контакты для правок.',
-        ],
-        bullets: [
-          {
-            label: 'Разделы сайта',
-            to: '#sections',
-            description: 'Где смотреть работы, отслеживать события и читать о жизни чата.',
-          },
-          {
-            label: 'Частые вопросы',
-            to: '#questions',
-            description: 'Поиск, обмен ссылками, отличия персонажей, даты баннеров и команды бота.',
-          },
-          {
-            label: 'Данные на сайте',
-            to: '#data',
-            description: 'Что видно другим посетителям, откуда берутся сведения и что хранит браузер.',
-          },
-          {
-            label: 'Обратная связь',
-            to: '#feedback',
-            description: 'Как сообщить об ошибке или попросить исправить публикацию.',
-          },
-        ],
+        title: 'Быстрые ответы',
+        paragraphs: [],
       },
       {
         id: 'navigation',
         title: 'Как устроена навигация',
         shortTitle: 'Навигация',
-        paragraphs: [
-          'Интерфейс подстраивается под ширину экрана, сохраняя быстрый доступ ко всем основным разделам.',
-        ],
+        paragraphs: [],
         subsections: [
           {
             id: 'desktop-and-mobile',
             title: 'Компьютер и телефон',
             paragraphs: [
-              'На компьютере верхняя панель разделена на плавающие пилюли: слева логотип для возврата на главную, в центре разделы и выпадающие группы «Участники», «Летопись» и «Активности», справа команды бота, справка, поиск и вход.',
-              'На телефоне внизу закреплена короткая панель с четырьмя основными разделами и кнопкой поиска, а полный список страниц и меню профиля открываются по кнопке вверху экрана.',
+              'На компьютере разделы сайта находятся в верхней панели. На телефоне основные разделы доступны снизу, а полный список открывается кнопкой меню наверху.',
             ],
           },
           {
             id: 'global-search',
             title: 'Быстрый поиск по сайту',
             paragraphs: [
-              'Общий поиск индексирует разделы, работы галереи, теги, игроков, персонажей и команды Паймон. На компьютере его можно открыть сочетанием Ctrl+K или ⌘K.',
+              'Чтобы найти игрока, работу или команду, откройте поиск в меню сайта. На компьютере можно нажать Ctrl+K или ⌘K.',
             ],
             action: { label: 'Открыть поиск по сайту', openSiteSearch: true },
           },
@@ -294,14 +248,8 @@ export const helpPages: HelpPageDoc[] = [
   },
   {
     id: 'sections',
-    title: 'Разделы сайта',
+    title: 'Путеводитель по сайту',
     lead: 'Где смотреть работы, следить за игровыми событиями и читать о жизни чата.',
-    relatedLabel: 'Все переходы',
-    relatedSources: helpDestinations.map(entry => ({
-      label: entry.label,
-      to: entry.href,
-      external: !entry.internal,
-    })),
     sections: [
       {
         id: 'archive-and-people',
@@ -310,11 +258,6 @@ export const helpPages: HelpPageDoc[] = [
           'Публикации сообщества и профили участников связаны между собой: из работы в галерее можно перейти к автору, а из профиля — к его персонажам и публикациям.',
         ],
         bullets: pickBullets(['/media', '/users', '/characters']),
-        sources: [
-          { label: '/media', to: '/media' },
-          { label: '/users', to: '/users' },
-          { label: '/characters', to: '/characters' },
-        ],
       },
       {
         id: 'chronicle',
@@ -323,11 +266,6 @@ export const helpPages: HelpPageDoc[] = [
           'Разделы с новостями сообщества, расписанием игровых версий и анализом тем из переписки.',
         ],
         bullets: pickBullets(['/news', '/calendar', '/insights']),
-        sources: [
-          { label: '/news', to: '/news' },
-          { label: '/calendar', to: '/calendar' },
-          { label: '/insights', to: '/insights' },
-        ],
       },
       {
         id: 'activities-and-tools',
@@ -341,11 +279,8 @@ export const helpPages: HelpPageDoc[] = [
             label: entry.label,
             to: entry.href,
             description: entry.description,
+            external: !entry.internal,
           })),
-        ],
-        sources: [
-          { label: '/tierlists', to: '/tierlists' },
-          { label: '/commands', to: '/commands' },
         ],
       },
     ],
@@ -353,25 +288,23 @@ export const helpPages: HelpPageDoc[] = [
   {
     id: 'questions',
     title: 'Частые вопросы',
-    lead: 'Практические ответы по поиску, ссылкам, персонажам, календарю и командам Паймон.',
+    lead: 'Как найти нужное, поделиться работой или проверить дату события.',
     sections: helpQuestions.map(article => ({
       id: article.id,
       title: article.title,
       shortTitle: article.shortTitle,
       paragraphs: article.text,
-      sources: article.sources,
       action: article.action,
     })),
   },
   {
     id: 'data',
-    title: 'Данные на сайте',
+    title: 'Профиль и данные',
     lead: 'Что видно другим посетителям, откуда берутся сведения и что запоминает ваш браузер.',
     sections: helpData.map(article => ({
       id: article.id,
       title: article.title,
       paragraphs: article.text,
-      sources: article.sources,
       action: article.action,
     })),
   },
@@ -394,11 +327,41 @@ export const helpPages: HelpPageDoc[] = [
         paragraphs: [
           'Пришлите ссылку на профиль, событие или публикацию и укажите, что нужно изменить или убрать.',
         ],
-        sources: [{ label: '/users', to: '/users' }, { label: '/media', to: '/media' }],
       },
     ],
   },
 ];
+
+export const helpShortcuts = [
+  { title: 'Изменить профиль', description: 'Имя, аватар или день рождения', to: '#profile-changes' },
+  { title: 'Поделиться работой', description: 'Прямая ссылка из галереи', to: '#share-work' },
+  { title: 'Узнать дату баннера', description: 'Расписание игровых событий', to: '#event-dates' },
+  { title: 'Воспользоваться ботом', description: 'Команды для Telegram', to: '#use-bot' },
+] as const;
+
+export const relatedHelpLinks: Record<HelpPageId, HelpSourceRef[]> = {
+  overview: [
+    { label: 'Как искать по сайту', to: '#find-on-site' },
+    { label: 'Что видно в моём профиле', to: '#public-profiles' },
+  ],
+  sections: [
+    { label: 'Как искать по сайту', to: '#find-on-site' },
+    { label: 'Как связаны игроки и персонажи', to: '#canonical-and-player-characters' },
+  ],
+  questions: [
+    { label: 'Справочник команд бота', to: '/commands' },
+    { label: 'Откуда берутся даты событий', to: '#calendar-sources' },
+    { label: 'Что видно в моём профиле', to: '#public-profiles' },
+  ],
+  data: [
+    { label: 'Посмотреть каталог игроков', to: '/users' },
+    { label: 'Попросить исправить данные', to: '#fix-data' },
+  ],
+  feedback: [
+    { label: 'Что делать, если страница не открывается', to: '#page-error' },
+    { label: 'Что видно в моём профиле', to: '#public-profiles' },
+  ],
+};
 
 const pageById = new Map<HelpPageId, HelpPageDoc>(helpPages.map(page => [page.id, page]));
 
@@ -449,6 +412,7 @@ function indexQuestions(): HelpResult[] {
     title,
     category: 'Частые вопросы',
     href: '#' + id,
+    preview: text[0],
     index: normalize([title, ...text, keywords].join(' ')),
   }));
 }
@@ -456,23 +420,19 @@ function indexQuestions(): HelpResult[] {
 function indexData(): HelpResult[] {
   return helpData.map(({ id, title, text, keywords }) => ({
     title,
-    category: 'Данные на сайте',
+    category: 'Профиль и данные',
     href: '#' + id,
+    preview: text[0],
     index: normalize([title, ...text, keywords].join(' ')),
   }));
 }
 
 const searchIndex: HelpResult[] = [
   {
-    title: 'Обзор справки',
-    category: 'Навигация',
-    href: '#overview',
-    index: normalize('обзор справки назначение навигация поиск по сайту'),
-  },
-  {
-    title: 'Данные на сайте',
-    category: 'Обзор данных',
+    title: 'Профиль и данные',
+    category: 'Раздел справки',
     href: '#data',
+    preview: 'Что видно другим, откуда берутся сведения и что запоминает браузер.',
     index: 'данные на сайте мои личные персональные сведения приватность конфиденциальность',
   },
   ...indexQuestions(),
@@ -481,35 +441,53 @@ const searchIndex: HelpResult[] = [
     title: entry.label,
     category: 'Разделы сайта',
     href: entry.href,
+    preview: entry.description,
     index: normalize(entry.label + ' ' + entry.description),
     external: !entry.internal,
   })),
   {
-    title: 'Обратная связь',
-    category: 'Помощь сообщества',
-    href: '#feedback',
-    index: 'обратная связь написать администратору сообщить об ошибке жалоба исправить убрать материал личные данные',
+    title: 'Сообщить об ошибке',
+    category: 'Обратная связь',
+    href: '#report-bug',
+    preview: 'Пришлите администратору ссылку на страницу и опишите, что произошло.',
+    index: 'обратная связь поддержка контакт написать администратору сообщить об ошибке ошибка баг сбой проблема',
   },
 ];
 
+const commonWords = new Set(['как', 'где', 'что', 'мой', 'свой', 'можно', 'ли', 'мне', 'на', 'в', 'у', 'по', 'или', 'и', 'с', 'для', 'из']);
+const wordVariants = [
+  [/^(поменя|измен|исправ|смен)/, 'измен'],
+  [/^(аватар|ав[ау]$)/, 'аватар'],
+  [/^(удал|убра|убер|скры)/, 'убрать'],
+  [/^(найти|нахож|искать|поиск)/, 'поиск'],
+  [/^(нач|конец|законч|заканчив)/, 'срок'],
+  [/^(день|дне[мй])$/, 'день'],
+  [/^(др$|рожден)/, 'рождения'],
+] as const;
+
+function searchWords(value: string) {
+  return normalize(value).split(' ').filter(word => word && !commonWords.has(word))
+    .map(word => wordVariants.find(([pattern]) => pattern.test(word))?.[1] ?? word);
+}
+
+const entries = searchIndex.map(item => ({
+  item,
+  terms: searchWords(item.index),
+  titleTerms: searchWords(item.title),
+}));
+
 export function findHelpResults(query: string): HelpResult[] {
   const term = normalize(query);
-  if (term.length < 2) return [];
-  const words = term.split(' ');
-  return searchIndex
-    .filter(item => words.every(word => item.index.includes(word)))
-    .map(item => {
+  const words = searchWords(term);
+  if (term.length < 2 || !words.length) return [];
+  return entries
+    .filter(({ terms }) => words.every(word => terms.some(candidate => candidate.startsWith(word))))
+    .map(({ item, titleTerms }) => {
       const title = normalize(item.title);
-      const priority =
-        title === term
-          ? 3
-          : title.includes(term)
-            ? 2
-            : words.every(word => title.includes(word))
-              ? 1
-              : 0;
-      return { item, priority };
+      const titleMatches = words.filter(word => titleTerms.some(candidate => candidate.startsWith(word)));
+      const exactTitle = title === term ? 10 : 0;
+      return { item, score: exactTitle + titleMatches.length * 3 + Number(item.href.startsWith('#')) };
     })
-    .sort((a, b) => b.priority - a.priority)
+    .sort((a, b) => b.score - a.score)
     .map(({ item }) => item);
 }
