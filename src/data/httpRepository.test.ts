@@ -4,6 +4,7 @@ import type { MediaItem } from './types';
 
 const media: MediaItem = {
   id: '1', kind: 'photo', image: 'https://murrlestia.ru/media/files/1', alt: 'Photo',
+  width: 1200, height: 800,
   author: undefined, tags: ['tag'], publishedAt: '2026-12-01',
 };
 
@@ -39,6 +40,8 @@ describe('createApiRepository', () => {
     const result = await api.listMedia({ kind: 'photo', tag: 'Архонт', game: 'genshin', from: '2026-01-01', to: '2026-12-01', sort: 'newest' });
 
     expect(result).toHaveLength(2);
+    expect(result[0].width).toBe(1200);
+    expect(result[0].height).toBe(800);
     expect(result[0].author).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const url = new URL(fetchMock.mock.calls[0][0]);
