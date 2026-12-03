@@ -81,6 +81,10 @@
 .load-error button { padding: .25rem .5rem; border: 0; border-radius: .5rem; background: var(--tint); color: inherit; transition: background-color 160ms ease-out, color 160ms ease-out; }
 .load-error button:active { background-color: var(--amber-press); color: var(--bg); }
 .home-gallery .art-wall { --columns: 3; }
+.content-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 620px;
+}
 
 @media (hover: hover) {
   .home-section-link:hover { color: var(--amber); }

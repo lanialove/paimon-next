@@ -14,11 +14,12 @@ import hero1920 from '../assets/hero-1920.webp';
 import hero2560 from '../assets/hero-2560.webp';
 import hero3840 from '../assets/hero-3840.webp';
 import avatar from '../assets/paimon-avatar.webp';
-import { CalendarEventDialog } from './CalendarDetailDialog';
+import { prefetchRoute, prefetchSearch } from '../app/prefetch';
 import { calendarKindLabel, formatCalendarRange, todayISO } from './calendarLayout';
 import './home.css';
 
 const MediaGrid = lazy(() => import('../components/MediaGrid').then(m => ({ default: m.MediaGrid })));
+const CalendarEventDialog = lazy(() => import('./CalendarDetailDialog').then(m => ({ default: m.CalendarEventDialog })));
 
 const heroSources = [`${hero1280} 1280w`, `${hero1920} 1920w`, `${hero2560} 2560w`, `${hero3840} 3840w`].join(', ');
 const revealEase = [.22, 1, .36, 1] as const;
@@ -70,9 +71,9 @@ function HomeHero({ openSearch }: { openSearch: () => void }) {
       </h1>
       <motion.div className="hero-actions" initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'tween', duration: .58, delay: .64, ease: revealEase }}>
-        <span className="hero-action"><Link to="/media" className="button button-light">Галерея</Link></span>
-        <span className="hero-action"><Link to="/users" className="button button-light">Игроки</Link></span>
-        <span className="hero-action"><button type="button" className="button button-glass icon-button" aria-label="Поиск" onClick={openSearch}><HugeiconsIcon icon={Search01Icon} size={20} /></button></span>
+        <span className="hero-action"><Link to="/media" className="button button-light" onPointerEnter={() => prefetchRoute('/media')} onFocus={() => prefetchRoute('/media')}>Галерея</Link></span>
+        <span className="hero-action"><Link to="/users" className="button button-light" onPointerEnter={() => prefetchRoute('/users')} onFocus={() => prefetchRoute('/users')}>Игроки</Link></span>
+        <span className="hero-action"><button type="button" className="button button-glass icon-button" aria-label="Поиск" onPointerEnter={prefetchSearch} onFocus={prefetchSearch} onClick={openSearch}><HugeiconsIcon icon={Search01Icon} size={20} /></button></span>
       </motion.div>
     </div>
     <a className="hero-scroll" href="#hello">
@@ -145,7 +146,7 @@ function HomeEvents() {
         {event.image && <SmoothImage src={event.image} alt="" loading="lazy" />}
         <span className="home-event-shade" /><span className="home-event-copy"><small>{calendarKindLabel[event.kind]}　{formatCalendarRange(event.start, event.end)}</small><strong>{event.title}</strong></span>
       </motion.button>)}</div> : <p className="home-empty">Пока нет активных и ближайших событий.</p>}
-    <AnimatePresence>{detail && <CalendarEventDialog event={detail} profile={null} onClose={() => setDetail(undefined)} />}</AnimatePresence>
+    <AnimatePresence>{detail && <Suspense fallback={null}><CalendarEventDialog event={detail} profile={null} onClose={() => setDetail(undefined)} /></Suspense>}</AnimatePresence>
   </section>;
 }
 

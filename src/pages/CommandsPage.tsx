@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { AnimatePresence } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -169,7 +169,11 @@ export function CommandsPage() {
     searchField.current?.focus();
   }
 
-  const visible = visibleCommands(commands ?? [], query, category);
+  const deferredQuery = useDeferredValue(query);
+  const visible = useMemo(
+    () => visibleCommands(commands ?? [], deferredQuery, category),
+    [commands, deferredQuery, category],
+  );
   const filters: { id: CommandFilter; label: string }[] = [
     { id: 'all', label: 'Все' },
     ...botCommandCategories,

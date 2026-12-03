@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { MediaGrid } from '../components/MediaGrid';
 import { MediaGridSkeleton } from '../components/MediaGridSkeleton';
-import { ImageViewer } from '../components/ImageViewer';
 import {
   buildGalleryTaxonomy,
   FALLBACK_GAMES,
@@ -13,6 +12,9 @@ import { repository } from '../data/repository';
 import type { GalleryQuery, MediaItem, MediaKind } from '../data/types';
 import { isISODate } from './calendarLayout';
 import { GalleryToolbar, type GalleryOpenPopover } from './GalleryFilters';
+import './gallery.css';
+
+const ImageViewer = lazy(() => import('../components/ImageViewer').then(m => ({ default: m.ImageViewer })));
 
 function isMediaKind(value: string): value is MediaKind {
   return value === 'photo' || value === 'video' || value === 'link';
@@ -329,19 +331,21 @@ export function GalleryPage() {
       )}
 
       {viewerOpen && selected && items && (
-        <ImageViewer
-          item={selected}
-          items={items}
-          onClose={() => setViewerOpen(false)}
-          onSelect={item => {
-            navigate('/media/' + item.id + suffix, { replace: true });
-            if (hasMore && !loadingMore && !loadMoreFailed) {
-              const viewable = items.filter(entry => entry.kind === 'photo' || entry.kind === 'video');
-              const index = viewable.findIndex(entry => entry.id === item.id);
-              if (index >= viewable.length - 4) loadMore();
-            }
-          }}
-        />
+        <Suspense fallback={null}>
+          <ImageViewer
+            item={selected}
+            items={items}
+            onClose={() => setViewerOpen(false)}
+            onSelect={item => {
+              navigate('/media/' + item.id + suffix, { replace: true });
+              if (hasMore && !loadingMore && !loadMoreFailed) {
+                const viewable = items.filter(entry => entry.kind === 'photo' || entry.kind === 'video');
+                const index = viewable.findIndex(entry => entry.id === item.id);
+                if (index >= viewable.length - 4) loadMore();
+              }
+            }}
+          />
+        </Suspense>
       )}
 
       <GalleryToolbar

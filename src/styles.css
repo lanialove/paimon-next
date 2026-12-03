@@ -2,7 +2,6 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./components/skeleton.css";
 @import "./app/navigation.css";
-@import "./pages/gallery.css";
 
 :root {
   color-scheme: dark;

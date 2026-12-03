@@ -1,4 +1,4 @@
-import { Children, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { Children, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ArrowRight01Icon, UserIcon } from '@hugeicons/core-free-icons';
@@ -81,12 +81,16 @@ export function NewsPage() {
     }).catch(() => { if (active) setState({ status: 'error' }); });
     return () => { active = false; };
   }, [attempt]);
+  const authorBySlug = useMemo(
+    () => (state.status === 'ready' ? new Map(state.authors.map(author => [author.slug, author])) : new Map<string, PlayerSummary>()),
+    [state],
+  );
   const posts = state.status === 'ready' ? state.posts.filter(post => !selected || post.tags.some(tag => tag.toLocaleLowerCase('ru') === selected.toLocaleLowerCase('ru'))) : [];
   return <main id="main" className="community-news-page"><h1 className="sr-only">Новости сообщества</h1>
     {selected && <div className="community-news-selection"><Link className="text-link" to="/news">Все новости</Link></div>}
     {state.status === 'loading' && <div className="community-news-grid" aria-busy="true"><span className="sr-only">Загружаем новости</span><NewsCardSkeleton /><NewsCardSkeleton /></div>}
     {state.status === 'error' && <div className="community-news-empty" role="alert"><h2>Не удалось загрузить новости</h2><button className="button button-light" onClick={() => setAttempt(n => n + 1)}>Попробовать ещё раз</button></div>}
-    {state.status === 'ready' && (posts.length ? <div className="community-news-grid">{posts.map((post, index) => <NewsCard key={post.id} post={post} author={state.authors.find(author => author.slug === post.authorSlug)} search={search} priority={index === 0} />)}</div> : <div className="community-news-empty"><h2>{selected ? 'По этому тегу новостей пока нет' : 'Новостей пока нет'}</h2>{selected && <Link className="text-link" to="/news">Все новости</Link>}</div>)}
+    {state.status === 'ready' && (posts.length ? <div className="community-news-grid">{posts.map((post, index) => <NewsCard key={post.id} post={post} author={post.authorSlug ? authorBySlug.get(post.authorSlug) : undefined} search={search} priority={index === 0} />)}</div> : <div className="community-news-empty"><h2>{selected ? 'По этому тегу новостей пока нет' : 'Новостей пока нет'}</h2>{selected && <Link className="text-link" to="/news">Все новости</Link>}</div>)}
   </main>;
 }
 
@@ -101,10 +105,15 @@ export function NewsArticlePage() {
     let active = true;
     document.title = 'Новости сообщества — Paimon';
     setState({ status: 'loading', id });
-    repository.getNews(id).then(async post => {
-      if (!post) { if (active) setState({ status: 'missing', id }); return; }
-      const authors = post.authorSlug ? await repository.listPlayers().catch(() => []) : [];
-      if (active) { setState({ status: 'ready', id, post, author: authors.find(author => author.slug === post.authorSlug) }); document.title = post.title + ' — Paimon'; }
+    Promise.all([
+      repository.getNews(id),
+      repository.listPlayers().catch(() => [] as PlayerSummary[]),
+    ]).then(([post, authors]) => {
+      if (!active) return;
+      if (!post) { setState({ status: 'missing', id }); return; }
+      const author = post.authorSlug ? authors.find(entry => entry.slug === post.authorSlug) : undefined;
+      setState({ status: 'ready', id, post, author });
+      document.title = post.title + ' — Paimon';
     }).catch(() => { if (active) setState({ status: 'error', id }); });
     return () => { active = false; };
   }, [id, attempt]);

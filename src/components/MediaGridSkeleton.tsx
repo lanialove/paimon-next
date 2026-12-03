@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Skeleton } from './Skeleton';
+import './media-grid-skeleton.css';
 
 const SKELETON_RATIOS = ['3 / 4', '4 / 5', '1 / 1', '4 / 3', '2 / 3', '3 / 4', '16 / 10'] as const;
 

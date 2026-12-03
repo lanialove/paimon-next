@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { Toggle } from '@base-ui/react/toggle';
@@ -7,9 +7,12 @@ import { FavouriteIcon, StarIcon, FullScreenIcon } from '@hugeicons/core-free-ic
 import type { MediaItem } from '../data/types';
 import { artworkRow } from './galleryLayout';
 import { MediaPreview, type MediaMeasure } from './MediaPreview';
+import { Skeleton } from './Skeleton';
 import { SmoothImage } from './SmoothImage';
-import { VideoPlayer } from './VideoPlayer';
 import { getVideoSource, hasDistinctPosterUrl } from './videoPreview';
+import '../pages/gallery.css';
+
+const VideoPlayer = lazy(() => import('./VideoPlayer').then(m => ({ default: m.VideoPlayer })));
 
 
 function Reaction({ item, saved }: { item: MediaItem; saved?: boolean }) {
@@ -52,15 +55,17 @@ function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem;
     transition={{ duration: reduced ? 0 : 0.32, ease: 'easeOut' }}>
     {item.kind === 'video' && videoSrc
       ? <div className="selected-video-wrap">
-          <VideoPlayer
-            src={videoSrc}
-            poster={videoPoster}
-            title={item.alt}
-            width={item.width}
-            height={item.height}
-            variant="card"
-            onMeasure={(w, h) => onMeasure(item.id, w, h)}
-          />
+          <Suspense fallback={<Skeleton fill shape="art" />}>
+            <VideoPlayer
+              src={videoSrc}
+              poster={videoPoster}
+              title={item.alt}
+              width={item.width}
+              height={item.height}
+              variant="card"
+              onMeasure={(w, h) => onMeasure(item.id, w, h)}
+            />
+          </Suspense>
         </div>
       : <div className="selected-image-wrap"><Link className="selected-image" to={'/media' + search} aria-label="Свернуть материал" title="Свернуть материал">
           <motion.div

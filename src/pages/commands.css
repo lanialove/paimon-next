@@ -381,3 +381,8 @@
   .commands-filter:has(input:checked) { color: HighlightText; background: Highlight; forced-color-adjust: none; }
   .command-item.is-target { border-color: CanvasText; }
 }
+
+.commands-group:nth-of-type(n + 2) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 480px;
+}

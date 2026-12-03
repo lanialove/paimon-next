@@ -5,16 +5,25 @@ import { Header } from './Header';
 import { SiteFooter } from './SiteFooter';
 import { HomePage } from '../pages/HomePage';
 import { Skeleton } from '../components/Skeleton';
+import {
+  loadCalendarPage,
+  loadCommandsPage,
+  loadGalleryPage,
+  loadHelpPage,
+  loadInsightsPage,
+  loadNewsPage,
+  loadPlayersPage,
+} from './prefetch';
 
-const GalleryPage = lazy(() => import('../pages/GalleryPage').then(m => ({ default: m.GalleryPage })));
-const PlayersPage = lazy(() => import('../pages/PlayersPage').then(m => ({ default: m.PlayersPage })));
-const PlayerRoute = lazy(() => import('../pages/PlayersPage').then(m => ({ default: m.PlayerRoute })));
-const CalendarPage = lazy(() => import('../pages/CalendarPage').then(m => ({ default: m.CalendarPage })));
-const InsightsPage = lazy(() => import('../pages/InsightsPage').then(m => ({ default: m.InsightsPage })));
-const CommandsPage = lazy(() => import('../pages/CommandsPage').then(m => ({ default: m.CommandsPage })));
-const NewsPage = lazy(() => import('../pages/NewsPage').then(m => ({ default: m.NewsPage })));
-const NewsArticlePage = lazy(() => import('../pages/NewsPage').then(m => ({ default: m.NewsArticlePage })));
-const HelpPage = lazy(() => import('../pages/HelpPage').then(m => ({ default: m.HelpPage })));
+const GalleryPage = lazy(() => loadGalleryPage().then(m => ({ default: m.GalleryPage })));
+const PlayersPage = lazy(() => loadPlayersPage().then(m => ({ default: m.PlayersPage })));
+const PlayerRoute = lazy(() => loadPlayersPage().then(m => ({ default: m.PlayerRoute })));
+const CalendarPage = lazy(() => loadCalendarPage().then(m => ({ default: m.CalendarPage })));
+const InsightsPage = lazy(() => loadInsightsPage().then(m => ({ default: m.InsightsPage })));
+const CommandsPage = lazy(() => loadCommandsPage().then(m => ({ default: m.CommandsPage })));
+const NewsPage = lazy(() => loadNewsPage().then(m => ({ default: m.NewsPage })));
+const NewsArticlePage = lazy(() => loadNewsPage().then(m => ({ default: m.NewsArticlePage })));
+const HelpPage = lazy(() => loadHelpPage().then(m => ({ default: m.HelpPage })));
 
 class PageBoundary extends Component<{ children: ReactNode; pathname: string }, { failed: boolean }> {
   state = { failed: false };

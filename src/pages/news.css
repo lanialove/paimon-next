@@ -57,3 +57,8 @@
   .community-article-header h1 { font-size:clamp(2.2rem, 9vw, 3rem); }
   .community-article-body { font-size:1rem; line-height:1.8; margin-top:3rem; }
 }
+
+.community-news-card:nth-child(n + 3) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 420px;
+}
