@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Calendar03Icon, Cancel01Icon, Home01Icon, Image02Icon, Menu01Icon, Search01Icon, UserCircleIcon } from '@hugeicons/core-free-icons';
-import { accountEntry, adminEntry, galleryEntry, groups, navHref, utilityEntries, type NavEntry } from './navigation';
+import { accountEntry, adminEntry, galleryEntry, groups, helpEntry, navHref, utilityEntries, type NavEntry } from './navigation';
 import { loadSiteSearch, prefetchRoute, prefetchSearch } from './prefetch';
 import avatar from '../assets/paimon-avatar.webp';
 
@@ -49,6 +49,8 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
   const searchTrigger = useRef<HTMLButtonElement | null>(null);
   const gallery = pathname.startsWith('/media');
   const calendar = pathname.startsWith('/calendar');
+  const onHelpPage = pathname === helpEntry.href;
+  const helpLabel = onHelpPage && <Link className="header-section-name" to={helpEntry.href} onClick={dismiss}>{helpEntry.label}</Link>;
   const activeGroup = groups.find(group => group.entries.some(link => link.internal && (pathname === link.href || pathname.startsWith(link.href + '/'))));
   const highlighted = focused || hovered || menu?.label || (gallery ? galleryEntry.label : activeGroup?.label);
 
@@ -125,7 +127,10 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
     return <header className="site-header" data-scrolled={scrolled || undefined} data-drawer={drawer || undefined} ref={root}>
     {search ? <Suspense fallback={<div className="site-search" role="search"><div className="search-field island" aria-busy="true" /></div>}><SiteSearch close={close} /></Suspense> : <>
       <div className="desktop-header">
-        <BrandLink />
+        <div className="header-brand">
+          <BrandLink />
+          {helpLabel}
+        </div>
         <nav aria-label="Основная навигация" className="desktop-nav header-pill" onPointerEnter={cancelHoverClose} onPointerLeave={leaveNav}>
           <Link className="nav-link" aria-current={gallery ? 'page' : undefined} to="/media"
             onPointerEnter={event => { mediaNav.onPointerEnter(event); prefetchRoute('/media'); }}
@@ -181,6 +186,12 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
       <button type="button" className="mobile-menu header-pill" aria-label={drawer ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={drawer} aria-controls={drawerId} onClick={()=>setDrawer(!drawer)}>
         <HugeiconsIcon icon={drawer ? Cancel01Icon : Menu01Icon} size={20} aria-hidden="true" />
       </button>
+      {onHelpPage && (
+        <div className="header-brand mobile-help-brand">
+          <BrandLink />
+          {helpLabel}
+        </div>
+      )}
       <AnimatePresence>
         {drawer && <motion.nav id={drawerId} className="mobile-drawer surface-panel" aria-label="Все разделы"
           initial={reduced ? false : {opacity:0,y:-6,scale:0.98}}

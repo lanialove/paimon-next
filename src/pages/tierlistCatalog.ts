@@ -1,4 +1,4 @@
-import type { CanonicalCharacter, CatalogMetadata, TierListEntry, TierListSummary } from '../data/types';
+import type { CanonicalCharacter, CatalogMetadata, CharacterOwner, PlayerSummary, TierListEntry, TierListSummary } from '../data/types';
 import { knownMetadata } from './characterCatalog';
 
 export const TIER_ORDER = ['S', 'A', 'B', 'C', 'D'] as const;
@@ -24,11 +24,12 @@ export interface TierListRow {
   total: number;
 }
 
-export function filterTierListSummaries(items: TierListSummary[], query: string, game: string, player: string) {
+export function filterTierListSummaries(items: TierListSummary[], query: string, game: string | string[], player: string) {
   const term = query.trim().toLocaleLowerCase('ru');
+  const games = Array.isArray(game) ? game.filter(Boolean) : game ? [game] : [];
   return items.filter(item => {
     if (term && ![item.title, item.owner.name, ...item.games].join(' ').toLocaleLowerCase('ru').includes(term)) return false;
-    if (game && !item.games.includes(game)) return false;
+    if (games.length && !games.some(selected => item.games.includes(selected))) return false;
     if (player && String(item.owner.id) !== player) return false;
     return true;
   });
@@ -86,4 +87,39 @@ export function collectTierListAffiliations(entries: TierListEntry[]) {
     for (const affiliation of character.affiliations) values.set(affiliation.id, affiliation);
   }
   return [...values.values()].sort((left, right) => left.name.localeCompare(right.name, 'ru'));
+}
+
+export function formatRelativeTierListDate(isoDate: string, now = new Date()): string {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime()) || Number.isNaN(now.getTime())) return '';
+
+  const startOfDay = (value: Date) => Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate());
+  const diffDays = Math.floor((startOfDay(now) - startOfDay(date)) / 86_400_000);
+
+  if (diffDays <= 0) return 'сегодня';
+  if (diffDays === 1) return 'вчера';
+  if (diffDays <= 13) return 'на прошлой неделе';
+  if (diffDays <= 30) return 'в этом месяце';
+  return 'давно';
+}
+
+export function extractOwnerSlug(href?: string): string | undefined {
+  if (!href) return undefined;
+  const clean = href.split(/[?#]/, 1)[0];
+  const segment = clean.split('/').filter(Boolean).pop();
+  return segment ? segment.toLocaleLowerCase('ru') : undefined;
+}
+
+export function buildOwnerAvatarLookup(players: PlayerSummary[]) {
+  const bySlug = new Map<string, string>();
+  const byName = new Map<string, string>();
+  for (const player of players) {
+    if (!player.avatar) continue;
+    if (player.slug) bySlug.set(player.slug.toLocaleLowerCase('ru'), player.avatar);
+    byName.set(player.name.trim().toLocaleLowerCase('ru'), player.avatar);
+  }
+  return (owner: CharacterOwner): string | undefined => {
+    const slug = extractOwnerSlug(owner.href);
+    return (slug ? bySlug.get(slug) : undefined) ?? byName.get(owner.name.trim().toLocaleLowerCase('ru'));
+  };
 }

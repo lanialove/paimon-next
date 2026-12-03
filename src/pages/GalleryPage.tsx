@@ -314,7 +314,7 @@ export function GalleryPage() {
           <button type="button" onClick={handleResetAllFilters}>Сбросить фильтры</button>
         </div>
       ) : (
-        <MediaGrid items={items} selected={selected} search={suffix} onView={() => setViewerOpen(true)} />
+        <MediaGrid virtual items={items} selected={selected} search={suffix} onView={() => setViewerOpen(true)} />
       )}
 
       {hasMore && (

@@ -32,6 +32,7 @@ import {
 
 export type PublicApiRepository = Pick<PaimonRepository,
   | 'getInsights'
+  | 'getLore'
   | 'listMediaPage'
   | 'listMedia'
   | 'getMedia'
@@ -355,6 +356,9 @@ export function createApiRepository(origin: string): PublicApiRepository {
   return {
     getInsights(period) {
       return request(baseUrl, '/insights?period=' + encodeURIComponent(period));
+    },
+    getLore() {
+      return request(baseUrl, '/lore');
     },
     listMediaPage,
     async listMedia(query) {
