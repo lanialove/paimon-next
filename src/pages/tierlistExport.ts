@@ -24,7 +24,10 @@ function exportRows(rows: TierListRow[], descriptions: Record<string, string>): 
 }
 
 async function loadImage(source: string) {
-  const response = await fetch(source, { headers: { Accept: 'image/*' } });
+  const imageUrl = new URL(source);
+  const useDevProxy = import.meta.env.DEV && imageUrl.origin === 'https://murrlestia.ru'
+    && imageUrl.pathname.startsWith('/static/tierlists/characters/');
+  const response = await fetch(useDevProxy ? imageUrl.pathname + imageUrl.search : source, { headers: { Accept: 'image/*' } });
   if (!response.ok) throw new Error('Image unavailable');
   const url = URL.createObjectURL(await response.blob());
   try {
@@ -66,7 +69,7 @@ function roundedImage(context: CanvasRenderingContext2D, image: HTMLImageElement
 }
 
 export async function exportTierListAsPng(tierlist: TierList, rows: TierListRow[]) {
-  const data = exportRows(rows, tierlist.tierDescriptions);
+  const data = exportRows(rows, tierlist.tierDescriptions ?? {});
   if (!data.length) throw new Error('No visible tiers');
   const sources = [...new Set(data.flatMap(row => row.characters.map(character => character.source)))];
   const loaded = await Promise.all(sources.map(async source => [source, await loadImage(source)] as const));

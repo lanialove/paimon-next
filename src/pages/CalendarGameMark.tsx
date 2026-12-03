@@ -3,6 +3,7 @@ import { GameController01Icon } from '@hugeicons/core-free-icons';
 
 const gameAvatars: Record<string, string> = {
   'Genshin Impact': '/assets/games/genshin.webp',
+  'Honkai Impact 3rd': '/assets/games/hi3.webp',
   'Honkai: Star Rail': '/assets/games/hsr.webp',
   'Zenless Zone Zero': '/assets/games/zzz.webp',
   'Wuthering Waves': '/assets/games/wuwa.webp',

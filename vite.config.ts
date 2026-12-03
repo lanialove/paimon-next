@@ -11,6 +11,10 @@ export default defineConfig({
         target: 'https://murrlestia.ru',
         changeOrigin: true,
       },
+      '/static/tierlists/characters/': {
+        target: 'https://murrlestia.ru',
+        changeOrigin: true,
+      },
     },
     watch: {
       ignored: [/[/\\]work[/\\]/],
