@@ -4,6 +4,7 @@ import { AnimatePresence } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Cancel01Icon, Copy01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { botCommandCategories, commandAnchor } from '../data/botCommands';
+import avatar from '../../public/assets/paimon-avatar.png?w=192&quality=88&format=webp';
 import { repository } from '../data/repository';
 import type { BotCommand } from '../data/types';
 import { ModalDialog } from '../components/ModalDialog';
@@ -52,7 +53,7 @@ function CommandGuide({ command, notice, manual, onCopy, onClose }: {
           </div>
         </div>
         <div className="command-chat-reply">
-          <img src="/assets/paimon-avatar.png" width="48" height="48" alt="" />
+          <img src={avatar} width="48" height="48" alt="" />
           <div>
             <span className="command-chat-speaker">Паймон</span>
             <p>{reply}</p>

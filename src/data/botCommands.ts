@@ -1,5 +1,9 @@
 import type { BotCommand, BotCommandCategory } from './types';
 
+export async function listBotCommands() {
+  return botCommands.map(command => ({ ...command, example: { ...command.example } }));
+}
+
 // Participant commands from the public reference at murrlestia.ru/commands.
 // The first two groups follow the Figma frame. Administrative commands stay on the legacy site.
 export const botCommandCategories: { id: BotCommandCategory; label: string; summary: string }[] = [

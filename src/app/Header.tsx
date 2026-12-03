@@ -6,6 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Calendar03Icon, Cancel01Icon, Home01Icon, Image02Icon, Menu01Icon, Search01Icon, UserCircleIcon } from '@hugeicons/core-free-icons';
 import { accountEntry, adminEntry, galleryEntry, groups, legacyHref, navHref, utilityEntries, type NavEntry } from './navigation';
 import { SiteSearch } from './SiteSearch';
+import avatar from '../../public/assets/paimon-avatar.png?w=192&quality=88&format=webp';
 
 type OpenNavMenu = { label: string; source: 'hover' | 'press' };
 
@@ -165,7 +166,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
             </button>
           </motion.div>
           <Destination entry={accountEntry} className="account-link">
-            <img className="account-avatar" src="/assets/paimon-avatar.png" alt="" width={736} height={736} />
+            <img className="account-avatar" src={avatar} alt="" width={192} height={192} />
             <span className="sr-only">{accountEntry.label}</span>
             <span aria-hidden="true" className="icon-tip">{accountEntry.label}</span>
           </Destination>
@@ -183,7 +184,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
           <div className="mobile-drawer-top">
             <BrandLink onClick={dismiss} />
             <Destination entry={accountEntry} className="mobile-account" onClick={dismiss}>
-              <img className="account-avatar" src="/assets/paimon-avatar.png" alt="" width={736} height={736} />
+              <img className="account-avatar" src={avatar} alt="" width={192} height={192} />
               <span className="sr-only">{accountEntry.label}</span>
             </Destination>
           </div>

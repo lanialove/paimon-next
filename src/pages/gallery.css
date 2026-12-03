@@ -713,6 +713,7 @@ progress.gallery-spinner:indeterminate {
 
 .gallery-picker-head {
   grid-template-columns: 2.75rem 1fr 2.75rem;
+  margin-bottom: 0.35rem;
 }
 
 .gallery-picker-head p {
@@ -750,6 +751,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-picker-week {
+  margin-bottom: 0.15rem;
   color: var(--subtle);
   font-size: 0.74rem;
   text-align: center;

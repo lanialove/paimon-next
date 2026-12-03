@@ -1,6 +1,5 @@
-import { Children, useEffect, useState, type ReactNode } from 'react';
+import { Children, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
-import Markdown from 'react-markdown';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ArrowRight01Icon, UserIcon } from '@hugeicons/core-free-icons';
 import { Skeleton } from '../components/Skeleton';
@@ -10,6 +9,7 @@ import { repository } from '../data/repository';
 import type { NewsDetails, PlayerSummary } from '../data/types';
 import './news.css';
 
+const Markdown = lazy(() => import('react-markdown'));
 const date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const formatDate = (value: string) => date.format(new Date(value.slice(0, 10) + 'T00:00:00Z'));
 
@@ -75,8 +75,8 @@ export function NewsPage() {
     document.title = 'Новости сообщества — Paimon';
     let active = true;
     setState({ status: 'loading' });
-    Promise.all([repository.listNews(), repository.listPlayers()]).then(async ([list, authors]) => {
-      const posts = await Promise.all(list.map(item => repository.getNews(item.id)));
+    const details = repository.listNews().then(list => Promise.all(list.map(item => repository.getNews(item.id))));
+    Promise.all([details, repository.listPlayers()]).then(([posts, authors]) => {
       if (active) setState({ status: 'ready', posts: posts.filter((post): post is NewsDetails => post !== null), authors });
     }).catch(() => { if (active) setState({ status: 'error' }); });
     return () => { active = false; };
@@ -117,6 +117,8 @@ export function NewsArticlePage() {
     {current.status === 'ready' && <article><header className="community-article-hero" data-has-cover={!!current.post.coverImage}>
       {current.post.coverImage && <><div className="community-article-backdrop" style={{ backgroundImage: `url(${JSON.stringify(current.post.coverImage)})` }} aria-hidden="true" /><div className="community-article-hero-image"><SmoothImage src={current.post.coverImage} alt={current.post.coverAlt || ''} priority /></div><div className="community-article-shade" aria-hidden="true" /></>}
       <div className="community-article-header"><Meta post={current.post} author={current.author} /><h1>{current.post.title}</h1>{current.post.description && <p>{current.post.description}</p>}</div>
-    </header><div className="community-article-body"><Markdown components={{ a: ({ href, children }) => <ArticleLink href={href}>{children}</ArticleLink>, img: ({ src, alt }) => <ArticleImage src={src} alt={alt} /> }} skipHtml>{current.post.content}</Markdown></div></article>}
+    </header><div className="community-article-body"><Suspense fallback={<div aria-busy="true" aria-label="Загружаем текст публикации"><Skeleton width="100%" height="1.2rem" /><Skeleton width="75%" height="1.2rem" /></div>}>
+      <Markdown components={{ a: ({ href, children }) => <ArticleLink href={href}>{children}</ArticleLink>, img: ({ src, alt }) => <ArticleImage src={src} alt={alt} /> }} skipHtml>{current.post.content}</Markdown>
+    </Suspense></div></article>}
   </main>;
 }

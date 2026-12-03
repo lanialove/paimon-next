@@ -22,6 +22,8 @@ import { formatCalendarDate, formatCalendarRange } from './calendarLayout';
 import { calendarBannerTitle, calendarListSections, calendarTiming, calendarVersionProgress, groupCalendarBanners, calendarActivityGroup, type CalendarSection } from './calendarListLayout';
 import './calendar-list.css';
 
+const endDateTime = new Intl.DateTimeFormat('ru', { dateStyle: 'long', timeStyle: 'short' });
+
 const sectionIcons = {
   character: UserGroupIcon,
   weapon: Sword02Icon,
@@ -319,7 +321,7 @@ function CardTiming({ timing, date, end, endsAt }: {
   const percent = Math.ceil(timing.remaining * 100);
   return (
     <span className="calendar-card-progress" data-urgent={timing.urgent || undefined}>
-      <span className="sr-only">Окончание: {endsAt !== undefined ? new Intl.DateTimeFormat('ru', { dateStyle: 'long', timeStyle: 'short' }).format(endsAt) : formatCalendarDate(end, true)}</span>
+      <span className="sr-only">Окончание: {endsAt !== undefined ? endDateTime.format(endsAt) : formatCalendarDate(end, true)}</span>
       <span className="sr-only">Осталось {percent}% времени{timing.urgent ? ', меньше трёх дней' : ''}</span>
       <span className="calendar-card-track" aria-hidden="true" style={{ '--remaining': `${timing.remaining * 100}%` } as CSSProperties} />
       {timing.urgent ? <HugeiconsIcon icon={AlertCircleIcon} size={13} aria-hidden="true" /> : null}

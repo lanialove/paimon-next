@@ -1,16 +1,37 @@
-import { useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router';
 import { MotionConfig } from 'motion/react';
 import { Header } from './Header';
 import { SiteFooter } from './SiteFooter';
 import { HomePage } from '../pages/HomePage';
-import { GalleryPage } from '../pages/GalleryPage';
-import { PlayerRoute, PlayersPage } from '../pages/PlayersPage';
-import { CalendarPage } from '../pages/CalendarPage';
-import { InsightsPage } from '../pages/InsightsPage';
-import { CommandsPage } from '../pages/CommandsPage';
-import { NewsPage, NewsArticlePage } from '../pages/NewsPage';
-import { HelpPage } from '../pages/HelpPage';
+import { Skeleton } from '../components/Skeleton';
+
+const GalleryPage = lazy(() => import('../pages/GalleryPage').then(m => ({ default: m.GalleryPage })));
+const PlayersPage = lazy(() => import('../pages/PlayersPage').then(m => ({ default: m.PlayersPage })));
+const PlayerRoute = lazy(() => import('../pages/PlayersPage').then(m => ({ default: m.PlayerRoute })));
+const CalendarPage = lazy(() => import('../pages/CalendarPage').then(m => ({ default: m.CalendarPage })));
+const InsightsPage = lazy(() => import('../pages/InsightsPage').then(m => ({ default: m.InsightsPage })));
+const CommandsPage = lazy(() => import('../pages/CommandsPage').then(m => ({ default: m.CommandsPage })));
+const NewsPage = lazy(() => import('../pages/NewsPage').then(m => ({ default: m.NewsPage })));
+const NewsArticlePage = lazy(() => import('../pages/NewsPage').then(m => ({ default: m.NewsArticlePage })));
+const HelpPage = lazy(() => import('../pages/HelpPage').then(m => ({ default: m.HelpPage })));
+
+class PageBoundary extends Component<{ children: ReactNode; pathname: string }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidUpdate(previous: Readonly<{ pathname: string }>) {
+    if (this.state.failed && previous.pathname !== this.props.pathname) this.setState({ failed: false });
+  }
+  render() {
+    if (this.state.failed) return <main id="main" className="inner-page">
+      <h1>Не удалось открыть страницу</h1>
+      <button className="button button-light" onClick={() => window.location.reload()}>Обновить страницу</button>
+    </main>;
+    return <Suspense fallback={<main id="main" className="inner-page" aria-busy="true" aria-label="Загружаем раздел">
+      <Skeleton width="min(24rem, 70%)" height="3rem" />
+    </main>}>{this.props.children}</Suspense>;
+  }
+}
 
 export function App() {
   const [search, setSearch] = useState(false);
@@ -46,19 +67,21 @@ export function App() {
   return <MotionConfig reducedMotion="user" transition={{ type:'spring', stiffness:380, damping:36 }}>
     <a className="skip-link" href="#main">К содержимому</a>
     <Header search={search} openSearch={openSearch} closeSearch={closeSearch} />
-    <Routes>
-      <Route path="/" element={<HomePage openSearch={openSearch} />} />
-      <Route path="/media/:id?" element={<GalleryPage />} />
-      <Route path="/users" element={<PlayersPage />} />
-      <Route path="/users/:slug" element={<PlayerRoute />} />
-      <Route path="/insights" element={<InsightsPage />} />
-      <Route path="/calendar" element={<CalendarPage />} />
-      <Route path="/help" element={<HelpPage openSiteSearch={openSearch} />} />
-      <Route path="/commands" element={<CommandsPage />} />
-      <Route path="/news" element={<NewsPage />} />
-      <Route path="/news/:id" element={<NewsArticlePage />} />
-      <Route path="*" element={<main id="main" className="inner-page"><h1>Страница не найдена</h1><Link to="/">На главную</Link></main>} />
-    </Routes>
+    <PageBoundary pathname={pathname}>
+      <Routes>
+        <Route path="/" element={<HomePage openSearch={openSearch} />} />
+        <Route path="/media/:id?" element={<GalleryPage />} />
+        <Route path="/users" element={<PlayersPage />} />
+        <Route path="/users/:slug" element={<PlayerRoute />} />
+        <Route path="/insights" element={<InsightsPage />} />
+        <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/help" element={<HelpPage openSiteSearch={openSearch} />} />
+        <Route path="/commands" element={<CommandsPage />} />
+        <Route path="/news" element={<NewsPage />} />
+        <Route path="/news/:id" element={<NewsArticlePage />} />
+        <Route path="*" element={<main id="main" className="inner-page"><h1>Страница не найдена</h1><Link to="/">На главную</Link></main>} />
+      </Routes>
+    </PageBoundary>
     {!gallery && !calendar && !insights && <SiteFooter />}
   </MotionConfig>;
 }

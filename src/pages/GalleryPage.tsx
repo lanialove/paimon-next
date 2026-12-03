@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { MediaGrid, MediaGridSkeleton } from '../components/MediaGrid';
+import { MediaGrid } from '../components/MediaGrid';
+import { MediaGridSkeleton } from '../components/MediaGridSkeleton';
 import { ImageViewer } from '../components/ImageViewer';
 import {
   buildGalleryTaxonomy,
@@ -84,8 +85,10 @@ export function GalleryPage() {
   const selected = items?.find(item => item.id === id) ?? (directItem?.id === id ? directItem : null);
   const notFound = Boolean(id && directItem === null && !selected);
   const hasMore = Boolean(items && items.length > 0 && page < pages && !failed && !notFound);
+  const needsTaxonomy = openPopover === 'filter' || selectedGames.length > 0 || selectedCharacters.length > 0 || selectedTags.length > 0;
 
   useEffect(() => {
+    if (!needsTaxonomy || taxonomy) return;
     let active = true;
     Promise.allSettled([
       repository.listCharacterCatalog(),
@@ -99,7 +102,7 @@ export function GalleryPage() {
       setTaxonomy(buildGalleryTaxonomy(chars, tags, games));
     });
     return () => { active = false; };
-  }, []);
+  }, [needsTaxonomy, taxonomy]);
 
   useEffect(() => {
     const epoch = ++queryEpoch.current;
