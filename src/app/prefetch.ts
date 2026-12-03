@@ -2,6 +2,8 @@ import { repository } from '../data/repository';
 
 export const loadGalleryPage = () => import('../pages/GalleryPage');
 export const loadPlayersPage = () => import('../pages/PlayersPage');
+export const loadCharactersPage = () => import('../pages/CharactersPage');
+export const loadTierListsPage = () => import('../pages/TierListsPage');
 export const loadCalendarPage = () => import('../pages/CalendarPage');
 export const loadInsightsPage = () => import('../pages/InsightsPage');
 export const loadCommandsPage = () => import('../pages/CommandsPage');
@@ -12,7 +14,7 @@ export const loadSiteSearch = () => import('./SiteSearch');
 type PrefetchTarget = {
   match: (pathname: string) => boolean;
   key: string;
-  preload: () => void;
+  preload: (pathname: string) => void;
 };
 
 const TARGETS: PrefetchTarget[] = [
@@ -30,6 +32,31 @@ const TARGETS: PrefetchTarget[] = [
     preload: () => {
       void loadPlayersPage().catch(() => undefined);
       void repository.listPlayers().catch(() => undefined);
+    },
+  },
+  {
+    key: '/characters',
+    match: path => path === '/characters' || path.startsWith('/characters/'),
+    preload: () => {
+      void loadCharactersPage().catch(() => undefined);
+      void repository.listCanonicalCharacters().catch(() => undefined);
+    },
+  },
+  {
+    key: '/character-cards',
+    match: path => path.startsWith('/character-cards/'),
+    preload: () => {
+      void loadCharactersPage().catch(() => undefined);
+    },
+  },
+  {
+    key: '/tierlists',
+    match: path => path === '/tierlists' || path.startsWith('/tierlists/'),
+    preload: path => {
+      void loadTierListsPage().catch(() => undefined);
+      const id = path.startsWith('/tierlists/') ? path.slice('/tierlists/'.length) : '';
+      if (id) void repository.getTierlist(decodeURIComponent(id)).catch(() => undefined);
+      else void repository.listTierlists().catch(() => undefined);
     },
   },
   {
@@ -84,7 +111,7 @@ export function prefetchRoute(href: string) {
   const target = TARGETS.find(entry => entry.match(pathname));
   if (!target || prefetched.has(target.key)) return;
   prefetched.add(target.key);
-  target.preload();
+  target.preload(pathname);
 }
 
 export function prefetchSearch() {

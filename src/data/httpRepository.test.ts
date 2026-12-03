@@ -55,13 +55,16 @@ describe('createApiRepository', () => {
     expect(new URL(fetchMock.mock.calls[1][0]).searchParams.get('page')).toBe('2');
   });
 
-  it('returns null for missing media and players', async () => {
+  it('returns null for missing public entities', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ detail: 'Not found' }, 404)));
     const api = createApiRepository('https://murrlestia.ru/api/v1');
 
     await expect(api.getMedia('missing')).resolves.toBeNull();
     await expect(api.getPlayer('missing')).resolves.toBeNull();
     await expect(api.getNews('missing')).resolves.toBeNull();
+    await expect(api.getCanonicalCharacter('missing')).resolves.toBeNull();
+    await expect(api.getCharacterCard('missing')).resolves.toBeNull();
+    await expect(api.getTierlist('missing')).resolves.toBeNull();
   });
 
   it('loads full news content, cover and tags, while preserving API errors', async () => {
@@ -138,6 +141,53 @@ describe('createApiRepository', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
+  });
+
+  it('loads canonical characters, role cards and tierlists with local links', async () => {
+    const canonical = {
+      id: 'furina', name: 'Фурина', game: 'genshin', image: '/furina.webp', availability: 'playable',
+      region: { id: 'fontaine', name: 'Фонтейн' }, element: { id: 'hydro', name: 'Гидро' },
+      gender: { id: 'female', name: 'Женский' }, affiliations: [],
+    };
+    const owner = { id: 1, name: 'Player', href: '/users/1' };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response([canonical]))
+      .mockResolvedValueOnce(response({ ...canonical, owners: [{ ...owner, characterId: 7, characterHref: '/character-cards/7', roleName: 'Фокалорс', isPrimary: true }], tags: [], media: [media] }))
+      .mockResolvedValueOnce(response({ id: 7, name: 'Фокалорс', catalogId: 'furina', gameCode: 'genshin', isPrimary: true, affiliations: [], owner, tags: [], media: [{ ...media, sourceUrl: null }] }))
+      .mockResolvedValueOnce(response([{ id: 3, title: 'List', owner, games: ['Genshin Impact'], rankedCount: 1, totalCount: 1, updatedAt: '2026-12-03', href: 'https://murrlestia.ru/tierlists/3', previewRows: [] }]))
+      .mockResolvedValueOnce(response({ id: 3, title: 'List', owner, games: ['Genshin Impact'], rankedCount: 1, totalCount: 1, updatedAt: '2026-12-03', href: '/tierlists/3', previewRows: [], entries: [], tierDescriptions: {} }));
+    vi.stubGlobal('fetch', fetchMock);
+    const api = createApiRepository('https://murrlestia.ru/api/v1');
+
+    expect(await api.listCanonicalCharacters()).toEqual([canonical]);
+    expect((await api.getCanonicalCharacter('furina'))?.owners[0].characterHref).toBe('/character-cards/7');
+    expect((await api.getCharacterCard('7'))?.media?.[0].sourceUrl).toBeUndefined();
+    expect((await api.listTierlists())?.[0].href).toBe('/tierlists/3');
+    expect((await api.getTierlist('3'))?.href).toBe('/tierlists/3');
+    expect(fetchMock.mock.calls.map(call => new URL(call[0]).pathname)).toEqual([
+      '/api/v1/character-catalog', '/api/v1/character-catalog/furina', '/api/v1/characters/7',
+      '/api/v1/tierlists', '/api/v1/tierlists/3',
+    ]);
+  });
+
+  it('links game birthdays to canonical pages and custom roles to player cards', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (input: string) => {
+      const kind = new URL(input).searchParams.get('type');
+      return response([kind === 'character_birthday' ? {
+        id: 'game', kind, title: 'Фурина', start: '2026-10-13', end: '2026-10-13',
+        gameCode: 'genshin', characterSlug: 'furina', href: 'https://murrlestia.ru/characters/7',
+      } : {
+        id: 'custom', kind, title: 'Custom', start: '2026-01-02', end: '2026-01-02',
+        characterSlug: 'community-custom', href: '/characters/8',
+      }]);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const api = createApiRepository('https://murrlestia.ru/api/v1');
+
+    const birthdays = await api.listCalendarBirthdays();
+
+    expect(birthdays.find(item => item.id === 'game')?.href).toBe('/characters/furina');
+    expect(birthdays.find(item => item.id === 'custom')?.href).toBe('/character-cards/8');
   });
 
   it('uses the public search endpoint and preserves the backend links', async () => {

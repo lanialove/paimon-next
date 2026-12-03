@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import type { CanonicalCharacter } from '../data/types';
+import {
+  characterBirthday,
+  characterGameName,
+  collectCharacterMetadata,
+  filterCanonicalCharacters,
+  knownMetadata,
+} from './characterCatalog';
+
+function character(id: string, overrides: Partial<CanonicalCharacter> = {}): CanonicalCharacter {
+  return {
+    id, name: id, game: 'genshin', image: `/${id}.webp`, availability: 'playable',
+    region: { id: 'mondstadt', name: 'Мондштадт' },
+    element: { id: 'anemo', name: 'Анемо' },
+    gender: { id: 'female', name: 'Женский' },
+    affiliations: [], ...overrides,
+  };
+}
+
+describe('characterCatalog', () => {
+  it('formats public game names and birthdays without inventing unknown data', () => {
+    expect(characterGameName('hsr')).toBe('Honkai: Star Rail');
+    expect(characterBirthday(character('hero', { birthDay: 3, birthMonth: 12 }))).toBe('3 декабря');
+    expect(characterBirthday(character('unknown'))).toBeUndefined();
+    expect(knownMetadata({ id: 'unknown', name: 'Неизвестно' })).toBeUndefined();
+  });
+
+  it('combines search with game, availability, region and element filters', () => {
+    const items = [
+      character('furina', { name: 'Фурина', birthDay: 13, birthMonth: 10 }),
+      character('capitano', { name: 'Капитано', availability: 'npc', region: { id: 'snezhnaya', name: 'Снежная' }, element: { id: 'cryo', name: 'Крио' } }),
+      character('robin', { name: 'Робин', game: 'hsr', region: { id: 'penacony', name: 'Пенакония' }, element: { id: 'physical', name: 'Физический' } }),
+    ];
+    const filters = { query: 'кап', game: 'genshin', availability: 'npc', region: 'snezhnaya', element: 'cryo' };
+    expect(filterCanonicalCharacters(items, filters).map(item => item.id)).toEqual(['capitano']);
+    expect(filterCanonicalCharacters(items, { ...filters, query: '', availability: '', region: '', element: '' })).toHaveLength(2);
+    expect(filterCanonicalCharacters(items, { query: 'робин', game: '', availability: '', region: '', element: '' }).map(item => item.id)).toEqual(['robin']);
+  });
+
+  it('collects only known sorted metadata', () => {
+    const items = [
+      character('b', { region: { id: 'unknown', name: 'Неизвестно' } }),
+      character('a', { region: { id: 'liyue', name: 'Ли Юэ' } }),
+      character('c', { region: { id: 'mondstadt', name: 'Мондштадт' } }),
+    ];
+    expect(collectCharacterMetadata(items, 'region').map(item => item.id)).toEqual(['liyue', 'mondstadt']);
+  });
+});

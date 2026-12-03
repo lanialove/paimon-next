@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { Link } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   AlertCircleIcon,
@@ -229,10 +230,14 @@ export function CalendarListSections({ sections, openedId, openedItemId, onOpen,
     {birthdays.length > 0 && <section className="calendar-card-section"><h2>Ближайшие дни рождения</h2>
       <ul className="calendar-birthdays">{birthdays.map(({ event }) => {
         const avatar = portrait(event);
-        return <li key={event.id}><div className="calendar-birthday-row card-surface" ref={measureCard}>
+        const href = event.playerSlug ? '/users/' + event.playerSlug : event.href?.startsWith('/') ? event.href : undefined;
+        const content = <>
           {avatar ? <SmoothImage framed frameClassName="calendar-birthday-avatar" skeletonShape="circle" src={avatar} alt="" /> : <HugeiconsIcon icon={BirthdayCakeIcon} size={32} />}
           <strong>{event.title}</strong><time dateTime={event.start}>{formatCalendarDate(event.start)}</time>
-        </div></li>;
+        </>;
+        return <li key={event.id}>{href
+          ? <Link to={href} className="calendar-birthday-row card-surface" ref={measureCard} aria-label={`${event.title}, открыть страницу`}>{content}</Link>
+          : <div className="calendar-birthday-row card-surface" ref={measureCard}>{content}</div>}</li>;
       })}</ul>
     </section>}
   </>;

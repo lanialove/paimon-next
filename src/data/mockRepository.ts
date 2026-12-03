@@ -98,7 +98,10 @@ function filterMedia(query: GalleryQuery) {
     .sort((a, b) => compareMediaItems(a, b, normalized.sort));
 }
 
-export const mockRepository: Omit<PaimonRepository, 'listCalendarEvents' | 'getCalendarVersion' | 'getInsights'> = {
+export const mockRepository: Omit<PaimonRepository,
+  'listCalendarEvents' | 'getCalendarVersion' | 'getInsights' | 'listCanonicalCharacters' |
+  'getCanonicalCharacter' | 'getCharacterCard' | 'listTierlists' | 'getTierlist'
+> = {
   async listMediaPage(query: GalleryQuery, page = 1) {
     const items = filterMedia(query);
     return { items: items.slice((page - 1) * 24, page * 24), page, pages: Math.max(Math.ceil(items.length / 24), 1), total: items.length };

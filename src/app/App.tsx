@@ -7,17 +7,24 @@ import { HomePage } from '../pages/HomePage';
 import { Skeleton } from '../components/Skeleton';
 import {
   loadCalendarPage,
+  loadCharactersPage,
   loadCommandsPage,
   loadGalleryPage,
   loadHelpPage,
   loadInsightsPage,
   loadNewsPage,
   loadPlayersPage,
+  loadTierListsPage,
 } from './prefetch';
 
 const GalleryPage = lazy(() => loadGalleryPage().then(m => ({ default: m.GalleryPage })));
 const PlayersPage = lazy(() => loadPlayersPage().then(m => ({ default: m.PlayersPage })));
 const PlayerRoute = lazy(() => loadPlayersPage().then(m => ({ default: m.PlayerRoute })));
+const CharactersPage = lazy(() => loadCharactersPage().then(m => ({ default: m.CharactersPage })));
+const CanonicalCharacterRoute = lazy(() => loadCharactersPage().then(m => ({ default: m.CanonicalCharacterRoute })));
+const CharacterCardRoute = lazy(() => loadCharactersPage().then(m => ({ default: m.CharacterCardRoute })));
+const TierListsPage = lazy(() => loadTierListsPage().then(m => ({ default: m.TierListsPage })));
+const TierListRoute = lazy(() => loadTierListsPage().then(m => ({ default: m.TierListRoute })));
 const CalendarPage = lazy(() => loadCalendarPage().then(m => ({ default: m.CalendarPage })));
 const InsightsPage = lazy(() => loadInsightsPage().then(m => ({ default: m.InsightsPage })));
 const CommandsPage = lazy(() => loadCommandsPage().then(m => ({ default: m.CommandsPage })));
@@ -82,6 +89,11 @@ export function App() {
         <Route path="/media/:id?" element={<GalleryPage />} />
         <Route path="/users" element={<PlayersPage />} />
         <Route path="/users/:slug" element={<PlayerRoute />} />
+        <Route path="/characters" element={<CharactersPage />} />
+        <Route path="/characters/:id" element={<CanonicalCharacterRoute />} />
+        <Route path="/character-cards/:id" element={<CharacterCardRoute />} />
+        <Route path="/tierlists" element={<TierListsPage />} />
+        <Route path="/tierlists/:id" element={<TierListRoute />} />
         <Route path="/insights" element={<InsightsPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/help" element={<HelpPage openSiteSearch={openSearch} />} />
@@ -94,4 +106,3 @@ export function App() {
     {!gallery && !calendar && !insights && <SiteFooter />}
   </MotionConfig>;
 }
-

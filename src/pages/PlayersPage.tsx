@@ -565,6 +565,9 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                         {character.description && <span className="player-card-meta">{character.description}</span>}
                       </span>
                     </ProfileItem>
+                    {character.catalogId && character.gameCode && <Link className="player-canonical-link" to={'/characters/' + encodeURIComponent(character.catalogId)}>
+                      Каноническая страница<HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
+                    </Link>}
                   </li>
                 ))}
               </ul>
