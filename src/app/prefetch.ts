@@ -5,6 +5,7 @@ export const loadPlayersPage = () => import('../pages/PlayersPage');
 export const loadCharactersPage = () => import('../pages/CharactersPage');
 export const loadTierListsPage = () => import('../pages/TierListsPage');
 export const loadCalendarPage = () => import('../pages/CalendarPage');
+export const loadLorePage = () => import('../pages/LorePage');
 export const loadInsightsPage = () => import('../pages/InsightsPage');
 export const loadCommandsPage = () => import('../pages/CommandsPage');
 export const loadNewsPage = () => import('../pages/NewsPage');
@@ -72,6 +73,14 @@ const TARGETS: PrefetchTarget[] = [
     match: path => path === '/calendar' || path.startsWith('/calendar/'),
     preload: () => {
       void loadCalendarPage().catch(() => undefined);
+    },
+  },
+  {
+    key: '/lore',
+    match: path => path === '/lore',
+    preload: () => {
+      void loadLorePage().catch(() => undefined);
+      void repository.getLore().catch(() => undefined);
     },
   },
   {

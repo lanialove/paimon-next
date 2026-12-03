@@ -294,6 +294,7 @@ export interface BotCommand {
 
 export interface PaimonRepository {
   getInsights(period: string): Promise<InsightsResponse>;
+  getLore(): Promise<LorePage>;
   listMediaPage(query: GalleryQuery, page?: number): Promise<Page<MediaItem>>;
   listMedia(query: GalleryQuery): Promise<MediaItem[]>;
   getMedia(id: string): Promise<MediaItem | null>;
@@ -345,4 +346,28 @@ export interface InsightsResponse {
     last_date: string | null;
     map: { nodes: InsightNode[]; edges: InsightEdge[] };
   };
+}
+
+export interface LoreGame {
+  key: string;
+  name: string;
+  title: string;
+  description: string;
+  entryCount: number;
+}
+
+export interface LoreEntry {
+  game: string;
+  date: string;
+  title: string;
+  text: string;
+  source: number;
+  sourceUrl: string;
+}
+
+export interface LorePage {
+  games: LoreGame[];
+  selectedGame: string;
+  selectedGameName: string;
+  entries: LoreEntry[];
 }

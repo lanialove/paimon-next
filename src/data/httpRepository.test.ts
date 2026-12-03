@@ -30,6 +30,15 @@ describe('createApiRepository', () => {
     expect(new URL(fetchMock.mock.calls[0][0]).pathname).toBe('/api/v1/insights');
   });
 
+  it('fetches and deduplicates concurrent lore requests', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response({ games: [], selectedGame: '', selectedGameName: 'Все игры', entries: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+    const api = createApiRepository('https://murrlestia.ru/api/v1');
+    await Promise.all([api.getLore(), api.getLore()]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(new URL(fetchMock.mock.calls[0][0]).pathname).toBe('/api/v1/lore');
+  });
+
   it('maps gallery filters and loads every page for the search index', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(response({ items: [{ ...media, author: null }], page: 1, pages: 2, total: 2 }))

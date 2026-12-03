@@ -99,7 +99,7 @@ function filterMedia(query: GalleryQuery) {
 }
 
 export const mockRepository: Omit<PaimonRepository,
-  'listCalendarEvents' | 'getCalendarVersion' | 'getInsights' | 'listCanonicalCharacters' |
+  'listCalendarEvents' | 'getCalendarVersion' | 'getInsights' | 'getLore' | 'listCanonicalCharacters' |
   'getCanonicalCharacter' | 'getCharacterCard' | 'listTierlists' | 'getTierlist'
 > = {
   async listMediaPage(query: GalleryQuery, page = 1) {
