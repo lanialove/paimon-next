@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowUp02Icon } from '@hugeicons/core-free-icons';
+import { AnchorIcon } from '@hugeicons/core-free-icons';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import './scroll-to-top.css';
 
@@ -60,7 +60,7 @@ export function ScrollToTopButton() {
           <motion.button
             ref={buttonRef}
             type="button"
-            className="scroll-top-btn island"
+            className="scroll-top-btn button button-light"
             aria-label="Наверх"
             title="Наверх"
             onClick={scrollToTop}
@@ -70,7 +70,7 @@ export function ScrollToTopButton() {
             transition={reduced ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             whileTap={reduced ? undefined : { scale: 0.94 }}
           >
-            <HugeiconsIcon icon={ArrowUp02Icon} size={20} aria-hidden="true" />
+            <HugeiconsIcon icon={AnchorIcon} size={20} aria-hidden="true" />
           </motion.button>
         )}
       </AnimatePresence>

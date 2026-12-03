@@ -17,16 +17,9 @@
   place-items: center;
   width: 3rem;
   height: 3rem;
+  min-height: 3rem;
   padding: 0;
-  border-radius: var(--radius-pill);
-  corner-shape: round;
-  color: var(--heading);
-  transition: background-color 140ms ease, border-color 140ms ease;
-}
-
-.scroll-top-btn:hover {
-  background: color-mix(in oklab, var(--glass-strong), white 6%);
-  border-color: var(--hairline-hover);
+  box-shadow: var(--shadow-md);
 }
 
 body:has(.site-search, .mobile-drawer, dialog[open]) .scroll-top-btn {
@@ -39,11 +32,12 @@ body:has(.site-search, .mobile-drawer, dialog[open]) .scroll-top-btn {
     bottom: calc(4.6rem + env(safe-area-inset-bottom));
     width: 2.75rem;
     height: 2.75rem;
+    min-height: 2.75rem;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (forced-colors: active) {
   .scroll-top-btn {
-    transition: none;
+    border: 1px solid CanvasText;
   }
 }
