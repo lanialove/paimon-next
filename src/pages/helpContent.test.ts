@@ -34,7 +34,7 @@ describe('helpContent', () => {
       { id: 'purpose', title: 'Быстрые ответы', level: 2 },
       { id: 'navigation', title: 'Навигация', level: 2 },
       { id: 'desktop-and-mobile', title: 'Компьютер и телефон', level: 3 },
-      { id: 'global-search', title: 'Быстрый поиск по сайту', level: 3 },
+      { id: 'global-search', title: 'Поиск по всему сайту', level: 3 },
     ]);
   });
 
@@ -51,5 +51,16 @@ describe('helpContent', () => {
   it('finds the profile answer from everyday wording', () => {
     expect(findHelpResults('как поменять аватар')[0]?.href).toBe('#profile-changes');
     expect(findHelpResults('сменить аву')[0]?.href).toBe('#profile-changes');
+  });
+
+  it.each([
+    ['как скачать тирлист', '#download-tierlist'],
+    ['показать всех персонажей', '#missing-character'],
+    ['как удалить работу', '#fix-data'],
+    ['как связаться с админом', '#feedback'],
+  ])('returns an actionable answer for «%s»', (query, anchor) => {
+    expect(findHelpResults(query)[0]?.href).toBe(anchor);
+    const { page, anchorId } = resolveHelpRoute(anchor);
+    expect('#' + (anchorId ?? page.id)).toBe(anchor);
   });
 });

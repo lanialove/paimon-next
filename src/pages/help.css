@@ -26,20 +26,6 @@
   padding: .25rem .25rem .5rem;
 }
 
-.help-sidebar-home {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
-  padding: .45rem .4rem;
-  margin-bottom: 1rem;
-  min-height: 2.75rem;
-  color: var(--heading);
-  font-size: 1.06rem;
-  font-weight: 600;
-}
-
-.help-sidebar-home svg { flex: none; }
-
 .help-topics {
   display: grid;
   gap: .15rem;
@@ -346,7 +332,6 @@
   .help-page { padding-top: calc(var(--nav-height) + var(--nav-top) + .45rem); }
   .help-layout { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
   .help-sidebar { position: static; max-height: none; overflow: visible; padding: 0; }
-  .help-sidebar-home,
   .help-sidebar:not([data-open]) .help-topics,
   .help-topic-children { display: none; }
   .help-menu-toggle {

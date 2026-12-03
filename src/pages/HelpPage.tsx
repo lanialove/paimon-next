@@ -108,10 +108,6 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
     <main id="main" className="help-page" ref={pageRef} tabIndex={-1}>
       <div className="help-layout">
         <aside className="help-sidebar" data-open={menuOpen || undefined}>
-          <Link className="help-sidebar-home" to="/help">
-            <HugeiconsIcon icon={BookOpen01Icon} size={20} aria-hidden="true" />
-            Центр помощи
-          </Link>
           <button
             type="button"
             className="help-menu-toggle"
@@ -157,7 +153,7 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
         <article className="help-article">
           <header className="help-intro">
             <h1 id={page.id} tabIndex={-1}>{heading}</h1>
-            <p className="help-lead">{page.lead}</p>
+            {page.lead && <p className="help-lead">{page.lead}</p>}
             <form
               className="help-search"
               role="search"
@@ -204,11 +200,11 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
           </header>
 
           <p className="sr-only" role="status">
-            {searching ? (results.length ? 'Найдено: ' + results.length : 'Совпадений в справке нет') : ''}
+            {searching ? (results.length ? 'Найдено: ' + results.length : 'Ничего не нашлось') : ''}
           </p>
           {searching && (
             <section className="help-results" id="help-search-results" aria-labelledby="help-results-heading">
-              <h2 id="help-results-heading">Результаты поиска</h2>
+              <h2 id="help-results-heading">{results.length ? 'Результаты поиска' : 'Ничего не нашлось'}</h2>
               {results.length ? (
                 <ul ref={resultsRef} className="help-results-list">
                   {results.map(result => {
@@ -232,8 +228,8 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
                 </ul>
               ) : (
                 <div className="help-empty">
-                  <p>Попробуйте короче, например «аватар» или «баннер».</p>
-                  <Link className="help-action" to="#feedback">Как обратиться за помощью</Link>
+                  <p>Попробуйте поискать по одному слову, например «аватар» или «баннер».</p>
+                  <Link className="help-action" to="#feedback">Как связаться с администратором</Link>
                 </div>
               )}
             </section>
@@ -309,7 +305,7 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
           {page.id !== 'feedback' && (
             <div className="help-contact">
               <h2>Остался вопрос?</h2>
-              <Link to="#feedback" className="help-inline-link">Как обратиться за помощью</Link>
+              <Link to="#feedback" className="help-inline-link">Как связаться с администратором</Link>
             </div>
           )}
         </aside>
