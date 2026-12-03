@@ -1,11 +1,12 @@
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
+import { flushSync } from 'react-dom';
 import { animate, motion, useReducedMotion } from 'motion/react';
 import { Toggle } from '@base-ui/react/toggle';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { FavouriteIcon, StarIcon, FullScreenIcon } from '@hugeicons/core-free-icons';
 import type { MediaItem } from '../data/types';
-import { artworkRow } from './galleryLayout';
+import { artworkRow, layoutGallery, visibleGalleryPositions } from './galleryLayout';
 import { MediaPreview, type MediaMeasure } from './MediaPreview';
 import { Skeleton } from './Skeleton';
 import { SmoothImage } from './SmoothImage';
@@ -220,7 +221,7 @@ export function MediaGridSkeleton({ count = 14, label }: { count?: number; label
   );
 }
 
-export function MediaGrid({
+function StaticMediaGrid({
   items,
   selected,
   search = '',
@@ -251,4 +252,165 @@ export function MediaGrid({
       <Artwork item={item} search={search} eager={index < eagerCount} key={item.id} onMeasure={onMeasure} />
     ))}
   </div>;
+}
+
+
+/** Virtualized only on the gallery page; the home showcase keeps its grid. */
+function VirtualMediaGrid({ items, selected, search = '', eagerCount = 8, onView }: {
+  items: MediaItem[]; selected?: MediaItem | null; search?: string; eagerCount?: number; onView?: () => void;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const [dimensions, setDimensions] = useState<Record<string, { width: number; height: number }>>({});
+  const [geometry, setGeometry] = useState({ width: 0, columns: 7, gap: 0, span: 3 });
+  const [viewport, setViewport] = useState({ top: 0, bottom: 0 });
+  const [panelHeight, setPanelHeight] = useState(0);
+  const [focusedId, setFocusedId] = useState<string>();
+  const anchor = useRef<{ id: string; top: number } | null>(null);
+  const previousSelection = useRef<string | undefined>(undefined);
+  const previousLayout = useRef<ReturnType<typeof layoutGallery> | null>(null);
+  const reduced = useReducedMotion();
+  const sourceItems = useRef({ items, selected });
+  sourceItems.current = { items, selected };
+  const measured = useMemo(() => items.map(item => dimensions[item.id] ? { ...item, ...dimensions[item.id] } : item), [items, dimensions]);
+  const list = useMemo(() => selected && !measured.some(item => item.id === selected.id)
+    ? [{ ...selected, ...dimensions[selected.id] }, ...measured] : measured, [measured, selected, dimensions]);
+  const measuredSelected = selected ? list.find(item => item.id === selected.id) : undefined;
+  const layout = useMemo(() => layoutGallery(list, geometry.columns, geometry.width, geometry.gap,
+    measuredSelected ? { id: measuredSelected.id, height: panelHeight, span: geometry.span, normalColumns: geometry.columns === 6 ? 7 : geometry.columns } : undefined),
+    [list, geometry, measuredSelected, panelHeight]);
+
+  const updateViewport = useCallback(() => {
+    const node = root.current;
+    if (!node) return;
+    const top = -node.getBoundingClientRect().top;
+    setViewport(current => Math.abs(current.top - top) < 0.5 && current.bottom === top + window.innerHeight
+      ? current : { top, bottom: top + window.innerHeight });
+  }, []);
+  useLayoutEffect(() => {
+    const node = root.current;
+    if (!node) return;
+    let frame = 0;
+    const update = () => {
+      const styles = getComputedStyle(node);
+      const columns = Number(styles.getPropertyValue('--columns')) || 7;
+      const gap = parseFloat(styles.columnGap) || 0;
+      const span = window.innerWidth <= 600 ? 2 : window.innerWidth <= 960 ? 2 : 3;
+      setGeometry(current => current.width === node.clientWidth && current.columns === columns && current.gap === gap && current.span === span
+        ? current : { width: node.clientWidth, columns, gap, span });
+      updateViewport();
+    };
+    const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    const observer = new ResizeObserver(schedule);
+    observer.observe(node);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); };
+  }, [updateViewport, Boolean(selected)]);
+
+  const onMeasure = useCallback<MediaMeasure>((id, width, height) => {
+    if (!(width > 0 && height > 0)) return;
+    const source = sourceItems.current.items.find(item => item.id === id) ?? sourceItems.current.selected;
+    if (source?.id === id && source.width && source.height && source.width > 0 && source.height > 0) return;
+    setDimensions(current => {
+      if (current[id]?.width === width && current[id]?.height === height) return current;
+      const node = root.current;
+      if (node && !anchor.current) {
+        const visible = Array.from(node.querySelectorAll<HTMLElement>('.art-tile'))
+          .filter(card => card.getBoundingClientRect().bottom > 0 && card.getBoundingClientRect().top < window.innerHeight)
+          .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+        if (visible?.dataset.artId) anchor.current = { id: visible.dataset.artId, top: visible.getBoundingClientRect().top };
+      }
+      return { ...current, [id]: { width, height } };
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    const node = root.current;
+    if (!node) return;
+    const selectedId = measuredSelected?.id;
+    const oldId = previousSelection.current;
+    const oldLayout = previousLayout.current;
+    if (oldId && !selectedId && oldLayout) {
+      const old = oldLayout.positions.find(position => position.id === oldId);
+      const now = layout.positions.find(position => position.id === oldId);
+      if (old && now) window.scrollBy({ top: now.y - old.y, behavior: 'instant' });
+    } else if (selectedId && selectedId !== oldId) {
+      const panel = node.querySelector<HTMLElement>('.selected-art');
+      if (panel) {
+        const box = panel.getBoundingClientRect();
+        const margin = parseFloat(getComputedStyle(panel).scrollMarginTop) || 0;
+        if (box.top < margin || box.top > window.innerHeight * 0.5) panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+    } else if (anchor.current) {
+      const card = Array.from(node.querySelectorAll<HTMLElement>('.art-tile')).find(el => el.dataset.artId === anchor.current?.id);
+      if (card) window.scrollBy({ top: card.getBoundingClientRect().top - anchor.current.top, behavior: 'instant' });
+    }
+    if (oldId !== selectedId && oldLayout && !reduced) {
+      for (const wrapper of Array.from(node.children) as HTMLElement[]) {
+        const tile = wrapper.querySelector<HTMLElement>('.art-tile');
+        if (!tile?.dataset.artId) continue;
+        const before = oldLayout.positions.find(position => position.id === tile.dataset.artId);
+        const after = layout.positions.find(position => position.id === tile.dataset.artId);
+        if (!before || !after) continue;
+        if (tile.dataset.artId === oldId) {
+          animate(tile, { opacity: [0.55, 1] }, { duration: 0.36, ease: 'easeOut' });
+          continue;
+        }
+        const dy = before.y - after.y;
+        const nearby = Math.abs(before.x - after.x) < 2 && Math.abs(dy) <= 180;
+        animate(tile, { y: [nearby ? dy : Math.sign(dy || 1) * 16, 0], opacity: [nearby ? 1 : 0.55, 1] },
+          { duration: 0.36, ease: [0.22, 1, 0.36, 1] });
+      }
+    }
+    anchor.current = null;
+    previousSelection.current = selectedId;
+    previousLayout.current = layout;
+    updateViewport();
+  }, [layout, measuredSelected?.id, reduced, updateViewport]);
+
+  useLayoutEffect(() => {
+    const panel = root.current?.querySelector<HTMLElement>('.selected-art');
+    if (!panel) { setPanelHeight(0); return; }
+    const update = () => setPanelHeight(panel.getBoundingClientRect().height);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [measuredSelected?.id, geometry.width, geometry.columns]);
+
+  const visible = visibleGalleryPositions(layout.positions, viewport.top, viewport.bottom);
+  const rendered = new Set(visible.map(position => position.id));
+  if (focusedId) rendered.add(focusedId);
+  if (measuredSelected) rendered.add(measuredSelected.id);
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+    const tile = (event.target as HTMLElement).closest<HTMLElement>('.art-tile');
+    if (!tile) return;
+    const index = list.findIndex(item => item.id === tile.dataset.artId);
+    const next = list[index + (event.shiftKey ? -1 : 1)];
+    if (!next || rendered.has(next.id) || next.id === measuredSelected?.id) return;
+    event.preventDefault();
+    flushSync(() => setFocusedId(next.id));
+    const nextTile = Array.from(root.current?.querySelectorAll<HTMLElement>('.art-tile') ?? []).find(card => card.dataset.artId === next.id);
+    nextTile?.querySelector<HTMLAnchorElement>('a')?.focus();
+  }
+  return <div ref={root} className={'art-wall art-wall--virtual' + (selected ? ' expanded' : '')}
+    style={{ height: layout.height }} onKeyDown={handleKeyDown}
+    onFocusCapture={event => setFocusedId((event.target as HTMLElement).closest<HTMLElement>('.art-tile')?.dataset.artId)}
+    onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusedId(undefined); }}>
+    {layout.positions.filter(position => rendered.has(position.id)).map(position => {
+      const item = list[position.index];
+      const style: CSSProperties = { position: 'absolute', left: position.x, top: position.y, width: position.width };
+      return <div key={item.id} style={style}>
+        {item.id === measuredSelected?.id
+          ? <SelectedArtwork item={item} search={search} onView={onView} onMeasure={onMeasure} />
+          : <Artwork item={item} search={search} eager={position.index < eagerCount} onMeasure={onMeasure} />}
+      </div>;
+    })}
+  </div>;
+}
+
+export function MediaGrid(props: { items: MediaItem[]; selected?: MediaItem | null; search?: string; eagerCount?: number; onView?: () => void; virtual?: boolean }) {
+  return props.virtual ? <VirtualMediaGrid {...props} /> : <StaticMediaGrid {...props} />;
 }
