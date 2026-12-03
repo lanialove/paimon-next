@@ -1,18 +1,22 @@
-import { createElement, useEffect, useId, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { createElement, lazy, Suspense, useEffect, useId, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { BrandLink } from '../components/BrandLink';
 import { Link, NavLink, useLocation } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Calendar03Icon, Cancel01Icon, Home01Icon, Image02Icon, Menu01Icon, Search01Icon, UserCircleIcon } from '@hugeicons/core-free-icons';
-import { accountEntry, adminEntry, galleryEntry, groups, legacyHref, navHref, utilityEntries, type NavEntry } from './navigation';
-import { SiteSearch } from './SiteSearch';
+import { accountEntry, adminEntry, galleryEntry, groups, helpEntry, navHref, utilityEntries, type NavEntry } from './navigation';
+import { loadSiteSearch, prefetchRoute, prefetchSearch } from './prefetch';
+import avatar from '../assets/paimon-avatar.webp';
+
+const SiteSearch = lazy(() => loadSiteSearch().then(m => ({ default: m.SiteSearch })));
 
 type OpenNavMenu = { label: string; source: 'hover' | 'press' };
 
 export function Destination({entry, children, className, onClick}: {entry:NavEntry; children:ReactNode; className?:string; onClick?:()=>void}) {
   const href = navHref(entry);
   if (!href) return null;
-  return entry.internal ? <NavLink to={href} className={className} onClick={onClick}>{children}</NavLink> :
+  return entry.internal ? <NavLink to={href} className={className} onClick={onClick}
+    onPointerEnter={() => prefetchRoute(href)} onFocus={() => prefetchRoute(href)}>{children}</NavLink> :
     <a href={href} className={className} onClick={onClick}>{children}</a>;
 }
 
@@ -45,7 +49,8 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
   const searchTrigger = useRef<HTMLButtonElement | null>(null);
   const gallery = pathname.startsWith('/media');
   const calendar = pathname.startsWith('/calendar');
-  const charactersHref = legacyHref('/characters');
+  const onHelpPage = pathname === helpEntry.href;
+  const helpLabel = onHelpPage && <Link className="header-section-name" to={helpEntry.href} onClick={dismiss}>{helpEntry.label}</Link>;
   const activeGroup = groups.find(group => group.entries.some(link => link.internal && (pathname === link.href || pathname.startsWith(link.href + '/'))));
   const highlighted = focused || hovered || menu?.label || (gallery ? galleryEntry.label : activeGroup?.label);
 
@@ -118,12 +123,19 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
     };
   }, []);
 
-  return <header className="site-header" data-scrolled={scrolled || undefined} data-drawer={drawer || undefined} ref={root}>
-    {search ? <SiteSearch close={close} /> : <>
+    const mediaNav = navItem(galleryEntry.label);
+    return <header className="site-header" data-scrolled={scrolled || undefined} data-drawer={drawer || undefined} ref={root}>
+    {search ? <Suspense fallback={<div className="site-search" role="search"><div className="search-field island" aria-busy="true" /></div>}><SiteSearch close={close} /></Suspense> : <>
       <div className="desktop-header">
-        <BrandLink />
+        <div className="header-brand">
+          <BrandLink />
+          {helpLabel}
+        </div>
         <nav aria-label="Основная навигация" className="desktop-nav header-pill" onPointerEnter={cancelHoverClose} onPointerLeave={leaveNav}>
-          <Link className="nav-link" aria-current={gallery ? 'page' : undefined} to="/media" {...navItem(galleryEntry.label)}>
+          <Link className="nav-link" aria-current={gallery ? 'page' : undefined} to="/media"
+            onPointerEnter={event => { mediaNav.onPointerEnter(event); prefetchRoute('/media'); }}
+            onFocus={event => { mediaNav.onFocus(event); prefetchRoute('/media'); }}
+            onBlur={mediaNav.onBlur}>
             {highlight(galleryEntry.label)}<span className="nav-label"><span>{galleryEntry.label}</span></span>
           </Link>
           {groups.map((entry, index) => {
@@ -159,13 +171,13 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
             {[adminEntry, ...utilityEntries].map(link => <Destination key={link.href} entry={link} className="icon-button">
               <UtilityIcon entry={link} active={link.internal === true && (pathname === link.href || pathname.startsWith(link.href + '/'))} /><span className="sr-only">{link.label}</span><span aria-hidden="true" className="icon-tip">{link.label}</span>
             </Destination>)}
-            <button type="button" className="icon-button utility-find" aria-label="Поиск" onClick={e=>find(e.currentTarget)}>
+            <button type="button" className="icon-button utility-find" aria-label="Поиск" onPointerEnter={prefetchSearch} onFocus={prefetchSearch} onClick={e=>find(e.currentTarget)}>
               <HugeiconsIcon icon={Search01Icon} size={17} aria-hidden="true" />
               <span aria-hidden="true" className="icon-tip">Поиск</span>
             </button>
           </motion.div>
           <Destination entry={accountEntry} className="account-link">
-            <img className="account-avatar" src="/assets/paimon-avatar.png" alt="" width={736} height={736} />
+            <img className="account-avatar" src={avatar} alt="" width={192} height={192} decoding="async" />
             <span className="sr-only">{accountEntry.label}</span>
             <span aria-hidden="true" className="icon-tip">{accountEntry.label}</span>
           </Destination>
@@ -174,6 +186,12 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
       <button type="button" className="mobile-menu header-pill" aria-label={drawer ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={drawer} aria-controls={drawerId} onClick={()=>setDrawer(!drawer)}>
         <HugeiconsIcon icon={drawer ? Cancel01Icon : Menu01Icon} size={20} aria-hidden="true" />
       </button>
+      {onHelpPage && (
+        <div className="header-brand mobile-help-brand">
+          <BrandLink />
+          {helpLabel}
+        </div>
+      )}
       <AnimatePresence>
         {drawer && <motion.nav id={drawerId} className="mobile-drawer surface-panel" aria-label="Все разделы"
           initial={reduced ? false : {opacity:0,y:-6,scale:0.98}}
@@ -183,7 +201,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
           <div className="mobile-drawer-top">
             <BrandLink onClick={dismiss} />
             <Destination entry={accountEntry} className="mobile-account" onClick={dismiss}>
-              <img className="account-avatar" src="/assets/paimon-avatar.png" alt="" width={736} height={736} />
+              <img className="account-avatar" src={avatar} alt="" width={192} height={192} decoding="async" fetchPriority="low" />
               <span className="sr-only">{accountEntry.label}</span>
             </Destination>
           </div>
@@ -194,12 +212,10 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
       </AnimatePresence>
       <nav className="mobile-bar" aria-label="Быстрая навигация"><div className="mobile-tabs island">
         <Link to="/" aria-label="Главная" aria-current={pathname === '/' ? 'page' : undefined}><HugeiconsIcon icon={Home01Icon} size={20} aria-hidden="true" /></Link>
-        <Link to="/media" aria-label="Галерея" aria-current={gallery ? 'page' : undefined}><HugeiconsIcon icon={Image02Icon} size={20} aria-hidden="true" /></Link>
-        {charactersHref ?
-          <a href={charactersHref} aria-label="Персонажи"><HugeiconsIcon icon={UserCircleIcon} size={20} aria-hidden="true" /></a> :
-          <NavLink to="/users" aria-label="Игроки"><HugeiconsIcon icon={UserCircleIcon} size={20} aria-hidden="true" /></NavLink>}
-        <Link to="/calendar" aria-label="Календарь" aria-current={calendar ? 'page' : undefined}><HugeiconsIcon icon={Calendar03Icon} size={20} aria-hidden="true" /></Link>
-      </div><button type="button" aria-label="Поиск" className="mobile-find island" onClick={e=>find(e.currentTarget)}><HugeiconsIcon icon={Search01Icon} size={20} aria-hidden="true" /></button></nav>
+        <Link to="/media" aria-label="Галерея" aria-current={gallery ? 'page' : undefined} onPointerEnter={() => prefetchRoute('/media')} onFocus={() => prefetchRoute('/media')}><HugeiconsIcon icon={Image02Icon} size={20} aria-hidden="true" /></Link>
+        <Link to="/characters" aria-label="Персонажи" aria-current={pathname.startsWith('/characters') ? 'page' : undefined} onPointerEnter={() => prefetchRoute('/characters')} onFocus={() => prefetchRoute('/characters')}><HugeiconsIcon icon={UserCircleIcon} size={20} aria-hidden="true" /></Link>
+        <Link to="/calendar" aria-label="Календарь" aria-current={calendar ? 'page' : undefined} onPointerEnter={() => prefetchRoute('/calendar')} onFocus={() => prefetchRoute('/calendar')}><HugeiconsIcon icon={Calendar03Icon} size={20} aria-hidden="true" /></Link>
+      </div><button type="button" aria-label="Поиск" className="mobile-find island" onPointerEnter={prefetchSearch} onFocus={prefetchSearch} onClick={e=>find(e.currentTarget)}><HugeiconsIcon icon={Search01Icon} size={20} aria-hidden="true" /></button></nav>
     </>}
   </header>;
 }

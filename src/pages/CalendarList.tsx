@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { Link } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   AlertCircleIcon,
@@ -21,6 +22,8 @@ import { GameMark } from './CalendarGameMark';
 import { formatCalendarDate, formatCalendarRange } from './calendarLayout';
 import { calendarBannerTitle, calendarListSections, calendarTiming, calendarVersionProgress, groupCalendarBanners, calendarActivityGroup, type CalendarSection } from './calendarListLayout';
 import './calendar-list.css';
+
+const endDateTime = new Intl.DateTimeFormat('ru', { dateStyle: 'long', timeStyle: 'short' });
 
 const sectionIcons = {
   character: UserGroupIcon,
@@ -227,10 +230,14 @@ export function CalendarListSections({ sections, openedId, openedItemId, onOpen,
     {birthdays.length > 0 && <section className="calendar-card-section"><h2>Ближайшие дни рождения</h2>
       <ul className="calendar-birthdays">{birthdays.map(({ event }) => {
         const avatar = portrait(event);
-        return <li key={event.id}><div className="calendar-birthday-row card-surface" ref={measureCard}>
+        const href = event.playerSlug ? '/users/' + event.playerSlug : event.href?.startsWith('/') ? event.href : undefined;
+        const content = <>
           {avatar ? <SmoothImage framed frameClassName="calendar-birthday-avatar" skeletonShape="circle" src={avatar} alt="" /> : <HugeiconsIcon icon={BirthdayCakeIcon} size={32} />}
           <strong>{event.title}</strong><time dateTime={event.start}>{formatCalendarDate(event.start)}</time>
-        </div></li>;
+        </>;
+        return <li key={event.id}>{href
+          ? <Link to={href} className="calendar-birthday-row card-surface" ref={measureCard} aria-label={`${event.title}, открыть страницу`}>{content}</Link>
+          : <div className="calendar-birthday-row card-surface" ref={measureCard}>{content}</div>}</li>;
       })}</ul>
     </section>}
   </>;
@@ -319,7 +326,7 @@ function CardTiming({ timing, date, end, endsAt }: {
   const percent = Math.ceil(timing.remaining * 100);
   return (
     <span className="calendar-card-progress" data-urgent={timing.urgent || undefined}>
-      <span className="sr-only">Окончание: {endsAt !== undefined ? new Intl.DateTimeFormat('ru', { dateStyle: 'long', timeStyle: 'short' }).format(endsAt) : formatCalendarDate(end, true)}</span>
+      <span className="sr-only">Окончание: {endsAt !== undefined ? endDateTime.format(endsAt) : formatCalendarDate(end, true)}</span>
       <span className="sr-only">Осталось {percent}% времени{timing.urgent ? ', меньше трёх дней' : ''}</span>
       <span className="calendar-card-track" aria-hidden="true" style={{ '--remaining': `${timing.remaining * 100}%` } as CSSProperties} />
       {timing.urgent ? <HugeiconsIcon icon={AlertCircleIcon} size={13} aria-hidden="true" /> : null}

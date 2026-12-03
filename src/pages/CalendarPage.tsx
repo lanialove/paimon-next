@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -55,11 +55,12 @@ export function CalendarPage() {
   const [pickerMonth, setPickerMonth] = useState(() => todayISO().slice(0, 7));
   const [menuView, setMenuView] = useState<FilterView>('root');
   const scroller = useRef<HTMLDivElement | null>(null);
+  const todayColumn = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement | null>(null);
   const filterButton = useRef<HTMLButtonElement | null>(null);
   const backButton = useRef<HTMLButtonElement | null>(null);
   const drag = useRef<{ pointerId: number; x: number; left: number; moved: boolean } | null>(null);
-  const [frame, setFrame] = useState<{ start: string; end: string } | null>(null);
+  const [away, setAway] = useState(false);
   const [detailSelection, setDetailSelection] = useState<{ id: string; itemId?: string }>();
   const detailId = detailSelection?.id;
   const [jumpToBanners, setJumpToBanners] = useState(false);
@@ -80,7 +81,7 @@ export function CalendarPage() {
   const selectedTypes = params.getAll('type').filter((value, index, all): value is CalendarKind => calendarKinds.includes(value as CalendarKind) && all.indexOf(value) === index);
   const explicitView = params.get('view');
   const view: 'list' | 'timeline' = explicitView === 'list' || explicitView === 'timeline' ? explicitView : mobile ? 'list' : (savedView ?? 'timeline');
-  const bounds = useMemo(() => events ? calendarBounds(events, anchor, selectedGames, selectedTypes) : null, [events, anchor, params, games]);
+  const bounds = useMemo(() => events && view === 'timeline' ? calendarBounds(events, anchor, selectedGames, selectedTypes) : null, [events, view, anchor, params, games]);
   const layout = useMemo(() => events && bounds ? layoutCalendar(events, { ...bounds, game: selectedGames, type: selectedTypes }) : null, [events, bounds, params, games]);
   const sections = events && view === 'list' ? calendarListSections(events, listGames, [], now) : [];
   const matchingEvents = events?.some(event => calendarEventMatches(event, listGames, [])) ?? false;
@@ -89,7 +90,6 @@ export function CalendarPage() {
     const birthdays = layout?.lanes.find(lane => lane.id === 'birthdays');
     return new Set(birthdays?.spans.map(span => span.startIndex));
   }, [layout]);
-  const away = frame !== null && (today < frame.start || today > frame.end);
 
   useEffect(() => { document.title = 'Календарь — Paimon'; }, []);
   useEffect(() => {
@@ -137,8 +137,21 @@ export function CalendarPage() {
     const node = scroller.current;
     if (!node || !bounds) return;
     placeDate(node, anchor);
-    rememberFrame(node, setFrame);
   }, [anchor, bounds, view]);
+  useEffect(() => {
+    const root = scroller.current;
+    const column = todayColumn.current;
+    if (!root || !bounds) return;
+    if (!column) {
+      setAway(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting), {
+      root, rootMargin: '0px -1px',
+    });
+    observer.observe(column);
+    return () => observer.disconnect();
+  }, [bounds, today]);
   useEffect(() => {
     if (!filtersOpen) return;
     const handlePointerDown = (event: PointerEvent) => {
@@ -296,7 +309,7 @@ export function CalendarPage() {
       <h1 className="sr-only">Игровые события</h1>
       {view === 'list' ? <CalendarConstellation game={selectedListGame} /> : null}
       {failed ? <p className="calendar-message" role="alert">Не удалось загрузить календарь.</p> : null}
-      {!failed && !layout ? <CalendarLoadingSkeleton view={view} /> : null}
+      {!failed && !events ? <CalendarLoadingSkeleton view={view} /> : null}
 
       {view === 'list' && events ? (
         <section className="calendar-list" aria-label="Список игровых событий">
@@ -326,9 +339,6 @@ export function CalendarPage() {
           ref={scroller}
           tabIndex={0}
           aria-label="Лента календаря"
-          onScroll={event => {
-            rememberFrame(event.currentTarget, setFrame);
-          }}
           onPointerDown={startDrag}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
@@ -349,6 +359,7 @@ export function CalendarPage() {
               return (
                 <div
                   key={date}
+                  ref={date === today ? todayColumn : undefined}
                   className={'calendar-date' + (date === today ? ' is-today' : '')}
                   style={{ gridColumn: index + 1, gridRow: 1 }}
                   data-date={date}
@@ -700,9 +711,14 @@ function TimelineBar({ span, avatar, opened, onOpen }: {
 }) {
   const { event } = span;
   const person = event.kind === 'player_birthday' || event.kind === 'character_birthday';
-  if (event.kind === 'character_birthday') return <div className="calendar-bar calendar-bar--static" style={{ gridColumn: `${span.startIndex + 1} / ${span.endIndex + 2}` }} data-kind={event.kind}>
-    <PersonFace name={event.title} src={avatar} /><span className="calendar-bar-copy"><span className="calendar-bar-title">{event.title}</span></span>
-  </div>;
+  if (event.kind === 'character_birthday') {
+    const href = birthdayHref(event);
+    const content = <><PersonFace name={event.title} src={avatar} /><span className="calendar-bar-copy"><span className="calendar-bar-title">{event.title}</span></span></>;
+    const style = { gridColumn: `${span.startIndex + 1} / ${span.endIndex + 2}` };
+    if (href?.internal) return <Link to={href.href} className="calendar-bar calendar-bar--static" style={style} data-kind={event.kind} aria-label={`${event.title}, открыть страницу`}>{content}</Link>;
+    if (href) return <a href={href.href} className="calendar-bar calendar-bar--static" style={style} data-kind={event.kind}>{content}</a>;
+    return <div className="calendar-bar calendar-bar--static" style={style} data-kind={event.kind}>{content}</div>;
+  }
   return (
     <button
       type="button"
@@ -742,7 +758,7 @@ function portraitOf(event: CalendarEvent, players: PlayerSummary[]): string | un
 function birthdayHref(event: CalendarEvent): { href: string; internal: boolean } | null {
   if (event.kind !== 'player_birthday' && event.kind !== 'character_birthday') return null;
   if (event.playerSlug) return { href: '/users/' + event.playerSlug, internal: true };
-  if (event.href) return { href: event.href, internal: false };
+  if (event.href) return { href: event.href, internal: event.href.startsWith('/') };
   return null;
 }
 
@@ -754,23 +770,4 @@ function placeDate(node: HTMLElement, date: string) {
   const centered = left - (node.clientWidth - columnBox.width) / 2;
   const max = Math.max(0, node.scrollWidth - node.clientWidth);
   node.scrollLeft = Math.min(Math.max(0, centered), max);
-}
-
-function readFrame(node: HTMLElement): { start: string; end: string } | null {
-  const columns = [...node.querySelectorAll<HTMLElement>('.calendar-date')];
-  if (columns.length === 0) return null;
-  const view = node.getBoundingClientRect();
-  const shown = columns.filter(column => {
-    const rect = column.getBoundingClientRect();
-    return rect.right > view.left + 1 && rect.left < view.right - 1;
-  });
-  const start = shown[0]?.dataset.date;
-  const end = shown.at(-1)?.dataset.date;
-  return start && end ? { start, end } : null;
-}
-
-function rememberFrame(node: HTMLElement, update: (value: { start: string; end: string } | ((current: { start: string; end: string } | null) => { start: string; end: string } | null)) => void) {
-  const next = readFrame(node);
-  if (!next) return;
-  update(current => current?.start === next.start && current.end === next.end ? current : next);
 }

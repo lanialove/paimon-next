@@ -1180,7 +1180,7 @@ export function GalleryDateRangePicker({
         )}
       </div>
 
-      <div className="calendar-picker-head gallery-picker-head">
+      <div className="gallery-picker-head">
         <button type="button" aria-label="Предыдущий месяц" disabled={!canPrevious} onClick={() => onMonthChange(previous)}>
           <HugeiconsIcon icon={ArrowLeft01Icon} size={17} aria-hidden="true" />
         </button>
@@ -1190,11 +1190,11 @@ export function GalleryDateRangePicker({
         </button>
       </div>
 
-      <div className="calendar-picker-week gallery-picker-week">
+      <div className="gallery-picker-week">
         {WEEKDAYS.map(day => <span key={day}>{day}</span>)}
       </div>
 
-      <div className="calendar-picker-grid gallery-picker-grid">
+      <div className="gallery-picker-grid">
         {cells.map(date => {
           if (!date.startsWith(month)) return <span key={date} />;
           const future = date > today;

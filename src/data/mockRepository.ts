@@ -1,5 +1,5 @@
 import type { CatalogCharacter, GalleryQuery, GameInfo, MediaItem, NewsItem, PaimonRepository, TagInfo } from './types';
-import { botCommands } from './botCommands';
+import { listBotCommands } from './botCommands';
 import {
   buildGalleryTaxonomy,
   compareMediaItems,
@@ -98,7 +98,10 @@ function filterMedia(query: GalleryQuery) {
     .sort((a, b) => compareMediaItems(a, b, normalized.sort));
 }
 
-export const mockRepository: Omit<PaimonRepository, 'listCalendarEvents' | 'getCalendarVersion' | 'getInsights'> = {
+export const mockRepository: Omit<PaimonRepository,
+  'listCalendarEvents' | 'getCalendarVersion' | 'getInsights' | 'getLore' | 'listCanonicalCharacters' |
+  'getCanonicalCharacter' | 'getCharacterCard' | 'listTierlists' | 'getTierlist'
+> = {
   async listMediaPage(query: GalleryQuery, page = 1) {
     const items = filterMedia(query);
     return { items: items.slice((page - 1) * 24, page * 24), page, pages: Math.max(Math.ceil(items.length / 24), 1), total: items.length };
@@ -134,7 +137,5 @@ export const mockRepository: Omit<PaimonRepository, 'listCalendarEvents' | 'getC
   async search(query) {
     return { query, groups: {} };
   },
-  async listBotCommands() {
-    return botCommands.map(command => ({ ...command, example: { ...command.example } }));
-  },
+  listBotCommands,
 };

@@ -1,20 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDownDoubleIcon, ArrowRight01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { MediaGrid, MediaGridSkeleton } from '../components/MediaGrid';
+import { MediaGridSkeleton } from '../components/MediaGridSkeleton';
 import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
 import { repository } from '../data/repository';
 import type { CalendarEvent, MediaItem, NewsDetails } from '../data/types';
-import { listLiveCalendarGameEvents } from '../data/liveCalendar';
-import { CalendarEventDialog } from './CalendarDetailDialog';
+import hero1280 from '../assets/hero-1280.webp';
+import hero1920 from '../assets/hero-1920.webp';
+import hero2560 from '../assets/hero-2560.webp';
+import hero3840 from '../assets/hero-3840.webp';
+import avatar from '../assets/paimon-avatar.webp';
+import { prefetchRoute, prefetchSearch } from '../app/prefetch';
 import { calendarKindLabel, formatCalendarRange, todayISO } from './calendarLayout';
-import './news.css';
 import './home.css';
 
+const MediaGrid = lazy(() => import('../components/MediaGrid').then(m => ({ default: m.MediaGrid })));
+const CalendarEventDialog = lazy(() => import('./CalendarDetailDialog').then(m => ({ default: m.CalendarEventDialog })));
+
+const heroSources = [`${hero1280} 1280w`, `${hero1920} 1920w`, `${hero2560} 2560w`, `${hero3840} 3840w`].join(', ');
 const revealEase = [.22, 1, .36, 1] as const;
 const titleReveal = { opacity: 1, y: 0, filter: 'blur(0px)' };
 const contentViewport = { once: true, amount: .18, margin: '0px 0px -32px 0px' } as const;
@@ -45,12 +52,14 @@ function HomeHero({ openSearch }: { openSearch: () => void }) {
   const artScale = useTransform(scrollYProgress, [0, 1], [1, 1.22]);
 
   return <section ref={heroRef} className="hero" aria-labelledby="hero-title">
-    <motion.div className="hero-art" aria-hidden="true" style={reduced ? undefined : { y: artY, scale: artScale }} />
+    <motion.div className="hero-art" aria-hidden="true" style={reduced ? undefined : { y: artY, scale: artScale }}>
+      <SmoothImage src={hero1920} srcSet={heroSources} sizes="max(112vw, 177.78dvh)" alt="" width={3840} height={2160} priority />
+    </motion.div>
     {visible && !reduced && <><ShootingStar side="right" delay={1.9} /><ShootingStar side="left" delay={7.9} /></>}
     <div className="hero-copy">
       <h1 id="hero-title">
-        <motion.span className="hero-title-line" initial={reduced ? false : { opacity: 0, y: 18, filter: 'blur(10px)' }} animate={titleReveal}
-          transition={{ type: 'tween', duration: .9, delay: .28, ease: revealEase }}>Летопись нашего</motion.span>{' '}
+        <motion.span className="hero-title-line" initial={reduced ? false : { opacity: .72, y: 8 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ type: 'tween', duration: .6, ease: revealEase }}>Летопись нашего</motion.span>{' '}
         <motion.em initial={reduced ? false : { opacity: 0, y: 14, filter: 'blur(10px)' }} animate={titleReveal}
           transition={{ type: 'tween', duration: .94, delay: .49, ease: revealEase }}>
           Тейвата
@@ -62,9 +71,9 @@ function HomeHero({ openSearch }: { openSearch: () => void }) {
       </h1>
       <motion.div className="hero-actions" initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'tween', duration: .58, delay: .64, ease: revealEase }}>
-        <span className="hero-action"><Link to="/media" className="button button-light">Галерея</Link></span>
-        <span className="hero-action"><Link to="/users" className="button button-light">Игроки</Link></span>
-        <span className="hero-action"><button type="button" className="button button-glass icon-button" aria-label="Поиск" onClick={openSearch}><HugeiconsIcon icon={Search01Icon} size={20} /></button></span>
+        <span className="hero-action"><Link to="/media" className="button button-light" onPointerEnter={() => prefetchRoute('/media')} onFocus={() => prefetchRoute('/media')}>Галерея</Link></span>
+        <span className="hero-action"><Link to="/users" className="button button-light" onPointerEnter={() => prefetchRoute('/users')} onFocus={() => prefetchRoute('/users')}>Игроки</Link></span>
+        <span className="hero-action"><button type="button" className="button button-glass icon-button" aria-label="Поиск" onPointerEnter={prefetchSearch} onFocus={prefetchSearch} onClick={openSearch}><HugeiconsIcon icon={Search01Icon} size={20} /></button></span>
       </motion.div>
     </div>
     <a className="hero-scroll" href="#hello">
@@ -122,7 +131,8 @@ function HomeEvents() {
     if (!near) return;
     let active = true;
     setEvents(null); setFailed(false);
-    listLiveCalendarGameEvents(game).then(items => { if (active) setEvents(items); })
+    import('../data/liveCalendar').then(module => module.listLiveCalendarGameEvents(game))
+      .then(items => { if (active) setEvents(items); })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [game, near, retry]);
@@ -136,7 +146,7 @@ function HomeEvents() {
         {event.image && <SmoothImage src={event.image} alt="" loading="lazy" />}
         <span className="home-event-shade" /><span className="home-event-copy"><small>{calendarKindLabel[event.kind]}　{formatCalendarRange(event.start, event.end)}</small><strong>{event.title}</strong></span>
       </motion.button>)}</div> : <p className="home-empty">Пока нет активных и ближайших событий.</p>}
-    <AnimatePresence>{detail && <CalendarEventDialog event={detail} profile={null} onClose={() => setDetail(undefined)} />}</AnimatePresence>
+    <AnimatePresence>{detail && <Suspense fallback={null}><CalendarEventDialog event={detail} profile={null} onClose={() => setDetail(undefined)} /></Suspense>}</AnimatePresence>
   </section>;
 }
 
@@ -147,17 +157,25 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
   const [newsFailed, setNewsFailed] = useState(false);
   const [mediaRetry, setMediaRetry] = useState(0);
   const [newsRetry, setNewsRetry] = useState(0);
+  const gallerySection = useRef<HTMLElement>(null);
+  const newsSection = useRef<HTMLElement>(null);
+  const galleryNear = useInView(gallerySection, { once: true, margin: '500px' });
+  const newsNear = useInView(newsSection, { once: true, margin: '500px' });
   const reduced = useReducedMotion();
   useEffect(() => {
     document.title = 'Paimon — летопись сообщества';
+  }, []);
+  useEffect(() => {
+    if (!galleryNear) return;
     let active = true;
     setMediaFailed(false); setMedia(null);
     repository.listMediaPage({ sort: 'newest' })
       .then(result => { if (active) setMedia(result.items.slice(0, 6)); })
       .catch(() => { if (active) setMediaFailed(true); });
     return () => { active = false; };
-  }, [mediaRetry]);
+  }, [galleryNear, mediaRetry]);
   useEffect(() => {
+    if (!newsNear) return;
     let active = true;
     setNewsFailed(false); setNews(null);
     repository.listNews()
@@ -166,12 +184,12 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
         if (active) setNews(details.filter((post): post is NewsDetails => post !== null));
       }).catch(() => { if (active) setNewsFailed(true); });
     return () => { active = false; };
-  }, [newsRetry]);
+  }, [newsNear, newsRetry]);
   return <main id="main">
     <HomeHero openSearch={openSearch} />
     <section className="intro section" id="hello">
       <div className="intro-content">
-        <motion.img className="intro-avatar" src="/assets/paimon-avatar.png" alt="" width="72" height="72" {...revealOnScroll(reduced, 0, true)} />
+        <motion.img className="intro-avatar" src={avatar} alt="" width="72" height="72" loading="lazy" {...revealOnScroll(reduced, 0, true)} />
         <div><motion.h2 {...revealOnScroll(reduced, .05, true)}>Паймон на связи!</motion.h2>
           <motion.p {...revealOnScroll(reduced, .1, true)}>Для меня сделали самый настоящий сайт!</motion.p>
           <motion.p {...revealOnScroll(reduced, .15, true)}>Тут есть всё-всё! Рисунки, видео, лор и мемы. Даже помолиться можно! А ещё мы записали персонажей и участников. Вы тут все вместе прямо как в одном домике!</motion.p>
@@ -185,16 +203,16 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
         }}>✧</motion.span>)}
       </motion.div>
     </section>
-    <section className="content-section section" aria-labelledby="news-title" aria-busy={!newsFailed && news === null}>
+    <section ref={newsSection} className="content-section section" aria-labelledby="news-title" aria-busy={newsNear && !newsFailed && news === null}>
       <motion.div className="section-heading home-reveal" {...revealOnScroll(reduced)}><h2 id="news-title">Новости</h2><HomeSectionLink to="/news">Все новости</HomeSectionLink></motion.div>
       {newsFailed ? <p className="load-error" role="status">Не удалось загрузить новости. <button onClick={() => setNewsRetry(value => value + 1)}>Попробовать снова</button></p> : <div className="home-news-grid">
         {news === null ? <><span className="sr-only">Загружаем новости</span><HomeNewsSkeleton /><HomeNewsSkeleton /></> : news.length ? news.map((post, index) => <HomeNewsCard key={post.id} post={post} delay={index * .08} />) : <p className="home-empty">Пока нет новостей.</p>}
       </div>}
     </section>
     <HomeEvents />
-    <section className="content-section section home-gallery" aria-labelledby="gallery-title" aria-busy={!mediaFailed && media === null}>
+    <section ref={gallerySection} className="content-section section home-gallery" aria-labelledby="gallery-title" aria-busy={galleryNear && !mediaFailed && media === null}>
       <motion.div className="section-heading home-reveal" {...revealOnScroll(reduced)}><div><p className="section-kicker">Коллекция сообщества</p><h2 id="gallery-title">Недавно в галерее</h2></div><HomeSectionLink to="/media">Вся галерея</HomeSectionLink></motion.div>
-      {mediaFailed ? <p className="load-error" role="status">Не удалось загрузить материалы галереи. <button onClick={() => setMediaRetry(value => value + 1)}>Попробовать снова</button></p> : media === null ? <MediaGridSkeleton count={6} /> : media.length ? <motion.div className="home-reveal" {...revealOnScroll(reduced)}><MediaGrid items={media} eagerCount={6} /></motion.div> : <p className="home-empty">Пока в галерее нет работ.</p>}
+      {mediaFailed ? <p className="load-error" role="status">Не удалось загрузить материалы галереи. <button onClick={() => setMediaRetry(value => value + 1)}>Попробовать снова</button></p> : media === null ? <MediaGridSkeleton count={6} /> : media.length ? <motion.div className="home-reveal" {...revealOnScroll(reduced)}><Suspense fallback={<MediaGridSkeleton count={6} />}><MediaGrid items={media} eagerCount={6} /></Suspense></motion.div> : <p className="home-empty">Пока в галерее нет работ.</p>}
     </section>
   </main>;
 }

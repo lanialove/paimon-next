@@ -6,7 +6,11 @@
   width: max(112%, calc(100dvh * 16 / 9));
   translate: -55% 0;
   transform-origin: 55% 50%;
-  background: url('/assets/hero.png') center / cover no-repeat;
+}
+.hero-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .hero-comet {
   position: absolute;
@@ -49,13 +53,19 @@
 .home-section-link svg { flex: none; transition: translate 220ms cubic-bezier(.22, 1, .36, 1); }
 .intro .sparkles { display: flex; justify-content: center; gap: .7rem; }
 
-.home-news-grid { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: stretch; }
+.home-news-tile { position:relative; isolation:isolate; display:flex; align-items:flex-end; overflow:hidden; min-width:0; aspect-ratio:16 / 10; padding:clamp(1rem, 1.5vw, 1.5rem); background:var(--surface); }
+.home-news-tile-backdrop { position:absolute; inset:-12px; z-index:-3; background-size:cover; background-position:center; filter:blur(12px) brightness(.7); }
+.home-news-tile > img { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:contain; }
+.home-news-tile-shade { position:absolute; inset:0; z-index:-1; background:linear-gradient(to bottom, transparent 30%, rgb(0 0 0 / .72) 100%); }
+.home-news-tile h3 { margin:0; color:white; font:500 clamp(1.05rem,1.5vw,1.5rem)/1.25 var(--font-sans); letter-spacing:-.02em; text-shadow:0 1px 4px rgb(0 0 0 / .45); }
+.home-news-tile > .skeleton:not(.skeleton--fill) { z-index:1; }
+.home-news-grid { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: stretch; }
 .home-news-grid .home-news-tile { aspect-ratio: auto; min-height: clamp(240px, 30vw, 460px); }
 .home-news-grid a.home-news-tile, button.home-event-card { transition: scale 160ms ease-out; }
 .home-news-grid a.home-news-tile > img, button.home-event-card > img { transition: scale 420ms cubic-bezier(.22, 1, .36, 1), opacity 220ms ease-out; }
 .home-news-grid .home-news-tile h3, .home-event-copy strong { transition: color 160ms ease-out; }
 .home-game-picker { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1.25rem; }
-.home-game-picker button, .search-filters button, .search-recent button { border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--text); padding:.65rem 1rem; transition:background 150ms ease, transform 150ms ease; }
+.home-game-picker button, .search-filters button, .search-recent button { border:1px solid var(--line); border-radius:var(--radius-pill); background:var(--surface); color:var(--text); padding:.65rem 1rem; transition:background 150ms ease, transform 150ms ease; }
 .home-game-picker button { min-height: 44px; transition: background-color 160ms ease-out, color 160ms ease-out, border-color 160ms ease-out, scale 160ms ease-out; }
 .home-game-picker button[aria-pressed=true], .search-filters button[aria-pressed=true] { background:var(--pill); color:var(--bg); }
 .home-game-picker button:active { background-color: var(--amber-press); color: var(--bg); }
@@ -63,14 +73,18 @@
 .home-event-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--gap); }
 .home-event-card { position:relative; isolation:isolate; display:flex; align-items:flex-end; overflow:hidden; width:100%; min-width:0; aspect-ratio:16 / 10; padding:1.25rem; border:0; text-align:left; color:var(--heading); background:var(--surface); }
 .home-event-card > img { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; }
-.home-event-shade { position:absolute; inset:0; z-index:-1; background:linear-gradient(transparent 15%, rgb(0 0 0 / .8)); }
+.home-event-shade { position:absolute; inset:0; z-index:-1; background:linear-gradient(transparent 15%, var(--scrim-strong)); }
 .home-event-copy { display:grid; gap:.5rem; }
-.home-event-copy small { line-height:1.35; color:#eee; }
+.home-event-copy small { line-height:1.35; color:var(--overlay-ink); }
 .home-event-copy strong { font-size:clamp(1.1rem, 1.5vw, 1.55rem); line-height:1.25; }
 .home-empty { color:var(--muted); }
-.load-error button { padding: .25rem .5rem; border: 0; border-radius: .5rem; background: var(--tint); color: inherit; transition: background-color 160ms ease-out, color 160ms ease-out; }
+.load-error button { padding: .25rem .5rem; border: 0; border-radius: var(--radius-xs); background: var(--tint); color: inherit; transition: background-color 160ms ease-out, color 160ms ease-out; }
 .load-error button:active { background-color: var(--amber-press); color: var(--bg); }
 .home-gallery .art-wall { --columns: 3; }
+.content-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 620px;
+}
 
 @media (hover: hover) {
   .home-section-link:hover { color: var(--amber); }
@@ -104,6 +118,8 @@
   .home-news-grid a.home-news-tile:active, button.home-event-card:active, .home-game-picker button:active { scale: .98; transition-duration: 75ms; }
 }
 @media (max-width:700px) {
+  .home-news-tile { aspect-ratio:4 / 3; padding:.85rem; }
+  .home-news-tile h3 { font-size:clamp(.95rem, 4vw, 1.1rem); }
   .home-news-grid, .home-event-grid { grid-template-columns:1fr; }
   .home-news-grid .home-news-tile { min-height:0; aspect-ratio:16 / 10; }
   .home-event-card { aspect-ratio: 2 / 1; }

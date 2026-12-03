@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { flushSync } from 'react-dom';
 import { animate, motion, useReducedMotion } from 'motion/react';
@@ -10,10 +10,11 @@ import { artworkRow, layoutGallery, visibleGalleryPositions } from './galleryLay
 import { MediaPreview, type MediaMeasure } from './MediaPreview';
 import { Skeleton } from './Skeleton';
 import { SmoothImage } from './SmoothImage';
-import { VideoPlayer } from './VideoPlayer';
 import { getVideoSource, hasDistinctPosterUrl } from './videoPreview';
+import '../pages/gallery.css';
 
-const SKELETON_RATIOS = ['3 / 4', '4 / 5', '1 / 1', '4 / 3', '2 / 3', '3 / 4', '16 / 10'] as const;
+const VideoPlayer = lazy(() => import('./VideoPlayer').then(m => ({ default: m.VideoPlayer })));
+
 
 function Reaction({ item, saved }: { item: MediaItem; saved?: boolean }) {
   const label = saved ? 'Избранное' : 'Нравится';
@@ -55,15 +56,17 @@ function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem;
     transition={{ duration: reduced ? 0 : 0.32, ease: 'easeOut' }}>
     {item.kind === 'video' && videoSrc
       ? <div className="selected-video-wrap">
-          <VideoPlayer
-            src={videoSrc}
-            poster={videoPoster}
-            title={item.alt}
-            width={item.width}
-            height={item.height}
-            variant="card"
-            onMeasure={(w, h) => onMeasure(item.id, w, h)}
-          />
+          <Suspense fallback={<Skeleton fill shape="art" />}>
+            <VideoPlayer
+              src={videoSrc}
+              poster={videoPoster}
+              title={item.alt}
+              width={item.width}
+              height={item.height}
+              variant="card"
+              onMeasure={(w, h) => onMeasure(item.id, w, h)}
+            />
+          </Suspense>
         </div>
       : <div className="selected-image-wrap"><Link className="selected-image" to={'/media' + search} aria-label="Свернуть материал" title="Свернуть материал">
           <motion.div
@@ -184,47 +187,6 @@ function useMasonry(items: MediaItem[], selectedId?: string) {
     return () => { cancelAnimationFrame(frame); observer.disconnect(); };
   }, [items, selectedId, reduced]);
   return { root, rememberPositions };
-}
-
-export function MediaGridSkeleton({ count = 14, label }: { count?: number; label?: string }) {
-  const root = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    const update = () => {
-      const gap = parseFloat(getComputedStyle(element).columnGap) || 0;
-      for (const child of element.children) {
-        const card = child as HTMLElement;
-        card.style.gridRowEnd = 'span ' + Math.ceil(card.getBoundingClientRect().height + gap);
-      }
-    };
-    update();
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(update);
-    });
-    observer.observe(element);
-    for (const child of element.children) observer.observe(child);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  }, [count]);
-
-  return (
-    <div aria-busy="true">
-      {label && <span className="sr-only" role="status">{label}</span>}
-      <div ref={root} className="art-wall">
-        {Array.from({ length: count }, (_, index) => (
-          <div className="art-tile" key={index} aria-hidden="true">
-            <Skeleton shape="art" aspectRatio={SKELETON_RATIOS[index % SKELETON_RATIOS.length]} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 function StaticMediaGrid({

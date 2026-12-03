@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
 import { Popover } from '@base-ui/react/popover';
@@ -109,9 +109,13 @@ function CatalogPicker({ label, value, options, icon, searchable = false, disabl
   onChange: (value: string) => void;
 }) {
   const [query, setQuery] = useState('');
-  const term = query.trim().toLocaleLowerCase('ru');
+  const deferredQuery = useDeferredValue(query);
+  const term = deferredQuery.trim().toLocaleLowerCase('ru');
   const selection = value ? options.find(option => option.value === value)?.label ?? value : '';
-  const visibleOptions = term ? options.filter(option => option.label.toLocaleLowerCase('ru').includes(term)) : options;
+  const visibleOptions = useMemo(
+    () => (term ? options.filter(option => option.label.toLocaleLowerCase('ru').includes(term)) : options),
+    [options, term],
+  );
 
   return (
     <Popover.Root onOpenChange={open => { if (open) setQuery(''); }}>
@@ -201,7 +205,7 @@ function PlayerTitle({ role }: { role: string }) {
   );
 }
 
-function PlayerCatalogCard({ player, query, characterFilter, gameFilter, catalogSearch, eager, priority }: {
+const PlayerCatalogCard = memo(function PlayerCatalogCard({ player, query, characterFilter, gameFilter, catalogSearch, eager, priority }: {
   player: PlayerSummary;
   query: string;
   characterFilter: string;
@@ -260,7 +264,7 @@ function PlayerCatalogCard({ player, query, characterFilter, gameFilter, catalog
       )}
     </Link>
   );
-}
+});
 
 export function PlayersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -275,6 +279,7 @@ export function PlayersPage() {
   const searchId = useId();
 
   const query = searchParams.get('q') ?? '';
+  const deferredQuery = useDeferredValue(query);
   const roleFilter = searchParams.get('role') ?? '';
   const gameFilter = searchParams.get('game') ?? '';
   const charFilter = searchParams.get('char') ?? searchParams.get('chars') ?? '';
@@ -300,8 +305,8 @@ export function PlayersPage() {
   ], [players]);
 
   const catalogFilters = useMemo(() => ({
-    query, role: roleFilter, game: gameFilter, character: charFilter, sort: sortFilter,
-  }), [query, roleFilter, gameFilter, charFilter, sortFilter]);
+    query: deferredQuery, role: roleFilter, game: gameFilter, character: charFilter, sort: sortFilter,
+  }), [deferredQuery, roleFilter, gameFilter, charFilter, sortFilter]);
 
   const found = useMemo(
     () => (players ? filterAndSortPlayers(players, catalogFilters) : undefined),
@@ -309,10 +314,10 @@ export function PlayersPage() {
   );
   const alphabetical = sortFilter === 'name-asc' || sortFilter === 'name-desc';
   const sections = useMemo(
-    () => found && !query.trim() ? groupPlayers(found, catalogFilters) : [],
-    [found, catalogFilters, query],
+    () => found && !deferredQuery.trim() ? groupPlayers(found, catalogFilters) : [],
+    [found, catalogFilters, deferredQuery],
   );
-  const groups = sortFilter === 'role' && !query.trim() ? sections : [{ title: '', players: found ?? [] }];
+  const groups = sortFilter === 'role' && !deferredQuery.trim() ? sections : [{ title: '', players: found ?? [] }];
   const letters = alphabetical && sections.length > 1 ? sections.filter(section => section.title) : [];
 
   useEffect(() => {
@@ -466,7 +471,7 @@ export function PlayersPage() {
               <ul className="players-list">
                 {group.players.map((player, index) => (
                   <li key={player.slug}>
-                    <PlayerCatalogCard player={player} query={query} characterFilter={charFilter} gameFilter={gameFilter}
+                    <PlayerCatalogCard player={player} query={deferredQuery} characterFilter={charFilter} gameFilter={gameFilter}
                       catalogSearch={search} eager={groupIndex === 0 && index < 6} priority={groupIndex === 0 && index === 0} />
                   </li>
                 ))}
@@ -560,6 +565,9 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                         {character.description && <span className="player-card-meta">{character.description}</span>}
                       </span>
                     </ProfileItem>
+                    {character.catalogId && character.gameCode && <Link className="player-canonical-link" to={'/characters/' + encodeURIComponent(character.catalogId)}>
+                      Каноническая страница<HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
+                    </Link>}
                   </li>
                 ))}
               </ul>

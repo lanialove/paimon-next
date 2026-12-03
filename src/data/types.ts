@@ -171,6 +171,104 @@ export interface PlayerTierlist {
   href?: string;
 }
 
+export interface CatalogMetadata {
+  id: string;
+  name: string;
+}
+
+export type CharacterAvailability = 'playable' | 'upcoming' | 'npc';
+
+export interface CanonicalCharacter {
+  id: string;
+  name: string;
+  game: string;
+  birthMonth?: number;
+  birthDay?: number;
+  region: CatalogMetadata;
+  element: CatalogMetadata;
+  gender: CatalogMetadata;
+  rarity?: number;
+  release?: number;
+  image: string;
+  availability: CharacterAvailability;
+  affiliations: CatalogMetadata[];
+}
+
+export interface CharacterTag {
+  id: number;
+  name: string;
+  aliases: string[];
+  characterIds: string[];
+}
+
+export interface CharacterOwner {
+  id: number;
+  name: string;
+  href: string;
+}
+
+export interface CanonicalCharacterOwner extends CharacterOwner {
+  characterId?: number;
+  characterHref?: string;
+  roleName?: string;
+  isPrimary?: boolean;
+}
+
+export interface CanonicalCharacterDetails extends CanonicalCharacter {
+  owners: CanonicalCharacterOwner[];
+  tags: CharacterTag[];
+  media: MediaItem[];
+}
+
+export interface PlayerCharacterCard {
+  id: number;
+  name: string;
+  catalogId?: string;
+  gameCode?: string;
+  gameName?: string;
+  birthMonth?: number;
+  birthDay?: number;
+  birthDate?: string;
+  photo?: string;
+  description?: string;
+  isPrimary: boolean;
+  position?: string;
+  affiliations: string[];
+  owner: CharacterOwner;
+  wikiUrl?: string;
+  tags: CharacterTag[];
+  media?: MediaItem[];
+}
+
+export interface TierListPreviewRow {
+  tier: string;
+  characters: CanonicalCharacter[];
+}
+
+export interface TierListSummary {
+  id: number;
+  title: string;
+  owner: CharacterOwner;
+  games: string[];
+  rankedCount: number;
+  totalCount: number;
+  updatedAt: string;
+  href: string;
+  previewRows: TierListPreviewRow[];
+}
+
+export interface TierListEntry {
+  characterId: string;
+  tier: string;
+  position: number;
+  character?: CanonicalCharacter;
+}
+
+export interface TierList extends TierListSummary {
+  entries: TierListEntry[];
+  tierDescriptions: Record<string, string>;
+}
+
 export interface PlayerProfile extends PlayerSummary {
   bio?: string;
   birthday?: string;
@@ -196,6 +294,7 @@ export interface BotCommand {
 
 export interface PaimonRepository {
   getInsights(period: string): Promise<InsightsResponse>;
+  getLore(): Promise<LorePage>;
   listMediaPage(query: GalleryQuery, page?: number): Promise<Page<MediaItem>>;
   listMedia(query: GalleryQuery): Promise<MediaItem[]>;
   getMedia(id: string): Promise<MediaItem | null>;
@@ -206,6 +305,11 @@ export interface PaimonRepository {
   getNews(id: string): Promise<NewsDetails | null>;
   listPlayers(): Promise<PlayerSummary[]>;
   getPlayer(slug: string): Promise<PlayerProfile | null>;
+  listCanonicalCharacters(): Promise<CanonicalCharacter[]>;
+  getCanonicalCharacter(id: string): Promise<CanonicalCharacterDetails | null>;
+  getCharacterCard(id: string): Promise<PlayerCharacterCard | null>;
+  listTierlists(): Promise<TierListSummary[]>;
+  getTierlist(id: string): Promise<TierList | null>;
   search(query: string): Promise<SearchResponse>;
   listCalendarEvents(): Promise<CalendarEvent[]>;
   getCalendarVersion(game: string, date: string, bannerVersion?: string): Promise<CalendarVersion | null>;
@@ -242,4 +346,28 @@ export interface InsightsResponse {
     last_date: string | null;
     map: { nodes: InsightNode[]; edges: InsightEdge[] };
   };
+}
+
+export interface LoreGame {
+  key: string;
+  name: string;
+  title: string;
+  description: string;
+  entryCount: number;
+}
+
+export interface LoreEntry {
+  game: string;
+  date: string;
+  title: string;
+  text: string;
+  source: number;
+  sourceUrl: string;
+}
+
+export interface LorePage {
+  games: LoreGame[];
+  selectedGame: string;
+  selectedGameName: string;
+  entries: LoreEntry[];
 }

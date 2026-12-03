@@ -1,6 +1,6 @@
 .skeleton {
   --skeleton-bg: var(--surface);
-  --skeleton-shimmer: oklch(100% 0 0 / 0.055);
+  --skeleton-shimmer: var(--tint);
   position: relative;
   display: block;
   overflow: hidden;
