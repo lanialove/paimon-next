@@ -9,6 +9,8 @@ export const CHARACTER_GAMES: Record<string, string> = {
   hi3: 'Honkai Impact 3rd',
 };
 
+export const CHARACTER_GAME_ORDER = ['genshin', 'hsr', 'zzz', 'hi3'];
+
 export const AVAILABILITY_LABELS: Record<CharacterAvailability, string> = {
   playable: 'Игровой',
   upcoming: 'Скоро',
@@ -66,4 +68,28 @@ export function filterCanonicalCharacters(
     if (filters.element && character.element.id !== filters.element) return false;
     return true;
   }).sort((left, right) => left.name.localeCompare(right.name, 'ru') || left.id.localeCompare(right.id));
+}
+
+export function selectCanonicalCharacters(
+  characters: CanonicalCharacter[],
+  filters: CharacterCatalogFilters,
+  linkedIds: ReadonlySet<string>,
+  showAll: boolean,
+) {
+  return filterCanonicalCharacters(characters, filters)
+    .filter(character => showAll || linkedIds.has(character.id))
+    .sort((left, right) => Number(linkedIds.has(right.id)) - Number(linkedIds.has(left.id)) ||
+      left.name.localeCompare(right.name, 'ru') || left.id.localeCompare(right.id));
+}
+
+export function groupCanonicalCharacters(characters: CanonicalCharacter[]) {
+  const games = [...new Set(characters.map(character => character.game))]
+    .sort((left, right) => {
+      const leftIndex = CHARACTER_GAME_ORDER.indexOf(left);
+      const rightIndex = CHARACTER_GAME_ORDER.indexOf(right);
+      return (leftIndex < 0 ? CHARACTER_GAME_ORDER.length : leftIndex) -
+        (rightIndex < 0 ? CHARACTER_GAME_ORDER.length : rightIndex) ||
+        characterGameName(left).localeCompare(characterGameName(right), 'ru');
+    });
+  return games.map(game => ({ game, characters: characters.filter(character => character.game === game) }));
 }

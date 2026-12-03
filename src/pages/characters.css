@@ -91,6 +91,7 @@
 .canonical-filters label { min-width: 0; }
 .canonical-filters select,
 .canonical-reset,
+.canonical-show-all,
 .canonical-message button,
 .character-action {
   min-height: 44px;
@@ -109,17 +110,74 @@
 .canonical-filters select:disabled { opacity: 0.62; cursor: default; }
 .canonical-filters select:hover:not(:disabled),
 .canonical-reset:hover,
+.canonical-show-all:hover,
 .character-action:hover { border-color: var(--line-strong); background: var(--hover); }
 .canonical-reset { padding: 0.55rem 0.8rem; border-color: transparent; background: transparent; color: var(--muted); }
+.canonical-show-all { padding: 0.55rem 0.85rem; }
+.canonical-show-all[aria-pressed='true'] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--amber); }
+.canonical-show-all:disabled { opacity: 0.62; cursor: default; }
+
+.canonical-game-picker {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  margin: clamp(1.25rem, 3vw, 2rem) auto 0;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem 0.3rem;
+  scrollbar-width: none;
+}
+.canonical-game-picker::-webkit-scrollbar { display: none; }
+.canonical-game-picker .calendar-game-choice {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 3rem;
+  max-width: min(18rem, 82vw);
+  padding: 0 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.canonical-game-picker .calendar-game-choice:hover { border-color: var(--line-strong); color: var(--heading); }
+.canonical-game-picker .calendar-game-choice.is-selected { border-color: var(--pill); background: var(--pill); color: var(--ink-inverse); }
+.canonical-game-picker .calendar-game-choice:disabled { opacity: 0.62; cursor: default; }
+.canonical-game-picker .calendar-menu-avatar {
+  display: block;
+  flex: none;
+  width: 1.45rem;
+  height: 1.45rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.canonical-game-picker .calendar-menu-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.canonical-game-picker .calendar-menu-icon { color: currentColor; }
+
+.canonical-sections { display: grid; gap: clamp(2rem, 5vw, 4rem); }
+.canonical-game-heading { display: flex; align-items: center; gap: 0.65rem; margin-bottom: 1rem; }
+.canonical-game-heading .calendar-menu-avatar { width: 30px; height: 30px; overflow: hidden; border-radius: 50%; }
+.canonical-game-heading .calendar-menu-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.canonical-game-heading h2 { font-size: clamp(1.4rem, 2.2vw, 1.875rem); }
+.canonical-game-heading > span:last-child { margin-left: auto; color: var(--muted); font-size: 0.875rem; }
 
 .canonical-results-bar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  gap: 0.25rem 0.75rem;
   margin: clamp(1rem, 2.4vw, 1.5rem) 0 0.875rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--line);
 }
 .canonical-results-bar p { margin: 0; font-size: 1.0625rem; font-weight: 530; }
+.canonical-results-bar > span { color: var(--muted); font-size: 0.875rem; text-align: end; }
 
 .canonical-grid {
   display: grid;
@@ -256,7 +314,10 @@ a.canonical-card:is(:hover, :focus-visible) { transform: translateY(-3px); borde
   .canonical-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .canonical-filters label,
   .canonical-filters select { width: 100%; }
-  .canonical-reset { grid-column: 1 / -1; }
+  .canonical-reset,
+  .canonical-show-all { grid-column: 1 / -1; }
+  .canonical-game-picker { width: 100%; justify-content: start; }
+  .canonical-game-picker .calendar-game-choice { min-height: 2.75rem; padding-inline: 0.8rem; font-size: 0.88rem; }
   .character-facts { grid-template-columns: minmax(0, 1fr); text-align: start; }
   .character-owner-list { grid-template-columns: minmax(0, 1fr); }
   .character-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

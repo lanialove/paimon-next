@@ -27,9 +27,11 @@ import {
   characterBirthday,
   characterGameName,
   collectCharacterMetadata,
-  filterCanonicalCharacters,
+  groupCanonicalCharacters,
+  selectCanonicalCharacters,
   knownMetadata,
 } from './characterCatalog';
+import { GameMark } from './CalendarGameMark';
 import './characters.css';
 
 const plural = new Intl.PluralRules('ru');
@@ -106,6 +108,7 @@ export function CharactersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { search } = useLocation();
   const [characters, setCharacters] = useState<CanonicalCharacter[]>();
+  const [linkedIds, setLinkedIds] = useState<ReadonlySet<string>>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -118,12 +121,13 @@ export function CharactersPage() {
     region: searchParams.get('region') ?? '',
     element: searchParams.get('element') ?? '',
   };
+  const showAll = searchParams.get('all') === '1';
   const found = useMemo(
-    () => characters ? filterCanonicalCharacters(characters, filters) : undefined,
-    [characters, searchParams],
+    () => characters && linkedIds ? selectCanonicalCharacters(characters, filters, linkedIds, showAll) : undefined,
+    [characters, linkedIds, searchParams],
   );
-  const games = useMemo(() => [...new Set((characters ?? []).map(character => character.game))]
-    .sort((left, right) => characterGameName(left).localeCompare(characterGameName(right), 'ru')), [characters]);
+  const games = useMemo(() => groupCanonicalCharacters(characters ?? []).map(section => section.game), [characters]);
+  const sections = useMemo(() => found ? groupCanonicalCharacters(found) : [], [found]);
   const regions = useMemo(() => collectCharacterMetadata(characters ?? [], 'region'), [characters]);
   const elements = useMemo(() => collectCharacterMetadata(characters ?? [], 'element'), [characters]);
   const hasFilters = Boolean(filters.query.trim() || filters.game || filters.availability || filters.region || filters.element);
@@ -131,15 +135,20 @@ export function CharactersPage() {
   useEffect(() => {
     document.title = 'Персонажи — Paimon';
     let active = true;
-    repository.listCanonicalCharacters().then(items => {
-      if (active) { setCharacters(items); setFailed(false); }
+    Promise.all([repository.listCanonicalCharacters(), repository.listPlayers()]).then(([items, players]) => {
+      if (active) {
+        setCharacters(items);
+        setLinkedIds(new Set(players.flatMap(player => player.characters.map(character => character.catalogId)
+          .filter((id): id is string => Boolean(id)))));
+        setFailed(false);
+      }
     }).catch(() => {
       if (active) setFailed(true);
     });
     return () => { active = false; };
   }, [attempt]);
 
-  function update(key: 'q' | 'game' | 'type' | 'region' | 'element', value: string) {
+  function update(key: 'q' | 'game' | 'type' | 'region' | 'element' | 'all', value: string) {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value);
     else next.delete(key);
@@ -147,7 +156,9 @@ export function CharactersPage() {
   }
 
   function reset() {
-    setSearchParams({}, { replace: true });
+    const next = new URLSearchParams(searchParams);
+    for (const key of ['q', 'game', 'type', 'region', 'element']) next.delete(key);
+    setSearchParams(next, { replace: true });
     input.current?.focus();
   }
 
@@ -166,10 +177,17 @@ export function CharactersPage() {
             </button>}
           </div>
         </div>
+        <div className="canonical-game-picker" role="group" aria-label="Раздел по игре">
+          <button type="button" className={'calendar-game-choice' + (!filters.game ? ' is-selected' : '')} aria-pressed={!filters.game} disabled={!found} onClick={() => update('game', '')}>Все игры</button>
+          {games.map(game => <button key={game} type="button" className={'calendar-game-choice' + (filters.game === game ? ' is-selected' : '')}
+            aria-pressed={filters.game === game} disabled={!found} onClick={() => update('game', game)}>
+            <GameMark name={characterGameName(game)} /><span>{characterGameName(game)}</span>
+          </button>)}
+        </div>
         <div className="canonical-filters" role="group" aria-label="Фильтры персонажей">
-          <label><span className="sr-only">Игра</span><select aria-label="Игра" value={filters.game} disabled={!characters} onChange={event => update('game', event.target.value)}>
-            <option value="">Все игры</option>{games.map(game => <option key={game} value={game}>{characterGameName(game)}</option>)}
-          </select></label>
+          <button type="button" className="canonical-show-all" aria-pressed={showAll} disabled={!found} onClick={() => update('all', showAll ? '' : '1')}>
+            {showAll ? 'Только привязанные' : 'Показать всех персонажей'}
+          </button>
           <label><span className="sr-only">Тип персонажа</span><select aria-label="Тип персонажа" value={filters.availability} disabled={!characters} onChange={event => update('type', event.target.value)}>
             <option value="">Все типы</option>{Object.entries(AVAILABILITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>
@@ -185,29 +203,35 @@ export function CharactersPage() {
 
       <div className="canonical-results-bar">
         <p>{found ? charactersCount(found.length) : !failed && <Skeleton width="8rem" height="1.1rem" />}</p>
+        {found && <span>{showAll ? 'Полный каталог, привязанные первыми' : 'Привязаны к игрокам'}</span>}
       </div>
 
       {failed ? <div className="canonical-message" role="alert"><h2>Не удалось загрузить персонажей</h2><button type="button" onClick={() => setAttempt(value => value + 1)}>Повторить</button></div>
         : !found ? <CatalogSkeleton />
-        : found.length ? <ul className="canonical-grid">
-          {found.map((character, index) => {
-            const birthday = characterBirthday(character);
-            return <li key={character.id}>
-              <Link to={'/characters/' + encodeURIComponent(character.id)} state={{ catalogSearch: search }}
-                className="canonical-card card-surface" ref={measureCard}>
-                <CharacterImage character={character} eager={index < 8} priority={index === 0} />
-                <span className="canonical-card-copy">
-                  <strong>{character.name}</strong>
-                  <span>{characterGameName(character.game)}</span>
-                  <span className="canonical-card-meta">
-                    {character.availability !== 'playable' && <span className="canonical-badge">{AVAILABILITY_LABELS[character.availability]}</span>}
-                    {birthday && <span><HugeiconsIcon icon={Calendar03Icon} size={14} aria-hidden="true" />{birthday}</span>}
+        : found.length ? <div className="canonical-sections">{sections.map(section => <section key={section.game} aria-labelledby={'canonical-game-' + section.game}>
+          <header className="canonical-game-heading"><GameMark name={characterGameName(section.game)} /><h2 id={'canonical-game-' + section.game}>{characterGameName(section.game)}</h2><span>{charactersCount(section.characters.length)}</span></header>
+          <ul className="canonical-grid">
+            {section.characters.map((character, index) => {
+              const birthday = characterBirthday(character);
+              return <li key={character.id}>
+                <Link to={'/characters/' + encodeURIComponent(character.id)} state={{ catalogSearch: search }}
+                  className="canonical-card card-surface" ref={measureCard}>
+                  <CharacterImage character={character} eager={index < 8} priority={index === 0 && section === sections[0]} />
+                  <span className="canonical-card-copy">
+                    <strong>{character.name}</strong>
+                    <span>{characterGameName(character.game)}</span>
+                    <span className="canonical-card-meta">
+                      {character.availability !== 'playable' && <span className="canonical-badge">{AVAILABILITY_LABELS[character.availability]}</span>}
+                      {birthday && <span><HugeiconsIcon icon={Calendar03Icon} size={14} aria-hidden="true" />{birthday}</span>}
+                    </span>
                   </span>
-                </span>
-              </Link>
-            </li>;
-          })}
-        </ul> : <div className="canonical-message"><h2>Персонажи не найдены</h2><p>Попробуйте изменить запрос или снять фильтры.</p>{hasFilters && <button type="button" onClick={reset}>Показать всех</button>}</div>}
+                </Link>
+              </li>;
+            })}
+          </ul>
+        </section>)}</div> : <div className="canonical-message"><h2>{hasFilters ? 'Персонажи не найдены' : 'Пока нет привязанных персонажей'}</h2><p>{hasFilters ? 'Попробуйте изменить запрос или снять фильтры.' : 'Можно открыть полный игровой каталог.'}</p>{hasFilters
+          ? <button type="button" onClick={reset}>Сбросить фильтры</button>
+          : !showAll && <button type="button" onClick={() => update('all', '1')}>Показать всех персонажей</button>}</div>}
     </main>
   );
 }
