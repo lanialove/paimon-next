@@ -1,5 +1,12 @@
-import type { GalleryQuery, MediaItem, NewsItem, PaimonRepository } from './types';
+import type { CatalogCharacter, GalleryQuery, GameInfo, MediaItem, NewsItem, PaimonRepository, TagInfo } from './types';
 import { botCommands } from './botCommands';
+import {
+  buildGalleryTaxonomy,
+  compareMediaItems,
+  FALLBACK_GAMES,
+  mediaItemMatches,
+  normalizeGalleryQuery,
+} from './galleryCatalog';
 import { galleryAuthor, players } from './mockPlayers';
 
 // Gallery entries and relationships for local development.
@@ -63,9 +70,32 @@ const news: NewsItem[] = [
   { id: 'gallery', title: 'Новые работы в галерее', description: 'В галерее появились иллюстрации с героями Тейвата и Звёздного экспресса.', publishedAt: '2026-11-20', authorSlug: 'lyra' },
 ];
 
+const mockGames: GameInfo[] = [...FALLBACK_GAMES];
+
+const mockCharacters: CatalogCharacter[] = [
+  { id: 'furina', name: 'Фурина', game: 'genshin', image: '/assets/games/genshin.webp' },
+  { id: 'yae_miko', name: 'Яэ Мико', game: 'genshin', image: '/assets/players/yae-miko.webp' },
+  { id: 'hsr-1309', name: 'Робин', game: 'hsr', image: '/assets/media-01.webp' },
+  { id: 'hsr-1408', name: 'Фаенон', game: 'hsr', image: '/assets/games/hsr.webp' },
+  { id: 'hsr-1407', name: 'Кастория', game: 'hsr', image: '/assets/players/castorice.webp' },
+  { id: 'zzz-1031', name: 'Николь', game: 'zzz', image: '/assets/players/nicole.webp' },
+];
+
+const mockTags: TagInfo[] = [
+  { id: 1, name: 'Робин', aliases: [], characterIds: ['hsr-1309'] },
+  { id: 2, name: 'фурина', aliases: [], characterIds: ['furina'] },
+  { id: 3, name: 'фаенон', aliases: [], characterIds: ['hsr-1408'] },
+  { id: 4, name: 'Иллюстрации', aliases: [], characterIds: [] },
+  { id: 5, name: 'мем', aliases: [], characterIds: [] },
+];
+
+const mockTaxonomy = buildGalleryTaxonomy(mockCharacters, mockTags, mockGames);
+
 function filterMedia(query: GalleryQuery) {
-  return media.filter(item => (!query.kind || item.kind === query.kind) && (!query.tag || item.tags.some(tag => tag.toLocaleLowerCase('ru') === query.tag?.toLocaleLowerCase('ru'))) && (!query.game || item.gameCodes?.includes(query.game)) && (!query.from || item.publishedAt >= query.from) && (!query.to || item.publishedAt <= query.to))
-    .sort((a, b) => query.sort === 'oldest' ? a.publishedAt.localeCompare(b.publishedAt) : b.publishedAt.localeCompare(a.publishedAt));
+  const normalized = normalizeGalleryQuery(query);
+  return media
+    .filter(item => mediaItemMatches(item, normalized, mockTaxonomy))
+    .sort((a, b) => compareMediaItems(a, b, normalized.sort));
 }
 
 export const mockRepository: Omit<PaimonRepository, 'listCalendarEvents' | 'getCalendarVersion' | 'getInsights'> = {
@@ -77,6 +107,9 @@ export const mockRepository: Omit<PaimonRepository, 'listCalendarEvents' | 'getC
     return filterMedia(query);
   },
   async getMedia(id) { return media.find(item => item.id === id) ?? null; },
+  async listCharacterCatalog() { return mockCharacters.map(item => ({ ...item })); },
+  async listTags() { return mockTags.map(item => ({ ...item, aliases: [...item.aliases], characterIds: [...item.characterIds] })); },
+  async listGames() { return mockGames.map(item => ({ ...item })); },
   async listNews() { return news; },
   async getNews(id) {
     const item = news.find(post => post.id === id);

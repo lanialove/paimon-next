@@ -130,6 +130,7 @@ img { display: block; max-width: 100%; }
 }
 .players-search-field input:focus-visible,
 .players-submenu-search input:focus-visible,
+.gallery-submenu-search input:focus-visible,
 .search-field input:focus-visible {
   outline: none;
   box-shadow: none;

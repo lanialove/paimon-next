@@ -6,6 +6,12 @@ import { imagetools } from 'vite-imagetools';
 export default defineConfig({
   plugins: [react(), tailwindcss(), imagetools()],
   server: {
+    proxy: {
+      '/api/v1': {
+        target: 'https://murrlestia.ru',
+        changeOrigin: true,
+      },
+    },
     watch: {
       ignored: [/[/\\]work[/\\]/],
     },
