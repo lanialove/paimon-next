@@ -49,9 +49,9 @@ function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem;
   const videoSrc = item.kind === 'video' ? getVideoSource(item) : '';
   const videoPoster = item.kind === 'video' && hasDistinctPosterUrl(item) ? item.image : undefined;
 
-  return <motion.article className="selected-art" data-art-id={item.id} aria-label={item.alt}
+  return <motion.article className="selected-art" data-art-id={item.id} aria-label={item.alt} tabIndex={-1}
     style={{ '--image-ratio': (item.width ?? 1200) / (item.height ?? 900) } as CSSProperties}
-    initial={{ opacity: 0, y: reduced ? 0 : 12 }} animate={{ opacity: 1, y: 0 }}
+    initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : 12 }} animate={{ opacity: 1, y: 0 }}
     transition={{ duration: reduced ? 0 : 0.32, ease: 'easeOut' }}>
     {item.kind === 'video' && videoSrc
       ? <div className="selected-video-wrap">
@@ -135,11 +135,13 @@ function useMasonry(items: MediaItem[], selectedId?: string) {
       const columns = Number(styles.getPropertyValue('--columns')) || 7;
       if (selectedCard && selectedId) {
         const normalColumns = columns === 6 ? 7 : columns;
-        selectedCard.style.gridRowStart = String(artworkRow(items, selectedId, normalColumns, element.clientWidth, gap));
+        const row = String(artworkRow(items, selectedId, normalColumns, element.clientWidth, gap));
+        if (selectedCard.style.gridRowStart !== row) selectedCard.style.gridRowStart = row;
       }
       for (const child of element.children) {
         const card = child as HTMLElement;
-        card.style.gridRowEnd = 'span ' + Math.ceil(card.getBoundingClientRect().height + gap);
+        const rowEnd = 'span ' + Math.ceil(card.getBoundingClientRect().height + gap);
+        if (card.style.gridRowEnd !== rowEnd) card.style.gridRowEnd = rowEnd;
       }
     };
     update();
@@ -172,10 +174,14 @@ function useMasonry(items: MediaItem[], selectedId?: string) {
           { duration: 0.36, ease: [0.22, 1, 0.36, 1] }));
       }
     }
-    const observer = new ResizeObserver(update);
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    });
     observer.observe(element);
     for (const child of element.children) observer.observe(child);
-    return () => observer.disconnect();
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
   }, [items, selectedId, reduced]);
   return { root, rememberPositions };
 }
@@ -268,6 +274,8 @@ function VirtualMediaGrid({ items, selected, search = '', eagerCount = 8, onView
   const anchor = useRef<{ id: string; top: number } | null>(null);
   const previousSelection = useRef<string | undefined>(undefined);
   const previousLayout = useRef<ReturnType<typeof layoutGallery> | null>(null);
+  const opening = useRef<{ id: string; top: number; keyboard: boolean } | null>(null);
+  const animations = useRef<ReturnType<typeof animate>[]>([]);
   const reduced = useReducedMotion();
   const sourceItems = useRef({ items, selected });
   sourceItems.current = { items, selected };
@@ -331,16 +339,26 @@ function VirtualMediaGrid({ items, selected, search = '', eagerCount = 8, onView
     const selectedId = measuredSelected?.id;
     const oldId = previousSelection.current;
     const oldLayout = previousLayout.current;
+    if (oldId !== selectedId) {
+      animations.current.forEach(animation => animation.complete());
+      animations.current = [];
+    }
     if (oldId && !selectedId && oldLayout) {
       const old = oldLayout.positions.find(position => position.id === oldId);
       const now = layout.positions.find(position => position.id === oldId);
-      if (old && now) window.scrollBy({ top: now.y - old.y, behavior: 'instant' });
+      const tile = Array.from(node.querySelectorAll<HTMLElement>('.art-tile')).find(card => card.dataset.artId === oldId);
+      if (tile && opening.current?.id === oldId) {
+        window.scrollBy({ top: tile.getBoundingClientRect().top - opening.current.top, behavior: 'instant' });
+      } else if (old && now) window.scrollBy({ top: now.y - old.y, behavior: 'instant' });
+      tile?.querySelector<HTMLAnchorElement>('a')?.focus({ preventScroll: true });
+      opening.current = null;
     } else if (selectedId && selectedId !== oldId) {
       const panel = node.querySelector<HTMLElement>('.selected-art');
       if (panel) {
         const box = panel.getBoundingClientRect();
         const margin = parseFloat(getComputedStyle(panel).scrollMarginTop) || 0;
-        if (box.top < margin || box.top > window.innerHeight * 0.5) panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+        if (box.top < margin || box.top > window.innerHeight * 0.5) panel.scrollIntoView({ block: 'start', behavior: !reduced && opening.current?.id === selectedId && !opening.current.keyboard ? 'smooth' : 'instant' });
+        if (opening.current?.id === selectedId && opening.current.keyboard) panel.focus({ preventScroll: true });
       }
     } else if (anchor.current) {
       const card = Array.from(node.querySelectorAll<HTMLElement>('.art-tile')).find(el => el.dataset.artId === anchor.current?.id);
@@ -354,13 +372,13 @@ function VirtualMediaGrid({ items, selected, search = '', eagerCount = 8, onView
         const after = layout.positions.find(position => position.id === tile.dataset.artId);
         if (!before || !after) continue;
         if (tile.dataset.artId === oldId) {
-          animate(tile, { opacity: [0.55, 1] }, { duration: 0.36, ease: 'easeOut' });
+          animations.current.push(animate(tile, { opacity: [0.55, 1] }, { duration: 0.36, ease: 'easeOut' }));
           continue;
         }
         const dy = before.y - after.y;
         const nearby = Math.abs(before.x - after.x) < 2 && Math.abs(dy) <= 180;
-        animate(tile, { y: [nearby ? dy : Math.sign(dy || 1) * 16, 0], opacity: [nearby ? 1 : 0.55, 1] },
-          { duration: 0.36, ease: [0.22, 1, 0.36, 1] });
+        animations.current.push(animate(tile, { y: [nearby ? dy : Math.sign(dy || 1) * 16, 0], opacity: [nearby ? 1 : 0.55, 1] },
+          { duration: 0.36, ease: [0.22, 1, 0.36, 1] }));
       }
     }
     anchor.current = null;
@@ -383,6 +401,7 @@ function VirtualMediaGrid({ items, selected, search = '', eagerCount = 8, onView
   const rendered = new Set(visible.map(position => position.id));
   if (focusedId) rendered.add(focusedId);
   if (measuredSelected) rendered.add(measuredSelected.id);
+  if (!measuredSelected && previousSelection.current) rendered.add(previousSelection.current);
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
     const tile = (event.target as HTMLElement).closest<HTMLElement>('.art-tile');
@@ -397,6 +416,20 @@ function VirtualMediaGrid({ items, selected, search = '', eagerCount = 8, onView
   }
   return <div ref={root} className={'art-wall art-wall--virtual' + (selected ? ' expanded' : '')}
     style={{ height: layout.height }} onKeyDown={handleKeyDown}
+    onClickCapture={event => {
+      const link = (event.target as HTMLElement).closest<HTMLElement>('.art-tile a');
+      const tile = link?.closest<HTMLElement>('.art-tile');
+      if (!tile?.dataset.artId || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      animations.current.forEach(animation => animation.complete());
+      animations.current = [];
+      const box = tile.getBoundingClientRect();
+      const keyboard = event.detail === 0;
+      // Keyboard focus can arrive while the browser is still smoothly scrolling.
+      // Do not restore an off-screen intermediate position on close.
+      const top = keyboard && (box.bottom <= 0 || box.top >= window.innerHeight || box.top < 0)
+        ? 80 : box.top;
+      opening.current = { id: tile.dataset.artId, top, keyboard };
+    }}
     onFocusCapture={event => setFocusedId((event.target as HTMLElement).closest<HTMLElement>('.art-tile')?.dataset.artId)}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusedId(undefined); }}>
     {layout.positions.filter(position => rendered.has(position.id)).map(position => {

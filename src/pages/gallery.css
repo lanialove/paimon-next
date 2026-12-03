@@ -112,10 +112,9 @@ progress.gallery-spinner:indeterminate {
 
 @media (prefers-reduced-motion: reduce) {
   progress.gallery-spinner:indeterminate {
-    --_used-spinner-duration:6s;
-    --progress-dash-animation: ;
+    --arc-start:0deg;
     --arc-end:158deg;
-    animation-duration:var(--_used-spinner-duration) !important;
+    animation:none !important;
   }
 }
 .gallery-empty button {
