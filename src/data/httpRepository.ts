@@ -126,6 +126,7 @@ export function createApiRepository(origin: string): PublicApiRepository {
     const params = new URLSearchParams();
     if (query.kind) params.set('kind', query.kind);
     if (query.tag) params.set('tag', query.tag);
+    if (query.game) params.set('game', query.game);
     if (query.from) params.set('date_from', query.from);
     if (query.to) params.set('date_to', query.to);
     params.set('sort', query.sort);
