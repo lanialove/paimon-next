@@ -530,7 +530,10 @@ function TierListDetailPage({ id }: { id: string }) {
             <time dateTime={tierlist.updatedAt}>{updatedDate.format(new Date(tierlist.updatedAt))}</time>
           </div>
         </header>
-        {/* Заметки автора появятся здесь, когда публичный API начнёт их возвращать. */}
+        {tierlist.authorNote?.trim() && <section className="tierlist-author-note card-surface">
+          <h2>Пояснительная записка автора</h2>
+          <p>{tierlist.authorNote.trim()}</p>
+        </section>}
         <div className="tierlist-toolbar">
           <search className="tierlist-search" aria-label="Поиск в тирлисте">
             <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden="true" />

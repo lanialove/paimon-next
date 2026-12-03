@@ -12,7 +12,7 @@
 | `/players`, `/players/{slug}` | Список `PlayerSummary` и `PlayerProfile` со связанными персонажами, тирлистами, медиа и новостями. |
 | `/characters`, `/characters/{character_id}` | Персонажи игроков и отдельный `Character` с владельцем; `catalogId`, игра и дата рождения берутся из общего каталога, поле `media` может отсутствовать или быть `null`. |
 | `/character-catalog`, `/character-catalog/{character_id}` | Канонический каталог Genshin, HSR, ZZZ и подтверждённых записей HI3; необязательный `game`. Детальный `CanonicalCharacter` содержит владельцев, отдельные ссылки на карточки их ролей, теги и материалы. |
-| `/tierlists`, `/tierlists/{tier_list_id}` | Публичные тирлисты: краткая информация, превью `previewRows` и раскладка `entries` с описаниями уровней. |
+| `/tierlists`, `/tierlists/{tier_list_id}` | Публичные тирлисты: краткая информация, необязательная пояснительная записка `authorNote`, превью `previewRows` и раскладка `entries` с описаниями уровней. |
 | `/tierlists/catalog` | Каталог персонажей для тирлистов; необязательный `game`. |
 | `/calendar/events` | Массив `CalendarEvent` из PostgreSQL; необязательные `date_from`, `date_to`, `game`, `type`. Виды включают события, баннеры, трансляции, активности и дни рождения. |
 | `/calendar/feeds/{game}`, `/calendar/news/{game}/{category}`, `/calendar/versions/{code}`, `/calendar/genshin-characters`, `/calendar/zenless-catalog/{name}` | Исходные JSON игрового календаря из разрешённых внешних источников через общий Redis-кэш. Не принимают произвольный URL. |

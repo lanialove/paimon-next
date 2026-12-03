@@ -248,6 +248,7 @@ export interface TierListPreviewRow {
 export interface TierListSummary {
   id: number;
   title: string;
+  authorNote?: string;
   owner: CharacterOwner;
   games: string[];
   rankedCount: number;
