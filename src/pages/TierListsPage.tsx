@@ -543,8 +543,8 @@ function TierListDetailPage({ id }: { id: string }) {
               <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
             </button>}
           </search>
-          <TierListFilterMenu entries={tierlist.entries} params={searchParams} onChange={update} onReset={reset} />
-          <button className="button tierlist-control tierlist-export" type="button" onClick={exportPng} disabled={exporting || !rows.length}>
+          <TierListFilterMenu entries={tierlist.entries} gameCount={tierlist.games.length} params={searchParams} onChange={update} onReset={reset} />
+          <button className="button button-light tierlist-export" type="button" onClick={exportPng} disabled={exporting || !rows.length}>
             <HugeiconsIcon icon={Download01Icon} size={18} aria-hidden="true" />
             {exporting ? 'Готовим PNG…' : 'Скачать PNG'}
           </button>

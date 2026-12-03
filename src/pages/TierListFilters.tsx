@@ -35,8 +35,9 @@ function categoriesFor(entries: TierListEntry[], selectedGame: string): FilterCa
   ];
 }
 
-export function TierListFilterMenu({ entries, params, onChange, onReset }: {
+export function TierListFilterMenu({ entries, gameCount, params, onChange, onReset }: {
   entries: TierListEntry[];
+  gameCount: number;
   params: URLSearchParams;
   onChange: (key: string, value: string) => void;
   onReset: () => void;
@@ -45,15 +46,14 @@ export function TierListFilterMenu({ entries, params, onChange, onReset }: {
   const returnTo = useRef<string>(undefined);
   const game = params.get('game') ?? '';
   const availableCategories = useMemo(() => categoriesFor(entries, game), [entries, game]);
-  const categories = availableCategories.filter(item => item.options.length || params.get(item.key));
-  const active = categories.some(item => params.get(item.key));
+  const categories = availableCategories.filter(item => (item.key !== 'game' || gameCount > 1) && (item.options.length || params.get(item.key)));
+  const active = availableCategories.some(item => params.get(item.key));
   const value = category ? params.get(category.key) ?? '' : '';
 
   return <Popover.Root onOpenChange={open => { if (open) setCategory(undefined); }}>
-    <Popover.Trigger className="button tierlist-control tierlist-filter-trigger" data-active={active || undefined}>
+    <Popover.Trigger className="button tierlist-control tierlist-filter-trigger" data-active={active || undefined}
+      aria-label={active ? 'Фильтры применены' : 'Фильтры'} title="Фильтры">
       <HugeiconsIcon icon={FilterIcon} size={18} aria-hidden="true" />
-      Фильтры
-      {active && <span className="sr-only"> применены</span>}
     </Popover.Trigger>
     <Popover.Portal>
       <Popover.Positioner className="tierlist-popover-position" sideOffset={8} align="end" collisionPadding={12}>
