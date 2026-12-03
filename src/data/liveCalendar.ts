@@ -15,9 +15,7 @@ const sources = [
 export const CALENDAR_REFRESH_MS = 15 * 60 * 1000;
 const STALE_LIMIT = 48 * 60 * 60 * 1000;
 const ART_RETRY_MS = 30 * 1000;
-const API = 'https://api.ennead.cc/mihoyo';
-const VERSION_API = 'https://starrailassistant.top/api/v1/activity';
-const GENSHIN_CHARACTERS_API = 'https://genshin-db-api.vercel.app/api/v5/characters?query=names&matchCategories=true&verboseCategories=true&resultLanguage=Russian';
+const API = (import.meta.env.VITE_API_BASE_URL ?? 'https://murrlestia.ru/api/v1').replace(/\/$/, '') + '/calendar';
 const KEY = 'paimon-calendar-v1';
 const CACHE_SCHEMA = 9;
 const versionNumber = /^\d+(?:\.\d+)+$/;
@@ -75,7 +73,7 @@ let characterCatalog: { expires: number; request: Promise<CharacterRecord[]> } |
 async function loadGenshinCharacters(): Promise<CharacterRecord[]> {
   const now = Date.now();
   if (characterCatalog && now < characterCatalog.expires) return characterCatalog.request;
-  const request = fetch(GENSHIN_CHARACTERS_API, { signal: AbortSignal.timeout(4500) }).then(async response => {
+  const request = fetch(`${API}/genshin-characters`, { signal: AbortSignal.timeout(4500) }).then(async response => {
     if (!response.ok) return [];
     const data: unknown = await response.json();
     return Array.isArray(data) ? data.filter(character => character && typeof character === 'object') : [];
@@ -117,7 +115,7 @@ function getNews(slug: CalendarSource, category: 'notices' | 'info' | 'events'):
   const now = Date.now();
   const cached = pendingNews.get(key);
   if (cached && now >= cached.started && now - cached.started < CALENDAR_REFRESH_MS) return cached.request;
-  const request = fetch(`${API}/${key}?lang=ru`, { signal: AbortSignal.timeout(25000) }).then(async response => {
+  const request = fetch(`${API}/news/${slug}/${category}`, { signal: AbortSignal.timeout(25000) }).then(async response => {
     if (!response.ok) {
       pendingNews.delete(key);
       return [];
@@ -437,7 +435,7 @@ async function fetchCalendar(slug: CalendarSource, game: string): Promise<Calend
     event.banner?.category === 'character' && event.banner.featured.some(item => item.kind === 'character' && !item.illustration))));
   if (usable && age < (retryArtwork ? ART_RETRY_MS : CALENDAR_REFRESH_MS)) return old.events;
   try {
-    const response = await fetch(`${API}/${slug}/calendar?lang=ru`, { signal: AbortSignal.timeout(25000) });
+    const response = await fetch(`${API}/feeds/${slug}`, { signal: AbortSignal.timeout(25000) });
     if (!response.ok) throw new Error(`Calendar HTTP ${response.status}`);
     const converted = convertFeed(await response.json(), slug, game);
     const enriched = await enrichArtwork(slug, converted);
@@ -462,7 +460,7 @@ function versionDate(value: unknown): string | undefined {
 
 async function versionSchedule(code: string, date: string): Promise<CalendarVersion | null> {
   try {
-    const response = await fetch(`${VERSION_API}/${code}-en-US.json`, { signal: AbortSignal.timeout(4500) });
+    const response = await fetch(`${API}/versions/${code}`, { signal: AbortSignal.timeout(4500) });
     if (!response.ok) return null;
     const value = await response.json();
     const start = versionDate(value?.startTime);

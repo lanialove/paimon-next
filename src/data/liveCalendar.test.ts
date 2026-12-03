@@ -99,13 +99,13 @@ it('uses the Zenless catalog to resolve named agents, signatures and alternate a
     { ...dates, w_engines: [{ id: 14165, name: 'Пряха судеб', rarity: 'S', icon: 'https://example.com/engine.png' }] },
   ] };
   vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => {
-    if (url.endsWith('/avatars.json')) return {
+    if (url.endsWith('/calendar/zenless-catalog/avatars')) return {
       1651: { Name: 'Avatar_Kafka', Image: '/ui/zzz/IconRole1651.png', WeaponId: 14165 },
       1401: { Image: '/ui/zzz/IconRole46.png', WeaponId: 14140 },
     };
-    if (url.endsWith('/locs.json')) return { ru: { Avatar_Kafka: 'Кафка' } };
-    if (url.endsWith('/weapons.json')) return { 14165: { ImagePath: '/ui/zzz/Weapon_S_1651.png' } };
-    return url.includes('/calendar?') ? feed : [];
+    if (url.endsWith('/calendar/zenless-catalog/locs')) return { ru: { Avatar_Kafka: 'Кафка' } };
+    if (url.endsWith('/calendar/zenless-catalog/weapons')) return { 14165: { ImagePath: '/ui/zzz/Weapon_S_1651.png' } };
+    return url.endsWith('/calendar/feeds/zenless') ? feed : [];
   } })));
 
   const [kafka, alice, engine] = await listLiveCalendarGameEvents('Zenless Zone Zero');
@@ -121,7 +121,7 @@ it('rolls over to an unpublished-in-Paimon version without borrowing dates or ar
     versionName: 'Old Version', cover: 'https://example.com/old.png',
   };
   const fetcher = vi.fn(async (url: string) => ({
-    ok: true, json: async () => url.includes('/sr-en-US.json') ? schedule : [
+    ok: true, json: async () => url.endsWith('/calendar/versions/sr') ? schedule : [
       { title: 'Описание обновления версии 9.90 «Другая версия»', url: 'https://www.hoyolab.com/article/1', banner: 'https://example.com/wrong.png' },
       { title: 'Прыжок события версии 9.9', url: 'https://www.hoyolab.com/article/2', banner: 'https://example.com/banner.png' },
       { title: 'Описание обновления версии 9.8 «Старая версия»', url: 'https://www.hoyolab.com/article/3' },
@@ -139,13 +139,13 @@ it('rolls over to an unpublished-in-Paimon version without borrowing dates or ar
     ...release, start: '2028-05-16', end: '2028-06-27', image: schedule.cover, imageFallback: release.image,
   });
   expect(fetcher).toHaveBeenCalledWith(
-    'https://api.ennead.cc/mihoyo/starrail/news/notices?lang=ru', expect.anything(),
+    'https://murrlestia.ru/api/v1/calendar/news/starrail/notices', expect.anything(),
   );
 });
 
 it('extracts version overview for Zenless Zone Zero announcements and overview posts', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    if (url.includes('/zzz-en-US.json')) {
+    if (url.endsWith('/calendar/versions/zzz')) {
       return {
         ok: true,
         json: async () => ({
@@ -157,7 +157,7 @@ it('extracts version overview for Zenless Zone Zero announcements and overview p
         }),
       };
     }
-    if (url.includes('/zenless/news/notices')) {
+    if (url.includes('/calendar/news/zenless/notices')) {
       return {
         ok: true,
         json: async () => [{
@@ -168,7 +168,7 @@ it('extracts version overview for Zenless Zone Zero announcements and overview p
         }],
       };
     }
-    if (url.includes('/zenless/news/info')) {
+    if (url.includes('/calendar/news/zenless/info')) {
       return {
         ok: true,
         json: async () => [{
@@ -242,11 +242,11 @@ it('retains existing splash art during catalog outages and retries incomplete da
   let catalogOnline = true;
   const feed = { events: [], challenges: [], banners: [{ id: 1, start_time: 1800000000, end_time: 1800100000, characters: [{ id: 100, name: 'Герой', rarity: 5, icon: 'https://example.com/icon.png' }] }] };
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    if (url.includes('genshin-db-api')) return catalogOnline
+    if (url.endsWith('/calendar/genshin-characters')) return catalogOnline
       ? { ok: true, json: async () => [{ id: 100, images: { filename_gachaSplash: 'UI_Gacha_AvatarImg_Hero' } }] }
       : { ok: false };
-    if (url.includes('/genshin/calendar')) return { ok: true, json: async () => feed };
-    if (url.includes('/calendar?')) return { ok: true, json: async () => ({ events: [], banners: [], challenges: [] }) };
+    if (url.endsWith('/calendar/feeds/genshin')) return { ok: true, json: async () => feed };
+    if (url.includes('/calendar/feeds/')) return { ok: true, json: async () => ({ events: [], banners: [], challenges: [] }) };
     return { ok: true, json: async () => [] };
   }));
   try {
@@ -274,7 +274,7 @@ it('loads one game independently and retries a failed feed without losing anothe
   vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) });
   let failing = true;
   const fetcher = vi.fn(async (url: string) => {
-    if (url.includes('/starrail/') && failing) throw new Error('offline');
+    if (url.endsWith('/calendar/feeds/starrail') && failing) throw new Error('offline');
     return { ok: true, json: async () => ({ events: [], banners: [], challenges: [] }) };
   });
   vi.stubGlobal('fetch', fetcher);
