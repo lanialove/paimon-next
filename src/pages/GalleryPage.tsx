@@ -1,5 +1,6 @@
+import { PageState } from '../components/PageState';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { MediaGrid } from '../components/MediaGrid';
 import { MediaGridSkeleton } from '../components/MediaGridSkeleton';
 import {
@@ -45,6 +46,7 @@ export function GalleryPage() {
   const [directItem, setDirectItem] = useState<MediaItem | null | undefined>(undefined);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [openPopover, setOpenPopover] = useState<GalleryOpenPopover>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const queryEpoch = useRef(0);
@@ -125,7 +127,7 @@ export function GalleryPage() {
     });
     return () => { queryEpoch.current += 1; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [querySignature]);
+  }, [querySignature, attempt]);
 
   useEffect(() => {
     let active = true;
@@ -135,7 +137,7 @@ export function GalleryPage() {
       if (active) setDirectItem(result);
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [id]);
+  }, [id, attempt]);
 
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
@@ -301,14 +303,11 @@ export function GalleryPage() {
     <main id="main" className="gallery-page">
       <h1 className="sr-only">Галерея</h1>
       {failed ? (
-        <p role="alert">Не удалось загрузить галерею.</p>
+        <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} />
       ) : !items ? (
         <MediaGridSkeleton count={14} label="Загружаем галерею…" />
       ) : notFound ? (
-        <div className="gallery-empty">
-          <h2>Материал не найден</h2>
-          <Link to={'/media' + suffix}>Вернуться в галерею</Link>
-        </div>
+        <PageState kind="missing" heading="h2" destination={{ to: '/media' + suffix, label: 'В галерею' }} />
       ) : !items.length && !id ? (
         <div className="gallery-empty">
           <h2>Ничего не нашлось</h2>

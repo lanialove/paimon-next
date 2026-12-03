@@ -1,3 +1,4 @@
+import { PageState } from '../components/PageState';
 import { Children, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -89,7 +90,7 @@ export function NewsPage() {
   return <main id="main" className="community-news-page"><h1 className="sr-only">Новости сообщества</h1>
     {selected && <div className="community-news-selection"><Link className="text-link" to="/news">Все новости</Link></div>}
     {state.status === 'loading' && <div className="community-news-grid" aria-busy="true"><span className="sr-only">Загружаем новости</span><NewsCardSkeleton /><NewsCardSkeleton /></div>}
-    {state.status === 'error' && <div className="community-news-empty" role="alert"><h2>Не удалось загрузить новости</h2><button className="button button-light" onClick={() => setAttempt(n => n + 1)}>Попробовать ещё раз</button></div>}
+    {state.status === 'error' && <PageState kind="error" heading="h2" onRetry={() => setAttempt(n => n + 1)} />}
     {state.status === 'ready' && (posts.length ? <div className="community-news-grid">{posts.map((post, index) => <NewsCard key={post.id} post={post} author={post.authorSlug ? authorBySlug.get(post.authorSlug) : undefined} search={search} priority={index === 0} />)}</div> : <div className="community-news-empty"><h2>{selected ? 'По этому тегу новостей пока нет' : 'Новостей пока нет'}</h2>{selected && <Link className="text-link" to="/news">Все новости</Link>}</div>)}
   </main>;
 }
@@ -121,8 +122,8 @@ export function NewsArticlePage() {
   return <main id="main" className="community-news-article">
     <Link className="community-news-back button button-light" to={'/news' + savedSearch}><HugeiconsIcon icon={ArrowLeft01Icon} size={18} aria-hidden="true" />Все новости</Link>
     {current.status === 'loading' && <div className="community-article-skeleton" aria-busy="true"><span className="sr-only">Загружаем публикацию</span><div className="community-article-skeleton-hero"><Skeleton fill /><Skeleton width="16rem" height="1.5rem" /><Skeleton width="min(44rem, 80%)" height="3.2rem" /><Skeleton width="min(32rem, 70%)" height="1.5rem" /></div><div className="community-article-skeleton-body"><Skeleton width="100%" height="1.2rem" /><Skeleton width="75%" height="1.2rem" /></div></div>}
-    {current.status === 'error' && <div className="community-news-empty" role="alert"><h1>Не удалось загрузить публикацию</h1><button className="button button-light" onClick={() => setAttempt(n => n + 1)}>Попробовать ещё раз</button></div>}
-    {current.status === 'missing' && <div className="community-news-empty"><h1>Публикация не найдена</h1><p>Возможно, её удалили или ссылка изменилась.</p></div>}
+    {current.status === 'error' && <PageState kind="error" onRetry={() => setAttempt(n => n + 1)} />}
+    {current.status === 'missing' && <PageState kind="missing" destination={{ to: "/news" + savedSearch, label: "К новостям" }} />}
     {current.status === 'ready' && <article><header className="community-article-hero" data-has-cover={!!current.post.coverImage}>
       {current.post.coverImage && <><div className="community-article-backdrop" style={{ backgroundImage: `url(${JSON.stringify(current.post.coverImage)})` }} aria-hidden="true" /><div className="community-article-hero-image"><SmoothImage src={current.post.coverImage} alt={current.post.coverAlt || ''} priority /></div><div className="community-article-shade" aria-hidden="true" /></>}
       <div className="community-article-header"><Meta post={current.post} author={current.author} /><h1>{current.post.title}</h1>{current.post.description && <p>{current.post.description}</p>}</div>

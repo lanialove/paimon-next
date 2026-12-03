@@ -1,3 +1,4 @@
+import { PageState } from '../components/PageState';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { AnimatePresence } from 'motion/react';
@@ -215,7 +216,7 @@ export function CommandsPage() {
       </label>)}
     </fieldset>
 
-    {failed && <p className="commands-status" role="status">Не удалось загрузить команды.</p>}
+    {failed && <PageState kind="error" heading="h2" />}
     {!failed && !commands && <CommandsLoadingSkeleton />}
     {commands && visible.length === 0 && <div className="commands-empty" role="status">
       <p>Ничего не нашлось</p>

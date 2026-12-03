@@ -1,5 +1,6 @@
+import { PageState } from '../components/PageState';
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, Route, Routes, useLocation } from 'react-router';
+import { Route, Routes, useLocation } from 'react-router';
 import { MotionConfig } from 'motion/react';
 import { Header } from './Header';
 import { SiteFooter } from './SiteFooter';
@@ -39,10 +40,7 @@ class PageBoundary extends Component<{ children: ReactNode; pathname: string }, 
     if (this.state.failed && previous.pathname !== this.props.pathname) this.setState({ failed: false });
   }
   render() {
-    if (this.state.failed) return <main id="main" className="inner-page">
-      <h1>Не удалось открыть страницу</h1>
-      <button className="button button-light" onClick={() => window.location.reload()}>Обновить страницу</button>
-    </main>;
+    if (this.state.failed) return <main id="main" className="page-state-main"><PageState kind="error" /></main>;
     return <Suspense fallback={<main id="main" className="inner-page" aria-busy="true" aria-label="Загружаем раздел">
       <Skeleton width="min(24rem, 70%)" height="3rem" />
     </main>}>{this.props.children}</Suspense>;
@@ -100,7 +98,7 @@ export function App() {
         <Route path="/commands" element={<CommandsPage />} />
         <Route path="/news" element={<NewsPage />} />
         <Route path="/news/:id" element={<NewsArticlePage />} />
-        <Route path="*" element={<main id="main" className="inner-page"><h1>Страница не найдена</h1><Link to="/">На главную</Link></main>} />
+        <Route path="*" element={<main id="main" className="page-state-main"><PageState kind="missing" /></main>} />
       </Routes>
     </PageBoundary>
     {!gallery && !calendar && !insights && <SiteFooter />}

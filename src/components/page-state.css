@@ -1,0 +1,17 @@
+.page-state { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; min-height: min(68dvh, 680px); padding: 3rem var(--gutter); text-align: center; }
+.page-state-content { width: min(100%, 31rem); }
+.page-state-code { display: block; color: var(--amber); font: 500 clamp(6rem, 15vw, 10rem)/.9 var(--font-sans); letter-spacing: -.06em; }
+.page-state-symbol { display: grid; place-items: center; width: 5rem; height: 5rem; margin: 0 auto; border: 1px solid var(--hairline-hover); border-radius: 50%; background: var(--surface); }
+.page-state-symbol img { width: 2.35rem; height: 2.35rem; }
+.page-state h1, .page-state h2 { margin: 1.8rem 0 0; color: var(--heading); font: 400 clamp(2rem, 4vw, 3rem)/1.18 var(--display); letter-spacing: -.02em; }
+.page-state p { max-width: 27rem; margin: 1rem auto 0; color: var(--muted); font-size: 1rem; line-height: 1.6; }
+.page-state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.75rem; }
+.page-state-secondary { color: var(--heading); border: 1px solid var(--line-strong); background: var(--surface); }
+.page-state-secondary:hover { background: var(--hover); }
+.page-state-main { min-height: 100dvh; display: grid; align-items: center; padding-top: calc(var(--nav-top) + var(--nav-height)); }
+.calendar-page:has(.page-state) { height: auto; overflow: visible; }
+.calendar-page .page-state { flex: 1; }
+.insights-page:has(.page-state) { height: auto; overflow: visible; display: grid; align-items: center; padding-top: calc(var(--nav-top) + var(--nav-height)); }
+@media (max-width: 480px) { .page-state { padding-inline: 1.25rem; min-height: 60dvh; } .page-state-actions { flex-direction: column; align-items: stretch; } .page-state-actions .button { width: 100%; } }
+
+.calendar-page:has(.page-state) .calendar-dock, .calendar-page:has(.page-state) .calendar-constellation { display: none; }

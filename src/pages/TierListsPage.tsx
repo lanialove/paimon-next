@@ -1,3 +1,4 @@
+import { PageState } from '../components/PageState';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -100,7 +101,7 @@ export function TierListsPage() {
       </div>
     </search>
     <div className="tierlists-results"><p>{found ? listsCount(found.length) : !failed && <Skeleton width="7rem" height="1.1rem" />}</p></div>
-    {failed ? <div className="tierlist-message" role="alert"><h2>Не удалось загрузить тирлисты</h2><button type="button" onClick={() => setAttempt(value => value + 1)}>Повторить</button></div>
+    {failed ? <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} />
       : !found ? <TierListsSkeleton />
       : found.length ? <ul className="tierlist-grid">{found.map(tierlist => <li key={tierlist.id}>
         <article className="tierlist-card card-surface" ref={measureCard}>
@@ -187,9 +188,9 @@ function TierListDetailPage({ id }: { id: string }) {
 
   return <main id="main" className="tierlists-page tierlist-detail-page">
     <Link className="tierlist-back" to="/tierlists"><HugeiconsIcon icon={ArrowLeft02Icon} size={19} aria-hidden="true" />Все тирлисты</Link>
-    {failed ? <div className="tierlist-message" role="alert"><h1>Не удалось загрузить тирлист</h1><button type="button" onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>Повторить</button></div>
+    {failed ? <PageState kind="error" onRetry={() => { setFailed(false); setAttempt(value => value + 1); }} />
       : tierlist === undefined ? <TierBoardSkeleton />
-      : tierlist === null ? <div className="tierlist-message"><h1>Тирлист не найден</h1></div>
+      : tierlist === null ? <PageState kind="missing" destination={{ to: "/tierlists", label: "К тирлистам" }} />
       : <>
         <header className="tierlist-detail-header"><div><p className="tierlist-eyebrow">{tierlist.games.join(', ')}</p><h1>{tierlist.title}</h1><p className="tierlist-detail-author">Автор <Link to={tierlist.owner.href}>{tierlist.owner.name}</Link></p><p className="tierlist-updated">Обновлён <time dateTime={tierlist.updatedAt}>{updatedDate.format(new Date(tierlist.updatedAt))}</time></p></div>
           <div className="tierlist-export"><button type="button" onClick={exportPng} disabled={exportState === 'working' || !rows.length}><HugeiconsIcon icon={Download01Icon} size={18} aria-hidden="true" />{exportState === 'working' ? 'Готовим PNG…' : 'Скачать PNG'}</button>
