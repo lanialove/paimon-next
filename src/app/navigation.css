@@ -60,6 +60,13 @@
   text-shadow: 0 1px 3px var(--bg);
 }
 
+.header-section-name::before {
+  content: '';
+  block-size: 1rem;
+  margin-inline-end: .625rem;
+  border-inline-start: 1px solid var(--line-strong);
+}
+
 .header-section-name:hover {
   text-decoration: underline;
   text-underline-offset: .2em;
