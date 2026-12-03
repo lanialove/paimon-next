@@ -5,6 +5,7 @@ import { Header } from './Header';
 import { SiteFooter } from './SiteFooter';
 import { HomePage } from '../pages/HomePage';
 import { Skeleton } from '../components/Skeleton';
+import { ScrollToTopButton } from '../components/ScrollToTopButton';
 import {
   loadCalendarPage,
   loadCharactersPage,
@@ -104,5 +105,6 @@ export function App() {
       </Routes>
     </PageBoundary>
     {!gallery && !calendar && !insights && <SiteFooter />}
+    <ScrollToTopButton />
   </MotionConfig>;
 }

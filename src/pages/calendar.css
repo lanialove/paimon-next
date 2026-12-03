@@ -1,5 +1,5 @@
 .calendar-page {
-  --calendar-dock-bottom: clamp(14px, 1.4vw, 28px);
+  --calendar-dock-bottom: var(--dock-bottom);
   --calendar-dock-clearance: calc(var(--calendar-dock-bottom) + 3.75rem);
   position: relative;
   box-sizing: border-box;

@@ -32,6 +32,7 @@
   --radius-pill: 9999px;
   --nav-height: clamp(46px, 2.2vw, 56px);
   --nav-top: clamp(12px, 0.95vw, 24px);
+  --dock-bottom: clamp(16px, 1.5vw, 32px);
 
   /* ── Typography ── */
   --font-sans: 'Outfit', 'Onest', system-ui, -apple-system, sans-serif;
@@ -131,6 +132,10 @@ img { display: block; max-width: 100%; }
 .players-submenu-search input:focus-visible,
 .gallery-submenu-search input:focus-visible,
 .search-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+main[tabindex='-1']:focus {
   outline: none;
   box-shadow: none;
 }
