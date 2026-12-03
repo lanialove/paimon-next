@@ -12,6 +12,7 @@ import {
   loadGalleryPage,
   loadHelpPage,
   loadInsightsPage,
+  loadLorePage,
   loadNewsPage,
   loadPlayersPage,
   loadTierListsPage,
@@ -26,6 +27,7 @@ const CharacterCardRoute = lazy(() => loadCharactersPage().then(m => ({ default:
 const TierListsPage = lazy(() => loadTierListsPage().then(m => ({ default: m.TierListsPage })));
 const TierListRoute = lazy(() => loadTierListsPage().then(m => ({ default: m.TierListRoute })));
 const CalendarPage = lazy(() => loadCalendarPage().then(m => ({ default: m.CalendarPage })));
+const LorePage = lazy(() => loadLorePage().then(m => ({ default: m.LorePage })));
 const InsightsPage = lazy(() => loadInsightsPage().then(m => ({ default: m.InsightsPage })));
 const CommandsPage = lazy(() => loadCommandsPage().then(m => ({ default: m.CommandsPage })));
 const NewsPage = lazy(() => loadNewsPage().then(m => ({ default: m.NewsPage })));
@@ -67,6 +69,7 @@ export function App() {
   const { pathname, hash } = useLocation();
   const gallery = pathname === '/media' || pathname.startsWith('/media/');
   const calendar = pathname.startsWith('/calendar');
+  const lore = pathname === '/lore';
   const insights = pathname === '/insights';
   const page = gallery ? '/media' : pathname;
   useEffect(() => {
@@ -95,6 +98,7 @@ export function App() {
         <Route path="/tierlists" element={<TierListsPage />} />
         <Route path="/tierlists/:id" element={<TierListRoute />} />
         <Route path="/insights" element={<InsightsPage />} />
+        <Route path="/lore" element={<LorePage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/help" element={<HelpPage openSiteSearch={openSearch} />} />
         <Route path="/commands" element={<CommandsPage />} />
@@ -103,6 +107,6 @@ export function App() {
         <Route path="*" element={<main id="main" className="inner-page"><h1>Страница не найдена</h1><Link to="/">На главную</Link></main>} />
       </Routes>
     </PageBoundary>
-    {!gallery && !calendar && !insights && <SiteFooter />}
+    {!gallery && !calendar && !insights && !lore && <SiteFooter />}
   </MotionConfig>;
 }

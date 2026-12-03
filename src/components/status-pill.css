@@ -14,6 +14,7 @@
   z-index: 110;
 }
 .status-pill-anchor--viewer { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+.status-pill-anchor--lore { bottom: calc(clamp(14px, 1.4vw, 28px) + 60px); }
 .status-pill {
   --status-success: #9ee690;
   width: max-content;
@@ -45,6 +46,7 @@
 
 @media (max-width: 960px) {
   .status-pill-anchor--commands { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
+  .status-pill-anchor--lore { bottom: calc(4.6rem + 60px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 600px) {
   .status-pill-anchor--viewer { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }

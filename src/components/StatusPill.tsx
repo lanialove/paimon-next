@@ -11,7 +11,7 @@ export type StatusPillNotice = {
   durationMs?: number;
 };
 
-export type StatusPillPlacement = 'commands' | 'modal' | 'viewer';
+export type StatusPillPlacement = 'commands' | 'modal' | 'viewer' | 'lore';
 
 export function StatusPill({ notice, placement }: { notice: StatusPillNotice | null; placement: StatusPillPlacement }) {
   const [visibleNotice, setVisibleNotice] = useState<StatusPillNotice | null>(notice);
