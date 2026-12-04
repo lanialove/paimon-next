@@ -38,8 +38,7 @@ import './lore.css';
 type PopoverKind = 'chapter' | 'year' | null;
 
 const ALL_TITLE = 'Лор сообщества';
-const ALL_DESCRIPTION =
-  'Шуточная история игр глазами чата. Сюжеты собраны из переписки, а команды, реклама, флуд и личные темы остались за страницами.';
+const ALL_DESCRIPTION = 'Шуточная история игр глазами чата.';
 
 const gameIcons: Record<string, string> = {
   genshin: '/assets/games/genshin.webp',
@@ -94,13 +93,17 @@ function LoreSkeleton() {
       <div className="lore-skeleton-intro" aria-hidden="true">
         <Skeleton width="min(26rem, 78%)" height="clamp(2.5rem, 6vw, 4.4rem)" />
         <Skeleton width="min(36rem, 92%)" height="1.1rem" />
-        <Skeleton width="min(26rem, 70%)" height="1.1rem" />
+        <Skeleton className="lore-lead-detail" width="min(26rem, 70%)" height="1.1rem" />
+      </div>
+      <div className="lore-dock-skeleton" aria-hidden="true">
+        <Skeleton width="min(21rem, 100%)" height={48} shape="pill" />
       </div>
       <div className="lore-timeline lore-skeleton-timeline" aria-hidden="true">
         <div className="lore-month-group">
           <div className="lore-skeleton-label">
             <Skeleton width="45%" height="0.9rem" />
             <Skeleton width="80%" height="1.5rem" />
+            <Skeleton className="lore-skeleton-month" width="8rem" height="1rem" />
           </div>
           <div className="lore-skeleton-cards">
             <Skeleton width="100%" height="11rem" shape="card" />
@@ -108,10 +111,17 @@ function LoreSkeleton() {
             <Skeleton width="100%" height="11.5rem" shape="card" />
             <Skeleton width="100%" height="10.5rem" shape="card" />
           </div>
+          <div className="lore-skeleton-rows">
+            {[0, 1, 2, 3].map(row => (
+              <div key={row} className="lore-skeleton-row">
+                <Skeleton width="9rem" height="0.85rem" />
+                <Skeleton width="min(15rem, 80%)" height="1.2rem" />
+                <Skeleton width="100%" height="0.9rem" />
+                <Skeleton width="72%" height="0.9rem" />
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
-      <div className="lore-dock-skeleton" aria-hidden="true">
-        <Skeleton width="min(21rem, calc(100vw - 2rem))" height={48} shape="pill" />
       </div>
     </div>
   );
@@ -253,7 +263,8 @@ export function LorePage() {
     if (!openPopover) return;
     lastPopoverRef.current = openPopover;
     const frame = requestAnimationFrame(() => {
-      const target = popoverRef.current?.querySelector<HTMLButtonElement>('button[aria-checked="true"], button:not(:disabled)');
+      const target = popoverRef.current?.querySelector<HTMLButtonElement>('button[aria-checked="true"]')
+        ?? popoverRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)');
       target?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
@@ -282,19 +293,23 @@ export function LorePage() {
   }, [openPopover, closePopover]);
 
   function chooseGame(nextGame: string | null) {
-    closePopover(false);
-    updateParams(nextGame, order);
+    closePopover(true);
+    if (nextGame === game) return;
+    updateParams(nextGame, order, '');
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   function toggleOrder() {
     closePopover(false);
-    updateParams(game, order === 'new' ? 'old' : 'new');
+    updateParams(game, order === 'new' ? 'old' : 'new', '');
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   function jumpToYear(year: string) {
     closePopover(false);
     const section = document.getElementById(`lore-year-${year}`);
     if (!section) return;
+    section.focus({ preventScroll: true });
     section.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
   }
 
@@ -313,7 +328,6 @@ export function LorePage() {
   }
 
   const introTitle = activeGame ? activeGame.title : ALL_TITLE;
-  const introDescription = activeGame ? activeGame.description : ALL_DESCRIPTION;
 
   return (
     <main id="main" className="lore-page">
@@ -345,118 +359,17 @@ export function LorePage() {
                 transition={{ duration: reduced ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
                 <h1>{introTitle}</h1>
-                <p className="lore-lead">{introDescription}</p>
+                <p className="lore-lead">
+                  {activeGame?.description ?? ALL_DESCRIPTION}
+                  {!activeGame && (
+                    <span className="lore-lead-detail">
+                      {' Сюжеты собраны из переписки, а команды, реклама, флуд и личные темы остались за страницами.'}
+                    </span>
+                  )}
+                </p>
               </motion.div>
             </AnimatePresence>
           </header>
-
-          {yearGroups.length > 0 ? (
-            <div className="lore-timeline">
-              {yearGroups.map(yearGroup => (
-                <section
-                  key={yearGroup.year}
-                  id={`lore-year-${yearGroup.year}`}
-                  className="lore-year-section"
-                  aria-labelledby={`lore-year-heading-${yearGroup.year}`}
-                >
-                  <h2 id={`lore-year-heading-${yearGroup.year}`} className="lore-year-heading">
-                    {yearGroup.year}
-                  </h2>
-                  <div className="lore-year-track">
-                    {yearGroup.months.map(monthGroup => (
-                      <div key={monthGroup.key} className="lore-month-group">
-                        <div className="lore-month-label">
-                          <motion.div
-                            className="lore-month-label-content"
-                            initial={reduced || hashSource ? false : { opacity: 0.15, x: -20 }}
-                            whileInView={{ opacity: 1, x: 0 }}
-                            viewport={{ once: true, margin: '0px 0px -6% 0px' }}
-                            transition={{ duration: reduced ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}
-                          >
-                            <span className="lore-month-year" aria-hidden="true">{yearGroup.year}</span>
-                            <span className="lore-month-name">{monthGroup.label}</span>
-                          </motion.div>
-                        </div>
-                        <ol className="lore-entries">
-                          {monthGroup.entries.map(entry => {
-                            const gameInfo = gamesByKey.get(entry.game);
-                            const gameName = gameInfo?.name ?? entry.game;
-                            const isTarget = hashSource === String(entry.source);
-                            const isHighlighted = highlightedSource === entry.source;
-                            return (
-                              <motion.li
-                                key={entry.source}
-                                className="lore-entry-item"
-                                initial={reduced || isTarget ? false : { opacity: 0.08, y: 48 }}
-                                whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true, margin: '0px 0px -2% 0px' }}
-                                transition={{ duration: reduced ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] }}
-                              >
-                                <article
-                                  id={String(entry.source)}
-                                  tabIndex={-1}
-                                  ref={measureCard}
-                                  className={'lore-card card-surface' + (isHighlighted ? ' is-highlighted' : '')}
-                                >
-                                  <div className="lore-card-head">
-                                    <div className="lore-card-meta">
-                                      <time dateTime={entry.date} className="lore-card-date">
-                                        {formatLoreDay(entry.date)}
-                                      </time>
-                                      <span className="lore-card-game">
-                                        <LoreGameMark gameKey={entry.game} size={20} />
-                                        <span>{gameName}</span>
-                                      </span>
-                                    </div>
-                                    <div className="lore-card-actions">
-                                      <a
-                                        className="lore-action"
-                                        href={entry.sourceUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label={`Открыть исходное сообщение «${entry.title}»`}
-                                        title="Исходное сообщение"
-                                      >
-                                        <HugeiconsIcon icon={ArrowUpRight01Icon} size={18} aria-hidden="true" />
-                                      </a>
-                                      <button
-                                        type="button"
-                                        className="lore-action"
-                                        aria-label={`Скопировать ссылку на запись «${entry.title}»`}
-                                        title="Скопировать ссылку"
-                                        onClick={() => copyEntryLink(entry.source)}
-                                      >
-                                        <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden="true" />
-                                      </button>
-                                    </div>
-                                  </div>
-                                  <h3 className="lore-card-title">{entry.title}</h3>
-                                  <p className="lore-card-text">{entry.text}</p>
-                                </article>
-                              </motion.li>
-                            );
-                          })}
-                        </ol>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
-          ) : (
-            <div className="lore-state surface-panel">
-              <p>В этой главе пока нет записей.</p>
-              {game !== null && (
-                <button
-                  type="button"
-                  className="button button-light"
-                  onClick={() => chooseGame(null)}
-                >
-                  Все игры
-                </button>
-              )}
-            </div>
-          )}
 
           <div className="lore-dock" ref={dockRef}>
             <AnimatePresence mode="wait">
@@ -610,6 +523,116 @@ export function LorePage() {
               </button>
             </div>
           </div>
+
+          {yearGroups.length > 0 ? (
+            <div className="lore-timeline">
+              {yearGroups.map(yearGroup => (
+                <section
+                  key={yearGroup.year}
+                  id={`lore-year-${yearGroup.year}`}
+                  className="lore-year-section"
+                  aria-labelledby={`lore-year-heading-${yearGroup.year}`}
+                  tabIndex={-1}
+                >
+                  <h2 id={`lore-year-heading-${yearGroup.year}`} className="lore-year-heading">
+                    {yearGroup.year}
+                  </h2>
+                  <div className="lore-year-track">
+                    {yearGroup.months.map(monthGroup => (
+                      <div key={monthGroup.key} className="lore-month-group">
+                        <div className="lore-month-label">
+                          <motion.div
+                            className="lore-month-label-content"
+                            initial={reduced || hashSource ? false : { opacity: 0.15, x: -20 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true, margin: '0px 0px -6% 0px' }}
+                            transition={{ duration: reduced ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}
+                          >
+                            <span className="lore-month-year" aria-hidden="true">{yearGroup.year}</span>
+                            <span className="lore-month-name">{monthGroup.label}</span>
+                          </motion.div>
+                        </div>
+                        <ol className="lore-entries">
+                          {monthGroup.entries.map(entry => {
+                            const gameInfo = gamesByKey.get(entry.game);
+                            const gameName = gameInfo?.name ?? entry.game;
+                            const isTarget = hashSource === String(entry.source);
+                            const isHighlighted = highlightedSource === entry.source;
+                            return (
+                              <motion.li
+                                key={entry.source}
+                                className="lore-entry-item"
+                                initial={reduced || isTarget ? false : { opacity: 0.08, y: 48 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true, margin: '0px 0px -2% 0px' }}
+                                transition={{ duration: reduced ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] }}
+                              >
+                                <article
+                                  id={String(entry.source)}
+                                  tabIndex={-1}
+                                  ref={measureCard}
+                                  className={'lore-card card-surface' + (isHighlighted ? ' is-highlighted' : '')}
+                                >
+                                  <div className="lore-card-head">
+                                    <div className="lore-card-meta">
+                                      <time dateTime={entry.date} className="lore-card-date">
+                                        {formatLoreDay(entry.date)}
+                                      </time>
+                                      <span className="lore-card-game">
+                                        <LoreGameMark gameKey={entry.game} size={20} />
+                                        <span>{gameName}</span>
+                                      </span>
+                                    </div>
+                                    <div className="lore-card-actions">
+                                      <a
+                                        className="lore-action"
+                                        href={entry.sourceUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`Открыть исходное сообщение «${entry.title}»`}
+                                        title="Исходное сообщение"
+                                      >
+                                        <HugeiconsIcon icon={ArrowUpRight01Icon} size={18} aria-hidden="true" />
+                                      </a>
+                                      <button
+                                        type="button"
+                                        className="lore-action"
+                                        aria-label={`Скопировать ссылку на запись «${entry.title}»`}
+                                        title="Скопировать ссылку"
+                                        onClick={() => copyEntryLink(entry.source)}
+                                      >
+                                        <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden="true" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                  <h3 className="lore-card-title">{entry.title}</h3>
+                                  <p className="lore-card-text">{entry.text}</p>
+                                </article>
+                              </motion.li>
+                            );
+                          })}
+                        </ol>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="lore-state surface-panel">
+              <p>В этой главе пока нет записей.</p>
+              {game !== null && (
+                <button
+                  type="button"
+                  className="button button-light"
+                  onClick={() => chooseGame(null)}
+                >
+                  Все игры
+                </button>
+              )}
+            </div>
+          )}
+
         </>
       )}
 
