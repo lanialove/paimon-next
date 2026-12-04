@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-root=/opt/paimon/next
+root=${PAIMON_NEXT_ROOT:-/opt/paimon/next}
 command=${1:-}
 
 validate_release_id() {
@@ -9,6 +9,49 @@ validate_release_id() {
         printf 'Invalid release id: %s\n' "$1" >&2
         exit 2
     }
+}
+
+list_build_assets() {
+    local asset_dir=$1
+    shift
+    [[ -d $asset_dir ]] || return 0
+    find "$asset_dir" -maxdepth 1 -regextype posix-extended -type f \
+        -regex '.*/[^/]+-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+' "$@" -printf '%f\0'
+}
+
+remember_build() {
+    local release_dir=$1
+    local inventory="$root/build-assets/${release_dir##*/}"
+    mkdir -p "$root/build-assets"
+    if [[ ! -f $inventory ]]; then
+        list_build_assets "$release_dir/assets" > "$inventory.tmp.$$"
+        mv -Tf "$inventory.tmp.$$" "$inventory"
+    fi
+    touch -- "$inventory"
+}
+
+retain_recent_assets() {
+    local release_dir=$1
+    local asset_dir="$release_dir/assets"
+    local source inventory name
+    local names=()
+    mkdir -p "$asset_dir"
+
+    for source in "$root"/releases/*; do
+        [[ -d $source/assets && $source != "$release_dir" ]] || continue
+        inventory="$root/build-assets/${source##*/}"
+        if [[ -f $inventory ]]; then
+            # Inventories contain only the original build, dated when it was last served.
+            [[ -n $(find "$inventory" -mtime -7 -print) ]] || continue
+            mapfile -d '' -t names < "$inventory"
+        else
+            # Builds published before inventories existed still have their original files.
+            mapfile -d '' -t names < <(list_build_assets "$source/assets" -mtime -7)
+        fi
+        for name in "${names[@]}"; do
+            [[ -e $asset_dir/$name ]] || ln -- "$source/assets/$name" "$asset_dir/$name"
+        done
+    done
 }
 
 switch_release() {
@@ -19,6 +62,11 @@ switch_release() {
         printf 'Release has no index.html: %s\n' "$release_dir" >&2
         exit 1
     }
+    remember_build "$release_dir"
+    if [[ -L $root/current ]]; then
+        remember_build "$(readlink -f "$root/current")"
+    fi
+    retain_recent_assets "$release_dir"
     ln -s "$release_dir" "$next_link"
     mv -Tf "$next_link" "$root/current"
 }
