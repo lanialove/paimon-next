@@ -2,9 +2,9 @@
   --lore-dock-bottom: clamp(14px, 1.4vw, 28px);
   --lore-dock-clearance: calc(var(--lore-dock-bottom) + 5.25rem);
   --lore-sticky-top: calc(var(--nav-top) + var(--nav-height) + 4px);
-  --lore-axis-gutter: clamp(1.25rem, 3vw, 2rem);
-  --lore-axis-x: 5px;
-  width: min(45rem, calc(100% - 2 * var(--gutter)));
+  --lore-date-column: clamp(5rem, 12vw, 8rem);
+  --lore-card-gap: clamp(1.75rem, 3vw, 2.5rem);
+  width: min(53rem, calc(100% - 2 * var(--gutter)));
   min-height: 70dvh;
   margin-inline: auto;
   padding-top: calc(var(--nav-top) + var(--nav-height) + clamp(3rem, 6.5vw, 5.5rem));
@@ -35,7 +35,7 @@
 .lore-timeline {
   margin-top: clamp(2.25rem, 5vw, 4rem);
   display: grid;
-  gap: clamp(1.75rem, 4vw, 3rem);
+  gap: var(--lore-card-gap);
 }
 
 .lore-year-section {
@@ -43,86 +43,68 @@
 }
 
 .lore-year-heading {
-  position: sticky;
-  top: var(--lore-sticky-top);
-  z-index: 10;
-  margin: 0;
-  padding: 0.55rem 0 1.05rem;
-  background: linear-gradient(180deg, var(--bg) 0%, var(--bg) 72%, transparent 100%);
-  color: var(--heading);
-  font: 400 clamp(1.75rem, 3vw, 2.35rem)/1.1 var(--display);
-  letter-spacing: -0.025em;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .lore-year-track {
-  position: relative;
-  padding-left: var(--lore-axis-gutter);
   display: grid;
-  gap: 1.75rem;
-}
-
-.lore-year-track::before {
-  content: "";
-  position: absolute;
-  left: var(--lore-axis-x);
-  top: 0.45rem;
-  bottom: 0.5rem;
-  width: 1px;
-  background: var(--line);
+  gap: var(--lore-card-gap);
 }
 
 .lore-month-group {
   display: grid;
-  gap: 0.7rem;
+  grid-template-columns: var(--lore-date-column) minmax(0, 1fr);
+  column-gap: clamp(0.75rem, 2vw, 1.5rem);
+  align-items: start;
 }
 
 .lore-month-label {
-  color: var(--subtle);
-  font-size: var(--menu-detail-size);
+  position: sticky;
+  top: var(--lore-sticky-top);
+  display: grid;
+  gap: 0.3rem;
+  padding-top: 0.4rem;
+  color: var(--muted);
+  font-size: clamp(0.8rem, 1.4vw, 0.95rem);
   font-weight: 500;
-  letter-spacing: 0.02em;
   line-height: 1.3;
+}
+
+.lore-month-year {
+  color: var(--heading);
+  font: 400 clamp(1.45rem, 2.8vw, 2.15rem)/1.1 var(--display);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
 }
 
 .lore-entries {
   list-style: none;
   margin: 0;
   padding: 0;
+  min-width: 0;
   display: grid;
-  gap: 0.95rem;
+  gap: var(--lore-card-gap);
 }
 
 .lore-entry-item {
   position: relative;
-}
-
-.lore-entry-item::before {
-  content: "";
-  position: absolute;
-  left: calc(var(--lore-axis-x) - var(--lore-axis-gutter) - 4px);
-  top: 1.48rem;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--surface);
-  border: 2px solid var(--line-strong);
-  transition: border-color 200ms ease, background-color 200ms ease;
-}
-
-.lore-entry-item:has(.lore-card.is-highlighted)::before {
-  background: var(--amber);
-  border-color: var(--amber);
+  min-width: 0;
 }
 
 .lore-card {
   position: relative;
-  padding: clamp(1.1rem, 2.4vw, 1.5rem);
+  min-width: 0;
+  padding: clamp(1.35rem, 3vw, 2rem);
   background: var(--surface);
   border: 1px solid var(--hairline);
   display: grid;
-  gap: 0.7rem;
+  gap: 1rem;
   transition: border-color 280ms ease, background-color 280ms ease, box-shadow 280ms ease;
 }
 
@@ -283,7 +265,13 @@
 
 .lore-skeleton-cards {
   display: grid;
-  gap: 0.95rem;
+  gap: var(--lore-card-gap);
+}
+
+.lore-skeleton-label {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.4rem;
 }
 
 .lore-dock-skeleton {
@@ -520,6 +508,14 @@
 }
 
 @media (max-width: 520px) {
+  .lore-page {
+    --lore-date-column: 4.35rem;
+  }
+
+  .lore-card {
+    padding: 1.25rem;
+  }
+
   .lore-order-label {
     display: none;
   }
@@ -545,7 +541,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lore-card,
-  .lore-entry-item::before,
   .lore-dock-btn,
   .lore-chevron,
   .lore-menu-row,

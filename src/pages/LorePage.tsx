@@ -97,10 +97,12 @@ function LoreSkeleton() {
         <Skeleton width="min(26rem, 70%)" height="1.1rem" />
       </div>
       <div className="lore-timeline lore-skeleton-timeline" aria-hidden="true">
-        <Skeleton width="5.5rem" height="2rem" />
-        <div className="lore-year-track">
+        <div className="lore-month-group">
+          <div className="lore-skeleton-label">
+            <Skeleton width="80%" height="1rem" />
+            <Skeleton width="60%" height="1.7rem" />
+          </div>
           <div className="lore-skeleton-cards">
-            <Skeleton width="4.5rem" height="0.95rem" />
             <Skeleton width="100%" height="11rem" shape="card" />
             <Skeleton width="100%" height="10.25rem" shape="card" />
             <Skeleton width="100%" height="11.5rem" shape="card" />
@@ -363,7 +365,10 @@ export function LorePage() {
                   <div className="lore-year-track">
                     {yearGroup.months.map(monthGroup => (
                       <div key={monthGroup.key} className="lore-month-group">
-                        <div className="lore-month-label">{monthGroup.label}</div>
+                        <div className="lore-month-label">
+                          <span>{monthGroup.label}</span>
+                          <span className="lore-month-year" aria-hidden="true">{yearGroup.year}</span>
+                        </div>
                         <ol className="lore-entries">
                           {monthGroup.entries.map(entry => {
                             const gameInfo = gamesByKey.get(entry.game);
