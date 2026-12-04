@@ -8,7 +8,7 @@
   visibility: hidden;
 }
 
-.scroll-top-btn {
+.button.scroll-top-btn {
   position: fixed;
   right: max(var(--gutter), env(safe-area-inset-right));
   bottom: calc(var(--dock-bottom) + env(safe-area-inset-bottom));
@@ -28,7 +28,7 @@ body:has(.site-search, .mobile-drawer, dialog[open]) .scroll-top-btn {
 }
 
 @media (max-width: 960px) {
-  .scroll-top-btn {
+  .button.scroll-top-btn {
     bottom: calc(4.6rem + env(safe-area-inset-bottom));
     width: 2.75rem;
     height: 2.75rem;
