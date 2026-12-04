@@ -3,8 +3,10 @@
   --lore-dock-clearance: calc(var(--lore-dock-bottom) + 5.25rem);
   --lore-sticky-top: calc(var(--nav-top) + var(--nav-height) + 4px);
   --lore-date-column: clamp(5rem, 12vw, 8rem);
+  --lore-date-gap: clamp(0.75rem, 2vw, 1.5rem);
+  --lore-date-edge: var(--gutter);
   --lore-card-gap: clamp(1.75rem, 3vw, 2.5rem);
-  width: min(53rem, calc(100% - 2 * var(--gutter)));
+  width: min(70rem, calc(100% - 2 * var(--gutter)));
   min-height: 70dvh;
   margin-inline: auto;
   padding-top: calc(var(--nav-top) + var(--nav-height) + clamp(3rem, 6.5vw, 5.5rem));
@@ -34,6 +36,8 @@
 
 .lore-timeline {
   margin-top: clamp(2.25rem, 5vw, 4rem);
+  width: min(45rem, calc(100% - 2 * (var(--lore-date-column) + var(--lore-date-gap) + var(--lore-date-edge) - var(--gutter))));
+  margin-inline: auto;
   display: grid;
   gap: var(--lore-card-gap);
 }
@@ -59,16 +63,16 @@
 
 .lore-month-group {
   display: grid;
+  width: calc(100% + var(--lore-date-column) + var(--lore-date-gap));
+  margin-left: calc(-1 * (var(--lore-date-column) + var(--lore-date-gap)));
   grid-template-columns: var(--lore-date-column) minmax(0, 1fr);
-  column-gap: clamp(0.75rem, 2vw, 1.5rem);
+  column-gap: var(--lore-date-gap);
   align-items: start;
 }
 
 .lore-month-label {
   position: sticky;
   top: var(--lore-sticky-top);
-  display: grid;
-  gap: 0.3rem;
   padding-top: 0.4rem;
   color: var(--muted);
   font-size: clamp(0.8rem, 1.4vw, 0.95rem);
@@ -76,10 +80,18 @@
   line-height: 1.3;
 }
 
-.lore-month-year {
+.lore-month-label-content {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.lore-month-name {
   color: var(--heading);
-  font: 400 clamp(1.45rem, 2.8vw, 2.15rem)/1.1 var(--display);
+  font: 400 clamp(1.2rem, 2.1vw, 1.8rem)/1.1 var(--display);
   letter-spacing: -0.025em;
+}
+
+.lore-month-year {
   font-variant-numeric: tabular-nums;
 }
 
@@ -95,6 +107,11 @@
 .lore-entry-item {
   position: relative;
   min-width: 0;
+}
+
+.lore-entry-item:focus-within {
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 .lore-card {
@@ -120,7 +137,7 @@
 
 .lore-card-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
   min-width: 0;
@@ -143,10 +160,12 @@
 
 .lore-card-game {
   display: inline-flex;
+  min-width: 0;
   align-items: center;
   gap: 0.45rem;
   color: var(--text);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .lore-mark-frame {
@@ -179,21 +198,28 @@
   color: var(--muted);
 }
 
-.lore-copy-btn {
+.lore-card-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: -6px -6px -6px 0;
+}
+
+.lore-action {
   flex: none;
   width: 40px;
   height: 40px;
-  margin: -6px -6px -6px 0;
+  padding: 0;
   display: grid;
   place-items: center;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--muted);
+  color: var(--heading);
   transition: background-color 140ms ease, color 140ms ease;
 }
 
-.lore-copy-btn:hover {
+.lore-action:hover {
   background: var(--tint-hover);
   color: var(--heading);
 }
@@ -214,38 +240,6 @@
   font-size: 1rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
-}
-
-.lore-card-actions {
-  margin-top: 0.25rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.lore-source-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  min-height: 2.55rem;
-  padding: 0.55rem 1.05rem;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  corner-shape: round;
-  background: transparent;
-  color: var(--heading);
-  font-size: 0.9rem;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
-}
-
-.lore-source-link:hover {
-  border-color: var(--amber);
-  color: var(--amber);
-  background: var(--accent-soft);
 }
 
 /* ── Loading & States ── */
@@ -359,6 +353,11 @@
 .lore-dock-btn:disabled {
   color: var(--subtle);
   cursor: default;
+}
+
+.lore-order-icon {
+  display: inline-flex;
+  flex: none;
 }
 
 .lore-dock-btn.has-filter::after {
@@ -509,11 +508,48 @@
 
 @media (max-width: 520px) {
   .lore-page {
-    --lore-date-column: 4.35rem;
+    --lore-date-column: 3.5rem;
+    --lore-date-gap: 0.4rem;
+    --lore-date-edge: 4px;
+  }
+
+  .lore-month-label {
+    font-size: 0.7rem;
+  }
+
+  .lore-month-name {
+    font-size: 0.8rem;
   }
 
   .lore-card {
     padding: 1.25rem;
+  }
+
+  .lore-card-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.5rem;
+  }
+
+  .lore-card-meta {
+    display: contents;
+  }
+
+  .lore-card-date {
+    align-self: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .lore-card-game {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: 0.9rem;
+  }
+
+  .lore-card-actions {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .lore-order-label {
@@ -544,8 +580,7 @@
   .lore-dock-btn,
   .lore-chevron,
   .lore-menu-row,
-  .lore-copy-btn,
-  .lore-source-link {
+  .lore-action {
     transition: none;
   }
 }

@@ -99,8 +99,8 @@ function LoreSkeleton() {
       <div className="lore-timeline lore-skeleton-timeline" aria-hidden="true">
         <div className="lore-month-group">
           <div className="lore-skeleton-label">
-            <Skeleton width="80%" height="1rem" />
-            <Skeleton width="60%" height="1.7rem" />
+            <Skeleton width="45%" height="0.9rem" />
+            <Skeleton width="80%" height="1.5rem" />
           </div>
           <div className="lore-skeleton-cards">
             <Skeleton width="100%" height="11rem" shape="card" />
@@ -366,8 +366,16 @@ export function LorePage() {
                     {yearGroup.months.map(monthGroup => (
                       <div key={monthGroup.key} className="lore-month-group">
                         <div className="lore-month-label">
-                          <span>{monthGroup.label}</span>
-                          <span className="lore-month-year" aria-hidden="true">{yearGroup.year}</span>
+                          <motion.div
+                            className="lore-month-label-content"
+                            initial={reduced || hashSource ? false : { opacity: 0.15, x: -20 }}
+                            whileInView={{ opacity: 1, x: 0 }}
+                            viewport={{ once: true, margin: '0px 0px -6% 0px' }}
+                            transition={{ duration: reduced ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}
+                          >
+                            <span className="lore-month-year" aria-hidden="true">{yearGroup.year}</span>
+                            <span className="lore-month-name">{monthGroup.label}</span>
+                          </motion.div>
                         </div>
                         <ol className="lore-entries">
                           {monthGroup.entries.map(entry => {
@@ -379,10 +387,10 @@ export function LorePage() {
                               <motion.li
                                 key={entry.source}
                                 className="lore-entry-item"
-                                initial={reduced || isTarget ? false : { opacity: 0, y: 16 }}
+                                initial={reduced || isTarget ? false : { opacity: 0.08, y: 48 }}
                                 whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true, margin: '0px 0px -6% 0px' }}
-                                transition={{ duration: reduced ? 0 : 0.36, ease: [0.22, 1, 0.36, 1] }}
+                                viewport={{ once: true, margin: '0px 0px -2% 0px' }}
+                                transition={{ duration: reduced ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] }}
                               >
                                 <article
                                   id={String(entry.source)}
@@ -400,28 +408,30 @@ export function LorePage() {
                                         <span>{gameName}</span>
                                       </span>
                                     </div>
-                                    <button
-                                      type="button"
-                                      className="lore-copy-btn"
-                                      aria-label={`Скопировать ссылку на запись «${entry.title}»`}
-                                      onClick={() => copyEntryLink(entry.source)}
-                                    >
-                                      <HugeiconsIcon icon={Link01Icon} size={17} aria-hidden="true" />
-                                    </button>
+                                    <div className="lore-card-actions">
+                                      <a
+                                        className="lore-action"
+                                        href={entry.sourceUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`Открыть исходное сообщение «${entry.title}»`}
+                                        title="Исходное сообщение"
+                                      >
+                                        <HugeiconsIcon icon={ArrowUpRight01Icon} size={18} aria-hidden="true" />
+                                      </a>
+                                      <button
+                                        type="button"
+                                        className="lore-action"
+                                        aria-label={`Скопировать ссылку на запись «${entry.title}»`}
+                                        title="Скопировать ссылку"
+                                        onClick={() => copyEntryLink(entry.source)}
+                                      >
+                                        <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden="true" />
+                                      </button>
+                                    </div>
                                   </div>
                                   <h3 className="lore-card-title">{entry.title}</h3>
                                   <p className="lore-card-text">{entry.text}</p>
-                                  <div className="lore-card-actions">
-                                    <a
-                                      className="lore-source-link"
-                                      href={entry.sourceUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                    >
-                                      <span>Исходное сообщение</span>
-                                      <HugeiconsIcon icon={ArrowUpRight01Icon} size={16} aria-hidden="true" />
-                                    </a>
-                                  </div>
                                 </article>
                               </motion.li>
                             );
@@ -459,7 +469,7 @@ export function LorePage() {
                   initial={reduced ? false : { opacity: 0, y: 8, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={reduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
-                  transition={panelTransition}
+                  transition={reduced ? { duration: 0 } : panelTransition}
                 >
                   <div className="lore-popover-caption">Глава</div>
                   <div
@@ -517,7 +527,7 @@ export function LorePage() {
                   initial={reduced ? false : { opacity: 0, y: 8, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={reduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
-                  transition={panelTransition}
+                  transition={reduced ? { duration: 0 } : panelTransition}
                 >
                   <div className="lore-popover-caption">Перейти к году</div>
                   <div
@@ -570,7 +580,15 @@ export function LorePage() {
                 aria-label={order === 'new' ? 'Сначала новые' : 'С начала'}
                 onClick={toggleOrder}
               >
-                <HugeiconsIcon icon={ArrowUpDownIcon} size={16} aria-hidden="true" />
+                <motion.span
+                  className="lore-order-icon"
+                  aria-hidden="true"
+                  initial={false}
+                  animate={{ rotate: !reduced && order === 'old' ? 180 : 0 }}
+                  transition={{ duration: reduced ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <HugeiconsIcon icon={ArrowUpDownIcon} size={16} />
+                </motion.span>
                 <span className="lore-dock-label lore-order-label">
                   {order === 'new' ? 'Сначала новые' : 'С начала'}
                 </span>
