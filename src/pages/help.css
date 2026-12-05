@@ -185,7 +185,7 @@
 .help-inline-link {
   color: var(--text);
   text-decoration: underline;
-  text-decoration-color: var(--line-strong);
+  text-decoration-color: var(--accent-line);
   text-underline-offset: .2em;
 }
 
@@ -201,7 +201,7 @@
 }
 
 .help-action:hover,
-.help-inline-link:hover { text-decoration-color: currentColor; }
+.help-inline-link:hover { color: var(--heading); text-decoration-color: var(--accent); }
 
 .help-shortcuts,
 .help-results-list,

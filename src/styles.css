@@ -5,6 +5,7 @@
 
 :root {
   color-scheme: dark;
+  accent-color: var(--accent);
 
   /* ── Layout & Geometry ── */
   --gutter: clamp(16px, 2.5vw, 64px);
@@ -40,7 +41,7 @@
   );
   --card-radius: calc(var(--card-arc) * var(--card-squircle-factor));
   --radius-pill: 9999px;
-  --nav-height: clamp(46px, 2.2vw, 56px);
+  --nav-height: clamp(52px, 2.2vw, 56px);
   --nav-top: clamp(12px, 0.95vw, 24px);
   --dock-bottom: clamp(16px, 1.5vw, 32px);
   --z-sticky: 10;
@@ -68,42 +69,43 @@
   font-synthesis: none;
 
   /* ── Surfaces and elevation ── */
-  --bg: oklch(13% 0.005 280);
-  --surface-bar: oklch(14.6% 0.004 280);
-  --surface-sunken: oklch(16% 0.004 280);
-  --surface: oklch(19.2% 0.004 280);
-  --surface-subtle: oklch(20.6% 0.004 280);
-  --hover: oklch(22.3% 0.006 280);
+  --bg: oklch(13% 0.004 275);
+  --surface-bar: oklch(14.4% 0.004 275);
+  --surface-sunken: oklch(15.8% 0.005 274);
+  --surface: oklch(17.5% 0.006 272);
+  --surface-raised: oklch(19.8% 0.007 270);
+  --surface-subtle: oklch(18.6% 0.006 271);
+  --hover: oklch(21.6% 0.008 268);
 
-  /* Floating pills share the same --surface base tone as popovers */
-  --glass: oklch(19.2% 0.004 280 / 0.88);
-  --glass-strong: oklch(19.2% 0.004 280 / 0.92);
+  /* Floating pills and frosted surfaces */
+  --glass: color-mix(in oklab, var(--surface) 84%, transparent);
+  --glass-strong: color-mix(in oklab, var(--surface-raised) 88%, transparent);
   --glass-hero: oklch(100% 0 0 / 0.16);
-  --tint: oklch(100% 0 0 / 0.05);
-  --tint-hover: oklch(100% 0 0 / 0.08);
-  --tint-active: oklch(100% 0 0 / 0.12);
+  --tint: oklch(100% 0 0 / 0.04);
+  --tint-hover: oklch(100% 0 0 / 0.07);
+  --tint-active: oklch(100% 0 0 / 0.105);
 
-  /* ── Ink (WCAG AA+ on --bg and --surface) ── */
-  --heading: oklch(97.6% 0.002 250);
-  --text: oklch(92.5% 0.003 265);
-  --muted: oklch(71.5% 0.008 269);
-  --subtle: oklch(62% 0.008 269);
+  /* ── Ink (WCAG AA+ on --bg and --surface-raised) ── */
+  --heading: oklch(97.6% 0.002 255);
+  --text: oklch(92.8% 0.004 262);
+  --muted: oklch(69.5% 0.009 266);
+  --subtle: oklch(60.5% 0.009 266);
   --ink-dim: oklch(100% 0 0 / 0.74);
   --surface-inverse: var(--heading);
-  --surface-inverse-hover: oklch(89% 0.005 265);
+  --surface-inverse-hover: oklch(90% 0.006 262);
   --ink-inverse: var(--bg);
 
   /* ── Borders & Elevation Shadows ── */
-  --line-soft: oklch(22.5% 0.005 275);
-  --line: oklch(25.5% 0.006 275);
-  --line-strong: oklch(34% 0.007 275);
-  --hairline: oklch(100% 0 0 / 0.08);
-  --hairline-hover: oklch(100% 0 0 / 0.16);
-  --hairline-strong: oklch(100% 0 0 / 0.24);
+  --line-soft: oklch(17% 0.004 274);
+  --line: oklch(19.5% 0.005 272);
+  --line-strong: oklch(24% 0.006 270);
+  --hairline: oklch(100% 0 0 / 0.045);
+  --hairline-hover: oklch(100% 0 0 / 0.09);
+  --hairline-strong: oklch(100% 0 0 / 0.14);
   --shadow-sm: none;
-  --shadow-pill: 0 2px 3px -1px oklch(0% 0 0 / 0.1), 0 1px 0 0 oklch(18% 0.01 260 / 0.02), 0 0 0 1px oklch(18% 0.01 260 / 0.08);
-  --shadow-md: 0 10px 28px -10px oklch(0% 0 0 / 0.6), 0 0 0 1px oklch(100% 0 0 / 0.04);
-  --shadow-lg: 0 20px 44px -12px oklch(0% 0 0 / 0.72), 0 0 0 1px oklch(100% 0 0 / 0.05);
+  --shadow-pill: 0 2px 6px -1px oklch(0% 0 0 / 0.36);
+  --shadow-md: 0 12px 30px -10px oklch(0% 0 0 / 0.72);
+  --shadow-lg: 0 22px 48px -12px oklch(0% 0 0 / 0.82);
 
   /* ── Media & Overlay Tokens ── */
   --scrim: oklch(0% 0 0 / 0.62);
@@ -114,20 +116,23 @@
   --status-success: oklch(86% 0.14 142);
   --status-danger: oklch(70% 0.19 24);
 
-  /* ── Amber palette ── */
-  --amber: oklch(84% 0.12 85);
-  --amber-press: oklch(78% 0.13 75);
+  /* ── Brand accent ── */
+  --accent: oklch(76.8% 0.155 59);
+  --accent-hover: oklch(72% 0.16 56);
+  --accent-bright: oklch(82% 0.135 63);
+  --accent-wash: color-mix(in oklab, var(--accent) 8%, transparent);
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+  --accent-line: color-mix(in oklab, var(--accent) 48%, transparent);
   --pill: oklch(100% 0 0);
-  --pill-hover: color-mix(in oklab, var(--pill), var(--amber) 65%);
+  --pill-hover: color-mix(in oklab, var(--pill), var(--accent) 65%);
   --pill-pressed: oklch(88% 0.012 90);
+
+  /* ── Reactions and player titles ── */
   --like: oklch(75% 0.12 10);
+  --title-archon: oklch(84% 0.12 85);
+  --title-archon-hover: oklch(78% 0.13 75);
   --title-elder: oklch(74% 0.1 320);
   --title-traveler: oklch(62.3% 0.202 266.6);
-  --accent: var(--amber);
-  --accent-light: var(--amber);
-  --accent-hover: var(--amber-press);
-  --accent-soft: oklch(84% 0.12 85 / 0.16);
-  --accent-line: oklch(84% 0.12 85 / 0.48);
   --reaction-bg: var(--like);
   --reaction-ink: var(--bg);
 
@@ -181,7 +186,7 @@ main[tabindex='-1']:focus {
   outline: none;
   box-shadow: none;
 }
-::selection { background: var(--amber); color: var(--bg); }
+::selection { background: var(--accent); color: var(--bg); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .skip-link { position: fixed; z-index: var(--z-modal); left: 1rem; top: 1rem; background: var(--surface-inverse); color: var(--ink-inverse); padding: .8rem 1rem; transform: translateY(-200%); }
 .skip-link:focus { transform: translateY(0); }
@@ -189,12 +194,12 @@ main[tabindex='-1']:focus {
 /* Floating glass pills vs solid raised popovers/panels */
 .island {
   background: var(--glass-strong);
-  border: 1px solid var(--hairline);
+  border: 0;
   box-shadow: var(--shadow-md);
   backdrop-filter: blur(20px) saturate(1.15);
 }
 .surface-panel {
-  background: var(--surface);
+  background: var(--surface-raised);
   border: 1px solid var(--hairline);
   box-shadow: var(--shadow-lg);
   border-radius: var(--popover-radius);
@@ -228,7 +233,7 @@ main[tabindex='-1']:focus {
   .button-light:hover:where(:not(:disabled)) { background-color: var(--pill-hover); }
   .button-glass:hover:where(:not(:disabled)) { background-color: var(--pill); color: var(--bg); }
 }
-.button-light:active:where(:not(:disabled)), .button-glass:active:where(:not(:disabled)) { background-color: var(--amber-press); color: var(--bg); }
+.button-light:active:where(:not(:disabled)), .button-glass:active:where(:not(:disabled)) { background-color: var(--accent-hover); color: var(--bg); }
 .button:focus-visible { box-shadow: 0 0 0 2px var(--bg); }
 @media (prefers-reduced-motion: no-preference) {
   .button:active:where(:not(:disabled)) { scale: .96; transition-duration: 75ms; }
@@ -240,13 +245,13 @@ main[tabindex='-1']:focus {
 .intro-avatar { flex: 0 0 72px; border-radius: 50%; }
 .intro h2 { font: italic 400 clamp(2.1rem, 3vw, 3rem)/1.25 var(--display); letter-spacing: -.02em; color: var(--heading); margin: 0 0 1.35rem; }
 .intro p { max-width: 40rem; font-size: var(--text-lg); line-height: 1.8; letter-spacing: .005em; margin: 0 0 1rem; }
-.sparkles { text-align: center; color: var(--muted); font-size: var(--text-lg); margin-top: 2.5rem; }
+.sparkles { text-align: center; color: color-mix(in oklab, var(--accent) 78%, var(--heading)); font-size: var(--text-lg); margin-top: 2.5rem; }
 .content-section { padding: clamp(4rem, 7vw, 7rem) 0 1rem; }
 .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 2.2rem; }
-.section-kicker { margin: 0 0 .6rem; color: var(--muted); font-size: var(--text-sm); }
+.section-kicker { margin: 0 0 .6rem; color: var(--accent); font-size: var(--text-sm); font-weight: var(--weight-medium); letter-spacing: 0.02em; }
 .section-heading h2, .gallery-heading h1, .gallery-empty h2 { font: 400 clamp(2.25rem, 4vw, 3.7rem)/1.2 var(--display); color: var(--heading); letter-spacing: -.02em; margin: 0; }
-.text-link { font-size: var(--text-md); background: none; border: 0; padding: .15rem 0; color: var(--text); border-bottom: 2px solid var(--amber); cursor: pointer; white-space: nowrap; }
-.text-link:is(:hover, :active) { border-bottom-color: var(--amber-press); }
+.text-link { font-size: var(--text-md); background: none; border: 0; padding: .15rem 0; color: var(--text); border-bottom: 2px solid var(--accent); cursor: pointer; white-space: nowrap; }
+.text-link:is(:hover, :active) { border-bottom-color: var(--accent-hover); }
 
 .inner-page { width:calc(100% - 2 * var(--gutter)); margin:auto; padding-block:calc(var(--nav-height) + 3rem) 4rem; min-height:65dvh; }
 .inner-page h1 { font:400 3rem/1.2 var(--display); color: var(--heading); }

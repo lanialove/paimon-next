@@ -10,7 +10,7 @@
 .art-tile img { transition:scale 220ms ease-out, opacity 220ms ease-out; }
 .art-wall.expanded { --columns:6; }
 .art-wall .selected-art { grid-column:1 / span 3; }
-.selected-art { --selected-padding:clamp(6px,.625vw,16px); --selected-media-height:max(160px,calc(100dvh - var(--gallery-top) - clamp(150px,24dvh,320px) - 2 * var(--selected-padding) - var(--gap))); display:grid; grid-template-columns:minmax(0,min(55%,calc(var(--selected-media-height) * var(--image-ratio)))) minmax(0,1fr); align-items:start; gap:var(--gap); padding:var(--selected-padding); border:1px solid var(--line); border-radius:var(--card-radius); scroll-margin-top:calc(var(--nav-height) + var(--nav-top) + 14px); }
+.selected-art { --selected-padding:clamp(6px,.625vw,16px); --selected-media-height:max(160px,calc(100dvh - var(--gallery-top) - clamp(150px,24dvh,320px) - 2 * var(--selected-padding) - var(--gap))); display:grid; grid-template-columns:minmax(0,min(55%,calc(var(--selected-media-height) * var(--image-ratio)))) minmax(0,1fr); align-items:start; gap:var(--gap); padding:var(--selected-padding); border:1px solid var(--hairline); border-radius:var(--card-radius); scroll-margin-top:calc(var(--nav-height) + var(--nav-top) + 14px); }
 .selected-video-wrap { min-width:0; width:100%; }
 .art-secondary-actions { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:12px 16px; }
 .art-text-action { padding:0; border:0; background:none; color:var(--muted); font-size:var(--text-md); text-decoration:underline; text-underline-offset:4px; }
@@ -21,7 +21,7 @@
 .art-info h2 { margin:0; font:400 clamp(1.25rem,2.5vw,4rem)/1.25 var(--display); overflow-wrap:anywhere; }
 .art-actions,.art-tags { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:clamp(5px,.75vw,24px); }
 .art-actions > * { min-height:clamp(30px,1.85vw,48px); padding:0; color:var(--bg); background:var(--pill); border:none; border-radius:var(--radius-pill); corner-shape:round; display:grid; place-items:center; }
-.art-actions > :is(:hover, :active) { box-shadow: inset 0 0 0 1.5px var(--amber-press); }
+.art-actions > :is(:hover, :active) { box-shadow: inset 0 0 0 1.5px var(--accent-hover); }
 .art-actions > :active { background: var(--pill-pressed); }
 .art-actions > :focus-visible { box-shadow: 0 0 0 2px var(--bg); }
 .artist-profile { padding-inline:clamp(9px,.625vw,16px); font-size:clamp(12px,.94vw,24px); }
@@ -179,7 +179,7 @@ progress.gallery-spinner:indeterminate {
 
 .gallery-dock-date.is-active,
 .gallery-dock-filter.has-filter {
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .gallery-filter-count {
@@ -189,7 +189,7 @@ progress.gallery-spinner:indeterminate {
   height: 1.35rem;
   padding: 0 0.38rem;
   border-radius: var(--radius-pill);
-  background: var(--amber);
+  background: var(--accent);
   color: var(--bg);
   font-size: var(--text-xs);
   font-weight: var(--weight-heading);
@@ -278,15 +278,15 @@ progress.gallery-spinner:indeterminate {
   gap: 0.4rem;
   min-height: 2rem;
   max-width: 100%;
-  padding: 0.2rem 0.6rem 0.2rem 0.45rem;
-  border: 1px solid var(--accent-line);
+  padding: 0.2rem 0.65rem 0.2rem 0.5rem;
+  border: 0;
   border-radius: var(--radius-pill);
   corner-shape: round;
   background: var(--accent-soft);
-  color: var(--heading);
+  color: var(--accent-bright);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease;
 }
 
 .gallery-chip span {
@@ -296,8 +296,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-chip:hover {
-  border-color: var(--amber);
-  background: color-mix(in oklab, var(--amber) 24%, transparent);
+  background: color-mix(in oklab, var(--accent) 24%, transparent);
 }
 
 .gallery-category-list {
@@ -312,18 +311,17 @@ progress.gallery-spinner:indeterminate {
   align-items: center;
   gap: 0.9rem;
   padding: 0.65rem 0.85rem;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--popover-item-radius);
   corner-shape: squircle;
   background: var(--surface-sunken);
   color: var(--text);
   text-align: left;
-  transition: background-color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease;
 }
 
 .gallery-category-row:hover {
   background: var(--hover);
-  border-color: var(--hairline-hover);
 }
 
 .gallery-category-lead {
@@ -372,7 +370,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-category-value.is-set {
-  color: var(--amber);
+  color: var(--accent);
   font-weight: var(--weight-medium);
 }
 
@@ -403,7 +401,7 @@ progress.gallery-spinner:indeterminate {
   justify-content: space-between;
   gap: 0.5rem 0.75rem;
   padding: 0.65rem 0.85rem;
-  border: 1px solid var(--accent-line);
+  border: 0;
   border-radius: var(--popover-item-radius);
   corner-shape: squircle;
   background: var(--accent-soft);
@@ -418,7 +416,7 @@ progress.gallery-spinner:indeterminate {
   border-radius: var(--radius-pill);
   corner-shape: round;
   background: var(--surface);
-  color: var(--amber);
+  color: var(--accent);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
 }
@@ -440,7 +438,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-submenu-search:focus-within {
-  border-color: var(--amber);
+  border-color: var(--accent);
   background: var(--surface-subtle);
   outline: 2px solid var(--pill);
   outline-offset: 2px;
@@ -596,7 +594,7 @@ progress.gallery-spinner:indeterminate {
 
 .gallery-menu-tick {
   flex: none;
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .gallery-menu-empty {
@@ -636,12 +634,12 @@ progress.gallery-spinner:indeterminate {
   display: grid;
   gap: 0.12rem;
   padding: 0.55rem 0.75rem;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--popover-item-radius);
   corner-shape: squircle;
   background: var(--surface-sunken);
   text-align: left;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition: background-color 140ms ease;
 }
 
 .gallery-date-slot:hover {
@@ -649,8 +647,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-date-slot.is-editing {
-  border-color: var(--amber);
-  background: var(--surface-subtle);
+  background: var(--accent-soft);
 }
 
 .gallery-date-slot-caption {
@@ -665,7 +662,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-date-slot.is-set .gallery-date-slot-value {
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .gallery-date-presets {
@@ -677,14 +674,14 @@ progress.gallery-spinner:indeterminate {
 .gallery-date-presets button {
   min-height: 2rem;
   padding: 0 0.7rem;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-pill);
   corner-shape: round;
-  background: transparent;
+  background: var(--surface-sunken);
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 .gallery-date-presets button:hover {
@@ -693,14 +690,13 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-date-presets button.is-active {
-  border-color: var(--accent-line);
   background: var(--accent-soft);
-  color: var(--amber);
+  color: var(--accent-bright);
 }
 
 .gallery-date-presets .gallery-date-reset {
   margin-inline-start: auto;
-  border-color: transparent;
+  background: transparent;
 }
 
 .gallery-picker-head,
@@ -769,7 +765,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-picker-grid .is-today {
-  color: var(--amber);
+  color: var(--accent);
   font-weight: var(--weight-heading);
 }
 
@@ -778,10 +774,15 @@ progress.gallery-spinner:indeterminate {
   color: var(--heading);
 }
 
-.gallery-picker-grid .is-selected {
-  background: var(--amber);
+.gallery-picker-grid button.is-selected {
+  background: var(--accent);
   color: var(--bg);
   font-weight: var(--weight-heading);
+}
+
+.gallery-picker-grid button.is-selected:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: var(--bg);
 }
 
 @media (max-width: 960px) {
