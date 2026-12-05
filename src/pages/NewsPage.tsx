@@ -10,6 +10,7 @@ import { repository } from '../data/repository';
 import type { NewsDetails, PlayerSummary } from '../data/types';
 import { GameMark } from './CalendarGameMark';
 import { ArticleTextSkeleton, NewsArticleContent, prepareArticle } from './NewsArticleContent';
+import { NewsPreviewImage } from './NewsPreviewImage';
 import './game-picker.css';
 import './news.css';
 
@@ -28,19 +29,14 @@ function NewsSource({ post }: { post: NewsDetails }) {
 }
 
 function Cover({ post, priority, eager }: { post: NewsDetails; priority: boolean; eager: boolean }) {
-  const [unusable, setUnusable] = useState(false);
   return <div className="community-news-cover">
-    {post.coverImage && !unusable
-      ? <SmoothImage src={post.coverImage} alt={post.coverAlt || ''} priority={priority} loading={eager ? 'eager' : 'lazy'}
-          onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
-            if (naturalWidth < naturalHeight * 1.5 || naturalWidth > naturalHeight * 2.2) setUnusable(true);
-          }}
-          onError={() => setUnusable(true)} />
-      : <span className="community-news-cover-mark" aria-hidden="true">
-          {post.source === 'hoyolab' || post.gameName
-            ? <GameMark name={post.gameName ?? ''} />
-            : <img src="/assets/paimon-logo.svg" alt="" />}
-        </span>}
+    <NewsPreviewImage post={post} priority={priority} eager={eager} fallback={
+      <span className="community-news-cover-mark" aria-hidden="true">
+        {post.source === 'hoyolab' || post.gameName
+          ? <GameMark name={post.gameName ?? ''} />
+          : <img src="/assets/paimon-logo.svg" alt="" />}
+      </span>
+    } />
   </div>;
 }
 
@@ -135,15 +131,16 @@ function Article({ post, author, search }: { post: NewsDetails; author?: PlayerS
   const { content, original } = prepareArticle(post);
   return <article className="community-article">
     <header className="community-article-header">
+      <NewsSource post={post} />
       <h1>{post.title}</h1>
       <div className="community-news-meta">
-        {author ? <Link className="community-news-author" to={'/users/' + encodeURIComponent(author.slug)}>
+        {author && <Link className="community-news-author" to={'/users/' + encodeURIComponent(author.slug)}>
           <span className="community-news-avatar">{author.avatar ? <SmoothImage src={author.avatar} alt="" /> : <HugeiconsIcon icon={UserIcon} size={17} aria-hidden="true" />}</span>
           <span>{author.name}</span>
-        </Link> : <NewsSource post={post} />}
+        </Link>}
         <NewsDate value={post.publishedAt} />
-        {original && <a className="community-article-original" href={original.href}>{original.label}<HugeiconsIcon icon={ArrowUpRight01Icon} aria-hidden="true" size={16} /></a>}
       </div>
+      {original && <a className="community-article-original button button-light" href={original.href}>{original.label}<HugeiconsIcon icon={ArrowUpRight01Icon} aria-hidden="true" size={16} /></a>}
     </header>
     <NewsArticleContent post={post} content={content} />
     {!!post.tags.length && <ul className="community-news-tags" aria-label="Теги">{post.tags.map(tag => {
@@ -183,8 +180,9 @@ export function NewsArticlePage() {
     {current.status === 'loading' && <div className="community-article" aria-busy="true">
       <span className="sr-only">Загружаем публикацию</span>
       <div className="community-article-header">
+        <Skeleton width="8rem" height="1.25rem" />
         <Skeleton width="min(39rem, 95%)" height="clamp(2rem, 4vw, 3.2rem)" />
-        <Skeleton width="min(18rem, 80%)" height="1.3rem" />
+        <Skeleton width="10rem" height="1.25rem" />
       </div>
       <ArticleTextSkeleton />
     </div>}

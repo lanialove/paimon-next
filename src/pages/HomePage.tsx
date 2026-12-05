@@ -17,6 +17,7 @@ import avatar from '../assets/paimon-avatar.webp';
 import { prefetchRoute, prefetchSearch } from '../app/prefetch';
 import { calendarKindLabel, formatCalendarRange, todayISO } from './calendarLayout';
 import { GameMark } from './CalendarGameMark';
+import { NewsPreviewImage } from './NewsPreviewImage';
 import './home.css';
 
 const MediaGrid = lazy(() => import('../components/MediaGrid').then(m => ({ default: m.MediaGrid })));
@@ -96,7 +97,7 @@ function HomeNewsCard({ post, delay }: { post: NewsDetails; delay: number }) {
   const reduced = useReducedMotion();
   const Heading = post.source === 'hoyolab' ? 'h4' : 'h3';
   return <MotionLink className="home-news-tile card-surface home-reveal" ref={measureCard} to={'/news/' + encodeURIComponent(post.id)} {...revealOnScroll(reduced, delay)}>
-    {post.coverImage && <><span className="home-news-tile-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(post.coverImage)})` }} /><SmoothImage src={post.coverImage} alt="" loading="lazy" /></>}
+    <NewsPreviewImage key={post.coverImage} post={post} backdrop />
     <span className="home-news-tile-shade" aria-hidden="true" /><span className="home-news-tile-copy">{post.gameName && <small className="home-news-game"><GameMark name={post.gameName} /><span>{post.gameName}</span></small>}<Heading>{post.title}</Heading></span>
   </MotionLink>;
 }

@@ -1,4 +1,4 @@
-import { Children, Suspense, lazy, useMemo, useState, type ReactNode } from 'react';
+import { Children, Suspense, lazy, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Cancel01Icon, PlayIcon, Search01Icon } from '@hugeicons/core-free-icons';
@@ -8,20 +8,11 @@ import { ModalDialog } from '../components/ModalDialog';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
 import type { NewsDetails } from '../data/types';
+import { newsWebUrl as webUrl } from './NewsPreviewImage';
 
 const Markdown = lazy(() => import('react-markdown'));
 const videoLabel = 'Видео из публикации';
 const originalLink = /(?:^|\r?\n[\t ]*\r?\n)(?:[\t ]*---[\t ]*\r?\n(?:[\t ]*\r?\n)*)?\[Открыть оригинал на HoYoLAB\]\((https:\/\/(?:www\.)?hoyolab\.com\/article\/\d+\/?(?:[?#][^\s)]*)?)\)[\t ]*$/i;
-
-function webUrl(value?: string | null) {
-  if (!value) return null;
-  try {
-    const url = new URL(value, 'https://murrlestia.ru');
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
-  } catch {
-    return null;
-  }
-}
 
 export function articleLink(href: string): { href: string; internal: boolean } | null {
   if (href.startsWith('#')) return { href, internal: true };
@@ -105,18 +96,19 @@ export function ArticleLink({ href, children, poster }: { href?: string; childre
 
 type ZoomImage = { src: string; alt: string; width: number };
 
-function ArticleImage({ src, alt = '', priority, linked, onZoom }: {
-  src?: string; alt?: string; priority: boolean; linked: boolean; onZoom: (image: ZoomImage) => void;
+function ArticleImage({ src, alt = '', priority, linked, optional, onZoom }: {
+  src?: string; alt?: string; priority: boolean; linked: boolean; optional: boolean; onZoom: (image: ZoomImage) => void;
 }) {
   const url = webUrl(src);
   const [width, setWidth] = useState(0);
   const [failed, setFailed] = useState(false);
-  if (!url || failed) return <span className="community-article-media-error">Изображение недоступно</span>;
+  if (!url || failed) return optional ? null : <span className="community-article-media-error">Изображение недоступно</span>;
 
+  const style = width ? { '--article-image-width': `${width}px` } as CSSProperties : undefined;
   const image = <SmoothImage src={url.href} alt={alt} framed priority={priority} loading={priority ? 'eager' : 'lazy'}
     onLoad={event => setWidth(event.currentTarget.naturalWidth)} onError={() => setFailed(true)} />;
-  if (linked) return <span className="community-article-image">{image}</span>;
-  return <button type="button" className="community-article-image community-article-image-button" disabled={!width}
+  if (linked) return <span className="community-article-image" style={style}>{image}</span>;
+  return <button type="button" className="community-article-image community-article-image-button" style={style} disabled={!width}
     aria-label={alt ? `Увеличить изображение: ${alt}` : 'Увеличить изображение'}
     onClick={() => onZoom({ src: url.href, alt, width })}>
     {image}
@@ -139,10 +131,10 @@ function ArticleZoom({ image, onClose }: { image: ZoomImage; onClose: () => void
   </ModalDialog>;
 }
 
-export function articleMedia(post: Pick<NewsDetails, 'source' | 'coverImage' | 'coverAlt' | 'description'>) {
+export function articleMedia(post: Pick<NewsDetails, 'coverImage' | 'coverAlt' | 'description'>) {
   return () => (tree: Root) => {
     const cover = webUrl(post.coverImage)?.href;
-    let hasImage = false;
+    let firstImage: Element | undefined;
     let hasBody = false;
     let includesCover = false;
     let firstVideo: Element | undefined;
@@ -152,14 +144,17 @@ export function articleMedia(post: Pick<NewsDetails, 'source' | 'coverImage' | '
       if (node.type !== 'element') return;
       if (node.tagName === 'h1') node.tagName = 'h2';
       const [label] = node.children;
-      if (!firstVideo && node.tagName === 'a' && node.children.length === 1 && label?.type === 'text' && label.value === videoLabel) firstVideo = node;
+      if (!firstVideo && node.tagName === 'a' && node.children.length === 1 && label?.type === 'text' && label.value === videoLabel) {
+        const href = node.properties.href;
+        if (typeof href === 'string' && href.startsWith('https://') && articleLink(href)?.internal === false) firstVideo = node;
+      }
       if (node.tagName === 'img' && typeof node.properties.src === 'string') {
         const src = webUrl(node.properties.src)?.href;
         if (!src) return;
-        node.properties.dataArticlePriority = !hasImage;
+        node.properties.dataArticlePriority = !firstImage;
         node.properties.dataArticleLinked = linked;
         hasBody = true;
-        hasImage = true;
+        firstImage ??= node;
         includesCover ||= cover === src;
       }
       for (const child of node.children) visit(child, linked || node.tagName === 'a');
@@ -170,11 +165,17 @@ export function articleMedia(post: Pick<NewsDetails, 'source' | 'coverImage' | '
     if (!hasBody && post.description?.trim()) {
       tree.children.push({ type: 'element', tagName: 'p', properties: {}, children: [{ type: 'text', value: post.description }] });
     }
-    // Editorial covers can be part of the story. Imported covers are previews unless they are the only content.
-    if (cover && !includesCover && !firstVideo && (post.source !== 'hoyolab' || !hasBody)) {
-      const image: RootContent = { type: 'element', tagName: 'img', properties: { src: cover, alt: post.coverAlt ?? '' }, children: [] };
-      visit(image);
-      tree.children.push({ type: 'element', tagName: 'p', properties: {}, children: [image] });
+    // Keep an explicit cover once, either in the story, as a video poster, or after the lead.
+    if (cover && !includesCover && !firstVideo) {
+      const image: Element = {
+        type: 'element',
+        tagName: 'img',
+        properties: { src: cover, alt: post.coverAlt ?? '', dataArticlePriority: true, dataArticleOptional: true },
+        children: [],
+      };
+      if (firstImage) firstImage.properties.dataArticlePriority = false;
+      const lead = firstImage ? -1 : tree.children.findIndex(node => node.type === 'element' && node.tagName === 'p');
+      tree.children.splice(lead + 1, 0, { type: 'element', tagName: 'p', properties: {}, children: [image] });
     }
   };
 }
@@ -192,7 +193,8 @@ export function NewsArticleContent({ post, content }: { post: NewsDetails; conte
     a: ({ href, children, node }) => <ArticleLink href={href}
       poster={typeof node?.properties.dataArticlePoster === 'string' ? node.properties.dataArticlePoster : undefined}>{children}</ArticleLink>,
     img: ({ src, alt, node }) => <ArticleImage src={typeof src === 'string' ? src : undefined} alt={alt}
-      priority={node?.properties.dataArticlePriority === true} linked={node?.properties.dataArticleLinked === true} onZoom={setImage} />,
+      priority={node?.properties.dataArticlePriority === true} linked={node?.properties.dataArticleLinked === true}
+      optional={node?.properties.dataArticleOptional === true} onZoom={setImage} />,
   }), []);
   return <div className="community-article-body">
     <Suspense fallback={<ArticleTextSkeleton />}>

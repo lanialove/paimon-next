@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import Markdown from 'react-markdown';
 import type { NewsDetails } from '../data/types';
 import { ArticleLink, articleLink, articleMedia, prepareArticle } from './NewsArticleContent';
+import { previewImages } from './NewsPreviewImage';
 import { NewsArticlePage, filterNews } from './NewsPage';
 
 describe('news article links', () => {
@@ -69,7 +70,7 @@ describe('news article links', () => {
   it('recognizes the same cover in relative and absolute URLs and preserves linked images', () => {
     const source = '[![Первое](/media/news/cover.png)](https://example.com/info)\n\n![Второе](/media/news/second.png)';
     const markdown = createElement(Markdown, {
-      rehypePlugins: [articleMedia({ source: 'community', coverImage: 'https://murrlestia.ru/media/news/cover.png', description: 'Краткое описание' })],
+      rehypePlugins: [articleMedia({ coverImage: 'https://murrlestia.ru/media/news/cover.png', description: 'Краткое описание' })],
     }, source);
     const html = renderToStaticMarkup(markdown);
     expect(html.match(/alt="Первое"/g)).toHaveLength(1);
@@ -81,12 +82,29 @@ describe('news article links', () => {
   it('keeps the description and cover of a publication whose body cannot be rendered', () => {
     const markdown = createElement(Markdown, {
       skipHtml: true,
-      rehypePlugins: [articleMedia({ source: 'hoyolab', coverImage: '/media/news/cover.png', description: 'Краткое описание' })],
+      rehypePlugins: [articleMedia({ coverImage: '/media/news/cover.png', description: 'Краткое описание' })],
     }, '<iframe src="https://example.com"></iframe>');
     const html = renderToStaticMarkup(markdown);
     expect(html).toContain('<p>Краткое описание</p>');
     expect(html).toContain('src="https://murrlestia.ru/media/news/cover.png"');
     expect(html).not.toContain('<iframe');
+  });
+
+  it('keeps a cover that exists only in metadata after the article lead', () => {
+    const markdown = createElement(Markdown, {
+      rehypePlugins: [articleMedia({ coverImage: '/media/news/cover.png', description: 'Краткое описание' })],
+    }, 'Вступление.\n\nПродолжение.');
+    const html = renderToStaticMarkup(markdown);
+    expect(html).toMatch(/<p>Вступление\.<\/p>\s*<p><img [^>]+><\/p>\s*<p>Продолжение\.<\/p>/);
+    expect(html.match(/src="https:\/\/murrlestia\.ru\/media\/news\/cover\.png"/g)).toHaveLength(1);
+  });
+
+  it('uses images from Markdown in order as preview candidates, including linked references', () => {
+    const markdown = createElement(Markdown, { skipHtml: true, rehypePlugins: [previewImages] },
+      'Вступление\n\n[![Первый кадр][first]](https://example.com)\n\n![Второй кадр](/media/news/second.png)\n\n[first]: /media/news/first.png');
+    const html = renderToStaticMarkup(markdown);
+    expect(html).toMatch(/<div><img src="\/media\/news\/first\.png" alt="Первый кадр"\/><img src="\/media\/news\/second\.png" alt="Второй кадр"\/><\/div>/);
+    expect(html).not.toContain('Вступление');
   });
 
   it('combines game and tag filters', () => {
