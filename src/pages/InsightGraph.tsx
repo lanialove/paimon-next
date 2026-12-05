@@ -753,10 +753,7 @@ export const InsightGraph = forwardRef<InsightGraphHandle, InsightGraphProps>(fu
                       transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 28 }}
                     >
                       {isSelected && (
-                        <>
-                          <circle className="insights-node-halo" cx={0} cy={0} r={radius * 2.55} />
-                          <circle className="insights-node-ring" cx={0} cy={0} r={radius * 1.58} />
-                        </>
+                        <circle className="insights-node-ring" cx={0} cy={0} r={radius * 1.58} />
                       )}
                       {!isSelected && isHovered && (
                         <circle className="insights-node-hover-ring" cx={0} cy={0} r={radius * 1.55} />

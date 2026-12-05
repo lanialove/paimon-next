@@ -3,9 +3,9 @@ import { CALENDAR_REFRESH_MS, convertFeed, getCalendarVersion, listGameBirthdays
 
 afterEach(() => vi.unstubAllGlobals());
 it('converts feeds and skips entries without a usable date', () => {
-  const result = convertFeed({ events: [{ id: 1, name: 'Событие', start_time: 1795867200, end_time: 1795953600, image_url: 'https://example.com/art.png' }, { id: 2, name: 'Без даты', start_time: null, end_time: null }], banners: [{ id: 3, start_time: 1795867200, end_time: 1795953600, characters: [{ id: 4, name: 'Герой', icon: 'https://example.com/hero.png', rarity: 5 }] }], challenges: [] }, 'genshin', 'Genshin Impact');
+  const result = convertFeed({ events: [{ id: 1, name: 'Событие', start_time: 1795867200, end_time: 1795953600, image_url: 'https://example.com/art.png', url: 'https://www.hoyolab.com/article/1' }, { id: 2, name: 'Без даты', start_time: null, end_time: null }], banners: [{ id: 3, start_time: 1795867200, end_time: 1795953600, characters: [{ id: 4, name: 'Герой', icon: 'https://example.com/hero.png', rarity: 5 }] }], challenges: [] }, 'genshin', 'Genshin Impact');
   expect(result).toHaveLength(2);
-  expect(result[0]).toMatchObject({ title: 'Событие', image: 'https://example.com/art.png', kind: 'event' });
+  expect(result[0]).toMatchObject({ title: 'Событие', image: 'https://example.com/art.png', kind: 'event', href: 'https://www.hoyolab.com/article/1' });
   expect(result[1]).toMatchObject({ title: 'Герой', image: 'https://example.com/hero.png', kind: 'banner' });
   expect(result[1].title).not.toContain('·');
 });
@@ -198,23 +198,31 @@ it('refreshes feeds, invalidates older schemas and preserves recent data during 
   vi.stubGlobal('fetch', fetcher);
   await listLiveCalendarEvents();
   await listLiveCalendarEvents();
-  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(fetcher).toHaveBeenCalledTimes(4);
   const key = 'paimon-calendar-v1';
   const cache = JSON.parse(storage.get(key)!);
   expect(cache.genshin.schema).toBeGreaterThan(0);
   cache.genshin.schema -= 1;
   storage.set(key, JSON.stringify(cache));
   await listLiveCalendarEvents();
-  expect(fetcher).toHaveBeenCalledTimes(4);
+  expect(fetcher).toHaveBeenCalledTimes(5);
   const freshCache = JSON.parse(storage.get(key)!);
   for (const item of Object.values(freshCache) as Array<{ fetchedAt: number }>) item.fetchedAt = Date.now() - CALENDAR_REFRESH_MS - 1000;
   storage.set(key, JSON.stringify(freshCache));
   fetcher.mockRejectedValue(new Error('offline'));
   await expect(listLiveCalendarEvents()).resolves.toBeDefined();
-  expect(fetcher).toHaveBeenCalledTimes(7);
+  expect(fetcher).toHaveBeenCalledTimes(9);
   for (const item of Object.values(freshCache) as Array<{ fetchedAt: number }>) item.fetchedAt = Date.now() - 49 * 60 * 60 * 1000;
   storage.set(key, JSON.stringify(freshCache));
   await expect(listLiveCalendarEvents()).rejects.toThrow('All calendar feeds unavailable');
+  expect(fetcher).toHaveBeenCalledTimes(13);
+});
+
+it('does not request a version schedule for Petit Planet', async () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal('fetch', fetcher);
+  await expect(getCalendarVersion('Petit Planet', '2026-12-05')).resolves.toBeNull();
+  expect(fetcher).not.toHaveBeenCalled();
 });
 
 it('projects catalog birthdays across the new year and skips invalid dates', async () => {
