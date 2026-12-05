@@ -167,16 +167,21 @@
   font-weight: var(--weight-medium);
   line-height: 1.35;
   color: var(--heading);
-  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.nav-option, .mobile-drawer a:not(.brand, .mobile-account), .results-pane a {
+  transition: background-color 140ms ease-out, color 140ms ease-out;
 }
 
 .nav-option svg { flex: none; color: var(--muted); transition: color 140ms ease; }
 .nav-option small { display: block; color: var(--muted); font-size: var(--menu-detail-size); font-weight: var(--weight-regular); margin-top: 2px; }
-.nav-option:hover, .nav-option[aria-current], .mobile-drawer a:not(.brand, .mobile-account):hover, .mobile-drawer a[aria-current], .results-pane a:hover {
+.nav-option:is(:hover, :focus-visible, [aria-current]),
+.mobile-drawer a:not(.brand, .mobile-account):is(:hover, :focus-visible, [aria-current]),
+.results-pane a:is(:hover, :focus-visible) {
   background: var(--hover);
   color: var(--heading);
 }
-.nav-option:hover svg, .nav-option[aria-current] svg { color: var(--heading); }
+.nav-option:is(:hover, :focus-visible, [aria-current]) svg { color: var(--heading); }
 
 .icon-button, .mobile-find, .mobile-menu, .mobile-tabs a, .search-field button {
   display: grid;
@@ -408,7 +413,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .header-pill, .nav-glass { transition: none; }
+  .header-pill, .nav-glass, .nav-option, .nav-option svg,
+  .mobile-drawer a:not(.brand, .mobile-account), .results-pane a { transition: none; }
 }
 /* Results stay attached to the search field in the navigation. */
 .search-field input::-webkit-search-cancel-button { display:none; }
