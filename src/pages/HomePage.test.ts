@@ -25,3 +25,21 @@ it('selects three admin news followed by two latest publications of each game', 
     ...games.flatMap(gameCode => [`${gameCode}-new`, `${gameCode}-second`]),
   ]);
 });
+
+it('fills missing games with the latest remaining news without restoring deleted posts', () => {
+  const games = ['genshin', 'hsr', 'zzz', 'hi3', 'petitplanet'];
+  const news: NewsItem[] = [];
+  for (const [index, gameCode] of games.entries()) {
+    for (const [postIndex, date] of ['2026-11-01', '2026-11-20', '2026-11-25', `2026-12-0${index + 2}`].entries()) {
+      news.push({
+        id: `${gameCode}-${postIndex}`, title: `${gameCode} ${postIndex}`, description: '',
+        publishedAt: date, source: 'hoyolab', gameCode,
+      });
+    }
+  }
+  const available = news.filter(post => post.gameCode !== 'hi3');
+  const selected = selectHomeNews(available);
+  expect(selected).toHaveLength(10);
+  expect(selected.filter(post => post.gameCode === 'hi3')).toEqual([]);
+  expect(selected.slice(-2).map(post => post.id)).toEqual(['genshin-1', 'hsr-1']);
+});
