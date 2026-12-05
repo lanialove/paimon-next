@@ -29,14 +29,19 @@
 }
 
 .calendar-game-choice:hover {
-  border-color: var(--line-strong);
+  border-color: color-mix(in oklab, var(--accent) 32%, var(--line-strong));
+  background: var(--surface);
   color: var(--heading);
 }
 
 .calendar-game-choice.is-selected {
-  border-color: var(--pill);
-  background: var(--pill);
-  color: var(--ink-inverse);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--heading);
+}
+
+.calendar-game-choice.is-selected .calendar-menu-icon {
+  color: var(--accent);
 }
 
 .calendar-game-choice .calendar-menu-avatar {

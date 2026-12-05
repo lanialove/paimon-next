@@ -192,7 +192,7 @@
   border: 1px solid var(--hairline);
   border-radius: var(--popover-radius);
   corner-shape: squircle;
-  background: var(--surface);
+  background: var(--surface-raised);
   box-shadow: var(--shadow-lg);
   transform-origin: var(--transform-origin);
   transition: opacity 140ms ease, transform 140ms ease;

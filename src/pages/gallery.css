@@ -778,10 +778,15 @@ progress.gallery-spinner:indeterminate {
   color: var(--heading);
 }
 
-.gallery-picker-grid .is-selected {
+.gallery-picker-grid button.is-selected {
   background: var(--accent);
   color: var(--bg);
   font-weight: var(--weight-heading);
+}
+
+.gallery-picker-grid button.is-selected:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: var(--bg);
 }
 
 @media (max-width: 960px) {

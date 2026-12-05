@@ -16,7 +16,7 @@
 .media-preview__placeholder {
   width: 100%;
   background:
-    radial-gradient(circle at 50% 45%, oklch(26% 0.012 275 / 0.72), oklch(16% 0.005 280) 75%);
+    radial-gradient(circle at 50% 45%, var(--surface-subtle), var(--surface-sunken) 75%);
 }
 
 .media-video-play {

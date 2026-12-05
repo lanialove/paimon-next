@@ -395,7 +395,8 @@
 }
 
 .calendar-picker-grid .is-today { color: var(--accent); }
-.calendar-picker-grid .is-selected { background: var(--accent); color: var(--bg); }
+.calendar-picker-grid button.is-selected { background: var(--accent); color: var(--bg); font-weight: var(--weight-heading); }
+.calendar-picker-grid button.is-selected:hover:not(:disabled) { background: var(--accent-hover); color: var(--bg); }
 
 .calendar-game-pill {
   display: flex;

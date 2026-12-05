@@ -41,8 +41,10 @@
   white-space: nowrap;
   transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
 }
-.tierlists-game-choice:hover { border-color: var(--line-strong); color: var(--heading); }
-.tierlists-game-choice.is-selected { border-color: var(--pill); background: var(--pill); color: var(--ink-inverse); }
+.tierlists-game-choice:hover { border-color: color-mix(in oklab, var(--accent) 32%, var(--line-strong)); background: var(--surface); color: var(--heading); }
+.tierlists-game-choice.is-selected { border-color: var(--accent-line); background: var(--accent-soft); color: var(--heading); }
+.tierlists-game-choice.is-selected .tierlists-game-icon,
+.tierlists-game-choice.is-selected .calendar-menu-icon { color: var(--accent); }
 .tierlists-game-choice .calendar-menu-avatar { width: 1.45rem; height: 1.45rem; border-radius: 50%; overflow: hidden; flex: none; }
 .tierlists-game-choice .calendar-menu-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tierlists-game-choice .tierlists-game-icon,
@@ -346,6 +348,7 @@
 .tierlist-filter-option[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
 .tierlist-filter-option:hover,
 .tierlist-filter-category:hover { background: var(--hover); }
+.tierlist-filter-option[aria-pressed='true']:hover { background: color-mix(in oklab, var(--accent) 22%, transparent); }
 .tierlist-menu-end { margin-inline-start: auto; flex: none; }
 .tierlist-filter-option .calendar-menu-avatar { width: var(--space-6); height: var(--space-6); }
 
@@ -356,12 +359,13 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
   corner-shape: squircle;
+  background: var(--surface-sunken);
 }
-.tier-row > header { display: grid; place-items: start center; padding: var(--space-4) var(--space-1); background: oklch(47% 0.02 255); }
-.tier-row[data-tier='S'] > header { background: oklch(53% 0.08 65); }
-.tier-row[data-tier='A'] > header { background: oklch(46% 0.07 295); }
-.tier-row[data-tier='B'] > header { background: oklch(50% 0.06 210); }
-.tier-row[data-tier='C'] > header { background: oklch(47% 0.05 148); }
+.tier-row > header { display: grid; place-items: start center; padding: var(--space-4) var(--space-1); background: oklch(30% 0.018 268); }
+.tier-row[data-tier='S'] > header { background: oklch(52% 0.105 59); }
+.tier-row[data-tier='A'] > header { background: oklch(45% 0.11 298); }
+.tier-row[data-tier='B'] > header { background: oklch(47% 0.082 228); }
+.tier-row[data-tier='C'] > header { background: oklch(46% 0.09 156); }
 .tier-row > header h2 { font-size: var(--text-xl); }
 .tier-row-content { min-width: 0; padding: var(--space-3); }
 .tier-description { margin: 0 0 var(--space-3); color: var(--text); font-size: var(--text-base); white-space: pre-line; overflow-wrap: anywhere; }

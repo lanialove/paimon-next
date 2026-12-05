@@ -5,6 +5,7 @@
 
 :root {
   color-scheme: dark;
+  accent-color: var(--accent);
 
   /* ── Layout & Geometry ── */
   --gutter: clamp(16px, 2.5vw, 64px);
@@ -69,41 +70,42 @@
 
   /* ── Surfaces and elevation ── */
   --bg: oklch(13% 0.005 280);
-  --surface-bar: oklch(14% 0.003 70);
-  --surface-sunken: oklch(15.5% 0.005 70);
-  --surface: oklch(16.5% 0.006 70);
-  --surface-subtle: oklch(19% 0.008 70);
-  --hover: oklch(21% 0.012 60);
+  --surface-bar: oklch(14.2% 0.005 276);
+  --surface-sunken: oklch(15.2% 0.006 274);
+  --surface: oklch(16.8% 0.007 272);
+  --surface-raised: oklch(18.2% 0.008 270);
+  --surface-subtle: oklch(18.6% 0.008 270);
+  --hover: oklch(20.6% 0.009 268);
 
-  /* Floating pills share the same --surface base tone as popovers */
-  --glass: color-mix(in oklab, var(--surface) 88%, transparent);
-  --glass-strong: color-mix(in oklab, var(--surface) 92%, transparent);
+  /* Floating pills and frosted surfaces */
+  --glass: color-mix(in oklab, var(--surface) 86%, transparent);
+  --glass-strong: color-mix(in oklab, var(--surface-raised) 90%, transparent);
   --glass-hero: oklch(100% 0 0 / 0.16);
-  --tint: oklch(100% 0 0 / 0.05);
-  --tint-hover: oklch(100% 0 0 / 0.08);
-  --tint-active: oklch(100% 0 0 / 0.12);
+  --tint: oklch(100% 0 0 / 0.045);
+  --tint-hover: oklch(100% 0 0 / 0.075);
+  --tint-active: oklch(100% 0 0 / 0.115);
 
-  /* ── Ink (WCAG AA+ on --bg and --surface) ── */
-  --heading: oklch(98% 0.006 80);
-  --text: oklch(95% 0.01 80);
-  --muted: oklch(84% 0.018 75);
-  --subtle: oklch(75% 0.018 75);
+  /* ── Ink (WCAG AA+ on --bg and --surface-raised) ── */
+  --heading: oklch(97.6% 0.002 255);
+  --text: oklch(92.8% 0.004 262);
+  --muted: oklch(69.5% 0.009 266);
+  --subtle: oklch(60.5% 0.009 266);
   --ink-dim: oklch(100% 0 0 / 0.74);
   --surface-inverse: var(--heading);
-  --surface-inverse-hover: oklch(89% 0.005 265);
+  --surface-inverse-hover: oklch(90% 0.006 262);
   --ink-inverse: var(--bg);
 
   /* ── Borders & Elevation Shadows ── */
-  --line-soft: oklch(22.5% 0.008 70);
-  --line: oklch(25.5% 0.01 70);
-  --line-strong: oklch(34% 0.012 70);
-  --hairline: oklch(100% 0 0 / 0.08);
-  --hairline-hover: oklch(100% 0 0 / 0.16);
+  --line-soft: oklch(20% 0.007 272);
+  --line: oklch(23.2% 0.008 270);
+  --line-strong: oklch(29.8% 0.01 268);
+  --hairline: oklch(100% 0 0 / 0.075);
+  --hairline-hover: oklch(100% 0 0 / 0.15);
   --hairline-strong: oklch(100% 0 0 / 0.24);
   --shadow-sm: none;
-  --shadow-pill: 0 2px 3px -1px oklch(0% 0 0 / 0.1), 0 1px 0 0 oklch(18% 0.01 260 / 0.02), 0 0 0 1px oklch(18% 0.01 260 / 0.08);
-  --shadow-md: 0 10px 28px -10px oklch(0% 0 0 / 0.6);
-  --shadow-lg: 0 20px 44px -12px oklch(0% 0 0 / 0.72);
+  --shadow-pill: 0 2px 3px -1px oklch(0% 0 0 / 0.24), 0 0 0 1px oklch(100% 0 0 / 0.06);
+  --shadow-md: 0 12px 30px -10px oklch(0% 0 0 / 0.68), 0 0 0 1px oklch(100% 0 0 / 0.045);
+  --shadow-lg: 0 22px 48px -12px oklch(0% 0 0 / 0.78), 0 0 0 1px oklch(100% 0 0 / 0.06);
 
   /* ── Media & Overlay Tokens ── */
   --scrim: oklch(0% 0 0 / 0.62);
@@ -117,8 +119,11 @@
   /* ── Brand accent ── */
   --accent: oklch(76.8% 0.155 59);
   --accent-hover: oklch(72% 0.16 56);
+  --accent-bright: oklch(82% 0.135 63);
+  --accent-wash: color-mix(in oklab, var(--accent) 8%, transparent);
   --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
   --accent-line: color-mix(in oklab, var(--accent) 48%, transparent);
+  --ambient-cool: oklch(62% 0.15 266);
   --pill: oklch(100% 0 0);
   --pill-hover: color-mix(in oklab, var(--pill), var(--accent) 65%);
   --pill-pressed: oklch(88% 0.012 90);
@@ -153,7 +158,11 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-top) + var(--
 body {
   margin: 0;
   min-width: 320px;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 72% 340px at 50% -40px, color-mix(in oklab, var(--accent) 6.5%, transparent), transparent 72%),
+    radial-gradient(ellipse 56% 280px at 82% 0px, color-mix(in oklab, var(--ambient-cool) 5%, transparent), transparent 70%);
+  background-repeat: no-repeat;
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -195,8 +204,8 @@ main[tabindex='-1']:focus {
   backdrop-filter: blur(20px) saturate(1.15);
 }
 .surface-panel {
-  background: var(--surface);
-  border: 1px solid transparent;
+  background: var(--surface-raised);
+  border: 1px solid var(--hairline);
   box-shadow: var(--shadow-lg);
   border-radius: var(--popover-radius);
   corner-shape: squircle;
@@ -241,10 +250,10 @@ main[tabindex='-1']:focus {
 .intro-avatar { flex: 0 0 72px; border-radius: 50%; }
 .intro h2 { font: italic 400 clamp(2.1rem, 3vw, 3rem)/1.25 var(--display); letter-spacing: -.02em; color: var(--heading); margin: 0 0 1.35rem; }
 .intro p { max-width: 40rem; font-size: var(--text-lg); line-height: 1.8; letter-spacing: .005em; margin: 0 0 1rem; }
-.sparkles { text-align: center; color: var(--muted); font-size: var(--text-lg); margin-top: 2.5rem; }
+.sparkles { text-align: center; color: color-mix(in oklab, var(--accent) 78%, var(--heading)); font-size: var(--text-lg); margin-top: 2.5rem; }
 .content-section { padding: clamp(4rem, 7vw, 7rem) 0 1rem; }
 .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 1rem; margin-bottom: 2.2rem; }
-.section-kicker { margin: 0 0 .6rem; color: var(--muted); font-size: var(--text-sm); }
+.section-kicker { margin: 0 0 .6rem; color: var(--accent); font-size: var(--text-sm); font-weight: var(--weight-medium); letter-spacing: 0.02em; }
 .section-heading h2, .gallery-heading h1, .gallery-empty h2 { font: 400 clamp(2.25rem, 4vw, 3.7rem)/1.2 var(--display); color: var(--heading); letter-spacing: -.02em; margin: 0; }
 .text-link { font-size: var(--text-md); background: none; border: 0; padding: .15rem 0; color: var(--text); border-bottom: 2px solid var(--accent); cursor: pointer; white-space: nowrap; }
 .text-link:is(:hover, :active) { border-bottom-color: var(--accent-hover); }

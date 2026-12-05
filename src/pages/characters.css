@@ -145,8 +145,9 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.canonical-game-picker .calendar-game-choice:hover { border-color: var(--line-strong); color: var(--heading); }
-.canonical-game-picker .calendar-game-choice.is-selected { border-color: var(--pill); background: var(--pill); color: var(--ink-inverse); }
+.canonical-game-picker .calendar-game-choice:hover { border-color: color-mix(in oklab, var(--accent) 32%, var(--line-strong)); background: var(--surface); color: var(--heading); }
+.canonical-game-picker .calendar-game-choice.is-selected { border-color: var(--accent-line); background: var(--accent-soft); color: var(--heading); }
+.canonical-game-picker .calendar-game-choice.is-selected .calendar-menu-icon { color: var(--accent); }
 .canonical-game-picker .calendar-game-choice:disabled { opacity: 0.62; cursor: default; }
 .canonical-game-picker .calendar-menu-avatar {
   display: block;
