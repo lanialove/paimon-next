@@ -1,67 +1,17 @@
 import { PageState } from '../components/PageState';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ArrowUpRight01Icon, UserIcon } from '@hugeicons/core-free-icons';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
-import { measureCard } from '../components/measureCard';
 import { repository } from '../data/repository';
 import type { NewsDetails, PlayerSummary } from '../data/types';
 import { GameMark } from './CalendarGameMark';
 import { ArticleTextSkeleton, NewsArticleContent, prepareArticle } from './NewsArticleContent';
-import { NewsPreviewImage } from './NewsPreviewImage';
+import { NewsCard, NewsCardSkeleton, NewsDate, NewsSource } from './NewsCard';
 import './game-picker.css';
 import './news.css';
-
-const date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const compactDate = new Intl.DateTimeFormat('ru', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
-function NewsDate({ value, compact = false }: { value: string; compact?: boolean }) {
-  const day = new Date(value.slice(0, 10) + 'T00:00:00Z');
-  return Number.isNaN(day.getTime()) ? null : <time dateTime={value}>{(compact ? compactDate : date).format(day)}</time>;
-}
-
-function NewsSource({ post }: { post: NewsDetails }) {
-  return <span className="community-news-source">
-    {post.gameName && <GameMark name={post.gameName} />}
-    <span>{post.gameName || (post.source === 'hoyolab' ? 'HoYoLAB' : 'Сообщество')}</span>
-  </span>;
-}
-
-function Cover({ post, priority, eager }: { post: NewsDetails; priority: boolean; eager: boolean }) {
-  return <div className="community-news-cover">
-    <NewsPreviewImage post={post} priority={priority} eager={eager} fallback={
-      <span className="community-news-cover-mark" aria-hidden="true">
-        {post.source === 'hoyolab' || post.gameName
-          ? <GameMark name={post.gameName ?? ''} />
-          : <img src="/assets/paimon-logo.svg" alt="" />}
-      </span>
-    } />
-  </div>;
-}
-
-function NewsCard({ post, search, index }: { post: NewsDetails; search: string; index: number }) {
-  const titleId = useId();
-  return <article className="community-news-card card-surface" ref={measureCard}>
-    <Link className="community-news-card-link" to={'/news/' + encodeURIComponent(post.id)} state={{ newsSearch: search }} aria-labelledby={titleId}>
-      <Cover key={post.coverImage} post={post} priority={index === 0} eager={index < 4} />
-      <div className="community-news-card-copy">
-        <h2 id={titleId}>{post.title}</h2>
-        <div className="community-news-meta"><NewsSource post={post} /><NewsDate value={post.publishedAt} compact /></div>
-      </div>
-    </Link>
-  </article>;
-}
-
-function NewsCardSkeleton() {
-  return <div className="community-news-card card-surface" ref={measureCard} aria-hidden="true">
-    <div className="community-news-cover"><Skeleton fill /></div>
-    <div className="community-news-card-copy">
-      <div className="community-news-title-skeleton"><Skeleton width="90%" height="1.15rem" /><Skeleton width="64%" height="1.15rem" /></div>
-      <Skeleton width="76%" height="1.25rem" />
-    </div>
-  </div>;
-}
 
 export const newsGameFilters = [
   { code: 'community', name: 'Сообщество' },

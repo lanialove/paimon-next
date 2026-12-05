@@ -51,8 +51,8 @@ export function NewsPreviewImage({ post, priority = false, eager = false, backdr
 
   function renderPicture({ src, alt }: Picture) {
     return <>
-      {backdrop && <span className="home-news-tile-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(src)})` }} />}
-      <SmoothImage key={src} src={src} alt={backdrop ? '' : alt} priority={priority} loading={eager ? 'eager' : 'lazy'}
+      {backdrop && <span className="news-image-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(src)})` }} />}
+      <SmoothImage key={src} src={src} alt={alt} priority={priority} loading={eager ? 'eager' : 'lazy'}
         onError={() => setFailed(previous => [...previous, src])} />
     </>;
   }

@@ -16,8 +16,7 @@ import hero3840 from '../assets/hero-3840.webp';
 import avatar from '../assets/paimon-avatar.webp';
 import { prefetchRoute, prefetchSearch } from '../app/prefetch';
 import { calendarKindLabel, formatCalendarRange, todayISO } from './calendarLayout';
-import { GameMark } from './CalendarGameMark';
-import { NewsPreviewImage } from './NewsPreviewImage';
+import { NewsCard, NewsCardSkeleton } from './NewsCard';
 import './home.css';
 
 const MediaGrid = lazy(() => import('../components/MediaGrid').then(m => ({ default: m.MediaGrid })));
@@ -27,7 +26,6 @@ const heroSources = [`${hero1280} 1280w`, `${hero1920} 1920w`, `${hero2560} 2560
 const revealEase = [.22, 1, .36, 1] as const;
 const titleReveal = { opacity: 1, y: 0, filter: 'blur(0px)' };
 const contentViewport = { once: true, amount: .18, margin: '0px 0px -32px 0px' } as const;
-const MotionLink = motion.create(Link);
 
 function revealOnScroll(reduced: boolean | null, delay = 0, blur = false) {
   return {
@@ -91,19 +89,6 @@ function HomeHero({ openSearch }: { openSearch: () => void }) {
 
 function HomeSectionLink({ to, children }: { to: string; children: string }) {
   return <Link className="text-link home-section-link" to={to}>{children}<HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden="true" /></Link>;
-}
-
-function HomeNewsCard({ post, delay }: { post: NewsDetails; delay: number }) {
-  const reduced = useReducedMotion();
-  const Heading = post.source === 'hoyolab' ? 'h4' : 'h3';
-  return <MotionLink className="home-news-tile card-surface home-reveal" ref={measureCard} to={'/news/' + encodeURIComponent(post.id)} {...revealOnScroll(reduced, delay)}>
-    <NewsPreviewImage key={post.coverImage} post={post} backdrop />
-    <span className="home-news-tile-shade" aria-hidden="true" /><span className="home-news-tile-copy">{post.gameName && <small className="home-news-game"><GameMark name={post.gameName} /><span>{post.gameName}</span></small>}<Heading>{post.title}</Heading></span>
-  </MotionLink>;
-}
-
-function HomeNewsSkeleton() {
-  return <div className="home-news-tile card-surface" ref={measureCard} aria-hidden="true"><Skeleton fill /><Skeleton width="75%" height="1.5rem" /></div>;
 }
 
 const games = ['Genshin Impact', 'Honkai: Star Rail', 'Zenless Zone Zero', 'Petit Planet'] as const;
@@ -226,10 +211,10 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
     <section ref={newsSection} className="content-section section" aria-labelledby="news-title" aria-busy={newsNear && !newsFailed && news === null}>
       <motion.div className="section-heading home-reveal" {...revealOnScroll(reduced)}><h2 id="news-title">Новости</h2><HomeSectionLink to="/news">Все новости</HomeSectionLink></motion.div>
       {newsFailed ? <p className="load-error" role="status">Не удалось загрузить новости. <button onClick={() => setNewsRetry(value => value + 1)}>Попробовать снова</button></p> : news === null ? <div className="home-news-grid home-admin-news-grid">
-        <span className="sr-only">Загружаем новости</span><HomeNewsSkeleton /><HomeNewsSkeleton /><HomeNewsSkeleton />
+        <span className="sr-only">Загружаем новости</span><NewsCardSkeleton /><NewsCardSkeleton /><NewsCardSkeleton />
       </div> : <>
-        {adminNews.length > 0 && <div className="home-news-grid home-admin-news-grid">{adminNews.map((post, index) => <HomeNewsCard key={post.id} post={post} delay={index * .08} />)}</div>}
-        {gameNews.length > 0 && <div className="home-news-grid home-game-news-grid">{gameNews.map((post, index) => <HomeNewsCard key={post.id} post={post} delay={index * .08} />)}</div>}
+        {adminNews.length > 0 && <div className="home-news-grid home-admin-news-grid">{adminNews.map((post, index) => <motion.div key={post.id} className="home-reveal" {...revealOnScroll(reduced, index * .08)}><NewsCard post={post} index={index + 10} heading="h3" /></motion.div>)}</div>}
+        {gameNews.length > 0 && <div className="home-news-grid home-game-news-grid">{gameNews.map((post, index) => <motion.div key={post.id} className="home-reveal" {...revealOnScroll(reduced, index * .08)}><NewsCard post={post} index={index + 10} heading="h3" /></motion.div>)}</div>}
         {!news.length && <p className="home-empty">Пока нет новостей.</p>}
       </>}
     </section>
