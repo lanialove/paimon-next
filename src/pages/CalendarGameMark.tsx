@@ -7,6 +7,7 @@ const gameAvatars: Record<string, string> = {
   'Honkai: Star Rail': '/assets/games/hsr.webp',
   'Zenless Zone Zero': '/assets/games/zzz.webp',
   'Wuthering Waves': '/assets/games/wuwa.webp',
+  'Petit Planet': '/assets/games/petitplanet.webp',
 };
 
 export function GameMark({ name }: { name: string }) {

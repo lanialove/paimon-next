@@ -21,6 +21,7 @@ import { SmoothImage } from '../components/SmoothImage';
 import { GameMark } from './CalendarGameMark';
 import { formatCalendarDate, formatCalendarRange } from './calendarLayout';
 import { calendarBannerTitle, calendarListSections, calendarTiming, calendarVersionProgress, groupCalendarBanners, calendarActivityGroup, type CalendarSection } from './calendarListLayout';
+import './game-picker.css';
 import './calendar-list.css';
 
 const endDateTime = new Intl.DateTimeFormat('ru', { dateStyle: 'long', timeStyle: 'short' });

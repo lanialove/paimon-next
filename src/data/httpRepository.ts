@@ -69,6 +69,7 @@ const birthdayGames: Record<string, string> = {
   starrail: 'Honkai: Star Rail',
   zzz: 'Zenless Zone Zero',
   zenless: 'Zenless Zone Zero',
+  petitplanet: 'Petit Planet',
 };
 
 const PUBLIC_API_CACHE_TTL = 60_000;

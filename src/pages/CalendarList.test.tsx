@@ -93,6 +93,7 @@ it('renders stacked detail panels for events and centered content for birthdays 
         end: '2026-12-14',
         image: 'https://example.com/ev.png',
         description: 'Описание события',
+        href: 'https://www.hoyolab.com/article/47653349',
       }}
       profile={null}
       onClose={() => {}}
@@ -102,6 +103,8 @@ it('renders stacked detail panels for events and centered content for birthdays 
   expect(eventDialog).toContain('calendar-detail-stacked');
   expect(eventDialog.indexOf('calendar-detail-cover')).toBeLessThan(eventDialog.indexOf('calendar-detail-copy'));
   expect(eventDialog).not.toContain('Genshin Impact');
+  expect(eventDialog).toContain('href="https://www.hoyolab.com/article/47653349"');
+  expect(eventDialog).toContain('Hoyolab');
 
   const birthdayDialog = renderToStaticMarkup(
     <CalendarEventDialog

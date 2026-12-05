@@ -134,6 +134,9 @@ export interface NewsItem {
   publishedAt: string;
   href?: string;
   authorSlug?: string;
+  source?: 'community' | 'hoyolab';
+  gameCode?: string;
+  gameName?: string;
 }
 
 export interface NewsDetails extends NewsItem {

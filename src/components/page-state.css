@@ -1,6 +1,6 @@
 .page-state { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; min-height: min(76dvh, 800px); padding: 5rem var(--gutter); text-align: center; }
 .page-state-content { width: min(100%, 42rem); }
-.page-state-code { display: block; color: var(--amber); font: 500 clamp(6rem, 15vw, 10rem)/.9 var(--font-sans); letter-spacing: -.06em; }
+.page-state-code { display: block; color: var(--accent); font: 500 clamp(6rem, 15vw, 10rem)/.9 var(--font-sans); letter-spacing: -.06em; }
 .page-state-symbol { display: block; width: 3.5rem; height: 3.5rem; margin: 0 auto; }
 .page-state-symbol img { display: block; width: 100%; height: 100%; }
 .page-state h1, .page-state h2 { margin: 2.75rem 0 0; color: var(--heading); font: 400 clamp(2.5rem, 4.5vw, 4rem)/1.12 var(--display); letter-spacing: -.02em; }

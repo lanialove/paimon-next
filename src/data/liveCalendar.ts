@@ -11,13 +11,14 @@ const sources = [
   ['genshin', 'Genshin Impact', 'ys'],
   ['starrail', 'Honkai: Star Rail', 'sr'],
   ['zenless', 'Zenless Zone Zero', 'zzz'],
+  ['petitplanet', 'Petit Planet', ''],
 ] as const;
 export const CALENDAR_REFRESH_MS = 15 * 60 * 1000;
 const STALE_LIMIT = 48 * 60 * 60 * 1000;
 const ART_RETRY_MS = 30 * 1000;
 const API = (import.meta.env.VITE_API_BASE_URL ?? 'https://murrlestia.ru/api/v1').replace(/\/$/, '') + '/calendar';
 const KEY = 'paimon-calendar-v1';
-const CACHE_SCHEMA = 9;
+const CACHE_SCHEMA = 10;
 const versionNumber = /^\d+(?:\.\d+)+$/;
 const releaseNotice = /^(?:Подробности обновления|Описание обновления|Объявление о(?:б обновлении(?: и начале предварительного скачивания)?)?|Краткий обзор|.+?\|\s*Обзор) версии (\d+(?:\.\d+)+)(?=$|\s|[«:(])/i;
 const overviewNotice = /^(?:.+?\|\s*Обзор|Обзор) версии/i;
@@ -60,6 +61,7 @@ type Item = {
   light_cones?: Featured[];
   agents?: Featured[];
   w_engines?: Featured[];
+  url?: string;
 };
 type Feed = { events: Item[]; banners: Item[]; challenges: Item[] };
 type Entry = { fetchedAt: number; schema?: number; events: CalendarEvent[]; retryArtwork?: boolean };
@@ -305,6 +307,7 @@ export function convertFeed(feed: Feed, slug: string, game: string): CalendarEve
       banner,
       rewards: category === 'banners' ? undefined : eventRewards(item),
       description: typeof item.description === 'string' ? item.description : undefined,
+      href: safeImage(item.url),
       cycle,
     }];
   }));
@@ -515,6 +518,7 @@ export async function getCalendarVersion(game: string, date: string, bannerVersi
   const source = sources.find(([, name]) => name === game);
   if (!source) return null;
   const [slug, , code] = source;
+  if (!code) return null;
   const [schedule, notices, info] = await Promise.all([versionSchedule(code, date), getNews(slug, 'notices'), getNews(slug, 'info')]);
   // Active banners can lead a delayed version schedule on patch day.
   const version = schedule && (!bannerVersion || compareVersions(schedule.version, bannerVersion) >= 0)

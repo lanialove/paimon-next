@@ -125,7 +125,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
 
     const mediaNav = navItem(galleryEntry.label);
     return <header className="site-header" data-scrolled={scrolled || undefined} data-drawer={drawer || undefined} ref={root}>
-    {search ? <Suspense fallback={<div className="site-search" role="search"><div className="search-field island" aria-busy="true" /></div>}><SiteSearch close={close} /></Suspense> : <>
+    {search ? <Suspense fallback={<div className="site-search" role="search"><div className="search-field nav-glass" aria-busy="true" /></div>}><SiteSearch close={close} /></Suspense> : <>
       <div className="desktop-header">
         <div className="header-brand">
           <BrandLink />
@@ -210,12 +210,12 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
           <section><h2>Справка</h2>{[...utilityEntries, adminEntry].map(link => <Destination key={link.href} entry={link} onClick={dismiss}>{link.label}</Destination>)}</section>
         </motion.nav>}
       </AnimatePresence>
-      <nav className="mobile-bar" aria-label="Быстрая навигация"><div className="mobile-tabs island">
+      <nav className="mobile-bar" aria-label="Быстрая навигация"><div className="mobile-tabs nav-glass">
         <Link to="/" aria-label="Главная" aria-current={pathname === '/' ? 'page' : undefined}><HugeiconsIcon icon={Home01Icon} size={20} aria-hidden="true" /></Link>
         <Link to="/media" aria-label="Галерея" aria-current={gallery ? 'page' : undefined} onPointerEnter={() => prefetchRoute('/media')} onFocus={() => prefetchRoute('/media')}><HugeiconsIcon icon={Image02Icon} size={20} aria-hidden="true" /></Link>
         <Link to="/characters" aria-label="Персонажи" aria-current={pathname.startsWith('/characters') ? 'page' : undefined} onPointerEnter={() => prefetchRoute('/characters')} onFocus={() => prefetchRoute('/characters')}><HugeiconsIcon icon={UserCircleIcon} size={20} aria-hidden="true" /></Link>
         <Link to="/calendar" aria-label="Календарь" aria-current={calendar ? 'page' : undefined} onPointerEnter={() => prefetchRoute('/calendar')} onFocus={() => prefetchRoute('/calendar')}><HugeiconsIcon icon={Calendar03Icon} size={20} aria-hidden="true" /></Link>
-      </div><button type="button" aria-label="Поиск" className="mobile-find island" onPointerEnter={prefetchSearch} onFocus={prefetchSearch} onClick={e=>find(e.currentTarget)}><HugeiconsIcon icon={Search01Icon} size={20} aria-hidden="true" /></button></nav>
+      </div><button type="button" aria-label="Поиск" className="mobile-find nav-glass" onPointerEnter={prefetchSearch} onFocus={prefetchSearch} onClick={e=>find(e.currentTarget)}><HugeiconsIcon icon={Search01Icon} size={20} aria-hidden="true" /></button></nav>
     </>}
   </header>;
 }
