@@ -156,7 +156,7 @@
 .players-picker[data-active] {
   border-color: var(--accent-line);
   background: var(--accent-soft);
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .players-picker[data-active] > svg { color: currentColor; }
@@ -241,7 +241,7 @@
 .players-picker-option:focus-visible { outline-offset: -2px; }
 .players-picker-option[aria-pressed='true'] {
   background: var(--accent-soft);
-  color: var(--amber);
+  color: var(--accent);
 }
 .players-picker-option > svg { flex: none; margin-inline-start: auto; }
 .players-picker-empty { margin: 0; padding: 0.625rem; color: var(--muted); }
@@ -416,7 +416,7 @@
 }
 
 .player-catalog-title { color: var(--muted); font-size: var(--text-sm); line-height: 1.25; }
-.player-catalog-title[data-tier='archon'] { color: var(--amber); }
+.player-catalog-title[data-tier='archon'] { color: var(--title-archon); }
 .player-catalog-title[data-tier='elder'] { color: var(--title-elder); }
 
 .player-catalog-arrow {
@@ -519,17 +519,17 @@
 }
 
 .player-title-archon {
-  border-color: var(--amber);
+  border-color: var(--title-archon);
   color: var(--text);
 }
 
-.player-title-archon .player-title-icon { color: var(--amber); }
+.player-title-archon .player-title-icon { color: var(--title-archon); }
 
 .player-title-archon:is(:hover, :active) {
-  border-color: var(--amber-press);
+  border-color: var(--title-archon-hover);
 }
 
-.player-title-archon:is(:hover, :active) .player-title-icon { color: var(--amber-press); }
+.player-title-archon:is(:hover, :active) .player-title-icon { color: var(--title-archon-hover); }
 
 .player-title-elder {
   border-color: var(--title-elder);
@@ -723,7 +723,7 @@ a.player-character:hover,
   display: block;
   margin-bottom: 0.35rem;
   font-size: var(--text-sm);
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .player-character > svg,

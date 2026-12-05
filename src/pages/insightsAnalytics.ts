@@ -23,7 +23,7 @@ const numberFormatter = new Intl.NumberFormat('ru-RU');
 const decimalFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const pluralRules = new Intl.PluralRules('ru');
 
-/** Maps raw API community IDs to ranked palette indices so the largest cluster always gets index 0 (amber). */
+/** Maps raw API community IDs to ranked palette indices so the largest cluster always gets the brand accent at index 0. */
 export function clusterColorIndex(community: number | undefined, orderMap: Map<number, number>): number {
   if (community === undefined) return 0;
   const mapped = orderMap.get(community);

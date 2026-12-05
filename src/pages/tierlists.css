@@ -158,7 +158,7 @@
 .tierlists-choice-row:hover,
 .tierlists-choice-row.is-selected { background: var(--hover); color: var(--heading); }
 .tierlists-choice-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-md); font-weight: var(--weight-medium); }
-.tierlists-choice-tick { flex: none; color: var(--amber); }
+.tierlists-choice-tick { flex: none; color: var(--accent); }
 .tierlists-popover-empty { margin: 0; padding: 1.25rem 0.5rem; color: var(--muted); font-size: var(--text-sm); text-align: center; }
 
 .tierlists-reset,
@@ -174,7 +174,7 @@
 .tierlist-card-title-group { display: grid; gap: 0.5rem; flex: 1 1 auto; min-width: 0; }
 .tierlist-card h2 { min-width: 0; font-size: clamp(1.125rem, 1.55vw, 1.35rem); font-weight: var(--weight-heading); line-height: 1.25; }
 .tierlist-card h2 a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tierlist-card h2 a:hover { color: var(--amber); }
+.tierlist-card h2 a:hover { color: var(--accent); }
 .tierlist-card-games { display: inline-flex; align-items: center; flex: none; }
 .tierlist-card-game { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; overflow: hidden; background: var(--surface); border: 2px solid var(--surface-sunken); }
 .tierlist-card-game + .tierlist-card-game { margin-inline-start: -0.45rem; }
@@ -197,7 +197,7 @@
 
 .tierlist-preview { display: grid; gap: 0.4rem; min-height: 6.5rem; align-content: start; }
 .tierlist-preview-row { display: grid; grid-template-columns: 1.35rem minmax(0, 1fr); align-items: center; gap: 0.55rem; min-height: 32px; }
-.tierlist-preview-row > b { color: var(--amber); font-size: var(--text-md); }
+.tierlist-preview-row > b { color: var(--accent); font-size: var(--text-md); }
 .tierlist-preview-row > span { display: flex; min-width: 0; }
 .tierlist-preview-row img,
 .tierlist-preview-row .skeleton { flex: none; width: 32px; height: 32px; margin-right: -5px; border: 2px solid var(--surface-sunken); border-radius: 50%; object-fit: cover; background: var(--surface); }
@@ -205,7 +205,7 @@
 
 .tierlist-owner { display: inline-flex; align-items: center; gap: 0.55rem; width: fit-content; max-width: 100%; min-width: 0; color: var(--muted); font-size: var(--text-md); font-weight: var(--weight-medium); }
 .tierlist-owner > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tierlist-owner:hover { color: var(--amber); }
+.tierlist-owner:hover { color: var(--accent); }
 .tierlist-message { padding-block: clamp(3rem, 8vw, 5rem); text-align: center; color: var(--muted); }
 .tierlist-message h1 { font-size: var(--text-2xl); }
 .tierlist-message h2 { font-size: var(--text-xl); }
@@ -237,7 +237,7 @@
 .tierlist-detail-header h1 { max-inline-size: 46ch; font-size: var(--text-2xl); font-weight: var(--weight-medium); line-height: 1.2; }
 .tierlist-detail-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: var(--space-4); row-gap: var(--space-2); color: var(--muted); font-size: var(--text-sm); }
 .tierlist-detail-badge { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text); }
-.tierlist-detail-author:hover { color: var(--amber); }
+.tierlist-detail-author:hover { color: var(--accent); }
 .tierlist-detail-meta .tierlist-avatar,
 .tierlist-meta-avatar,
 .tierlist-detail-meta .calendar-menu-avatar { width: var(--space-8); height: var(--space-8); }

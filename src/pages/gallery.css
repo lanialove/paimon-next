@@ -21,7 +21,7 @@
 .art-info h2 { margin:0; font:400 clamp(1.25rem,2.5vw,4rem)/1.25 var(--display); overflow-wrap:anywhere; }
 .art-actions,.art-tags { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:clamp(5px,.75vw,24px); }
 .art-actions > * { min-height:clamp(30px,1.85vw,48px); padding:0; color:var(--bg); background:var(--pill); border:none; border-radius:var(--radius-pill); corner-shape:round; display:grid; place-items:center; }
-.art-actions > :is(:hover, :active) { box-shadow: inset 0 0 0 1.5px var(--amber-press); }
+.art-actions > :is(:hover, :active) { box-shadow: inset 0 0 0 1.5px var(--accent-hover); }
 .art-actions > :active { background: var(--pill-pressed); }
 .art-actions > :focus-visible { box-shadow: 0 0 0 2px var(--bg); }
 .artist-profile { padding-inline:clamp(9px,.625vw,16px); font-size:clamp(12px,.94vw,24px); }
@@ -179,7 +179,7 @@ progress.gallery-spinner:indeterminate {
 
 .gallery-dock-date.is-active,
 .gallery-dock-filter.has-filter {
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .gallery-filter-count {
@@ -189,7 +189,7 @@ progress.gallery-spinner:indeterminate {
   height: 1.35rem;
   padding: 0 0.38rem;
   border-radius: var(--radius-pill);
-  background: var(--amber);
+  background: var(--accent);
   color: var(--bg);
   font-size: var(--text-xs);
   font-weight: var(--weight-heading);
@@ -296,8 +296,8 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-chip:hover {
-  border-color: var(--amber);
-  background: color-mix(in oklab, var(--amber) 24%, transparent);
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 24%, transparent);
 }
 
 .gallery-category-list {
@@ -372,7 +372,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-category-value.is-set {
-  color: var(--amber);
+  color: var(--accent);
   font-weight: var(--weight-medium);
 }
 
@@ -418,7 +418,7 @@ progress.gallery-spinner:indeterminate {
   border-radius: var(--radius-pill);
   corner-shape: round;
   background: var(--surface);
-  color: var(--amber);
+  color: var(--accent);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
 }
@@ -440,7 +440,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-submenu-search:focus-within {
-  border-color: var(--amber);
+  border-color: var(--accent);
   background: var(--surface-subtle);
   outline: 2px solid var(--pill);
   outline-offset: 2px;
@@ -596,7 +596,7 @@ progress.gallery-spinner:indeterminate {
 
 .gallery-menu-tick {
   flex: none;
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .gallery-menu-empty {
@@ -649,7 +649,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-date-slot.is-editing {
-  border-color: var(--amber);
+  border-color: var(--accent);
   background: var(--surface-subtle);
 }
 
@@ -665,7 +665,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-date-slot.is-set .gallery-date-slot-value {
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .gallery-date-presets {
@@ -695,7 +695,7 @@ progress.gallery-spinner:indeterminate {
 .gallery-date-presets button.is-active {
   border-color: var(--accent-line);
   background: var(--accent-soft);
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .gallery-date-presets .gallery-date-reset {
@@ -769,7 +769,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-picker-grid .is-today {
-  color: var(--amber);
+  color: var(--accent);
   font-weight: var(--weight-heading);
 }
 
@@ -779,7 +779,7 @@ progress.gallery-spinner:indeterminate {
 }
 
 .gallery-picker-grid .is-selected {
-  background: var(--amber);
+  background: var(--accent);
   color: var(--bg);
   font-weight: var(--weight-heading);
 }

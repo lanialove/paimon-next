@@ -54,7 +54,7 @@
   padding: .65rem 1.2rem; border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
   color: var(--heading); background: transparent; font-weight: var(--weight-heading); white-space: nowrap;
 }
-.calendar-detail-link:hover { border-color: var(--amber); color: var(--amber); background: var(--accent-soft); }
+.calendar-detail-link:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .calendar-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
 .calendar-detail-action { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .7rem 1.2rem; border: 0; border-radius: var(--radius-pill); background: var(--pill); color: var(--ink-inverse); font-weight: var(--weight-heading); }
 .calendar-detail-action:hover { opacity: .88; }

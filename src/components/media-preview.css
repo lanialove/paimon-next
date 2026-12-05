@@ -71,7 +71,7 @@
 a:hover .media-video-play,
 a:focus-visible .media-video-play {
   transform: scale(1.08);
-  border-color: var(--amber);
+  border-color: var(--accent);
   background: var(--overlay-hover);
 }
 
