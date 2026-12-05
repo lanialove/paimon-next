@@ -123,7 +123,6 @@
   --accent-wash: color-mix(in oklab, var(--accent) 8%, transparent);
   --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
   --accent-line: color-mix(in oklab, var(--accent) 48%, transparent);
-  --ambient-cool: oklch(62% 0.15 266);
   --pill: oklch(100% 0 0);
   --pill-hover: color-mix(in oklab, var(--pill), var(--accent) 65%);
   --pill-pressed: oklch(88% 0.012 90);
@@ -158,11 +157,7 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-top) + var(--
 body {
   margin: 0;
   min-width: 320px;
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(ellipse 72% 340px at 50% -40px, color-mix(in oklab, var(--accent) 6.5%, transparent), transparent 72%),
-    radial-gradient(ellipse 56% 280px at 82% 0px, color-mix(in oklab, var(--ambient-cool) 5%, transparent), transparent 70%);
-  background-repeat: no-repeat;
+  background: var(--bg);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

@@ -29,10 +29,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background:
-    radial-gradient(64% 52% at 24% 28%, color-mix(in oklab, var(--accent) 4.5%, transparent), transparent 70%),
-    radial-gradient(58% 50% at 78% 66%, color-mix(in oklab, var(--title-traveler) 4%, transparent), transparent 72%),
-    var(--bg);
+  background: var(--bg);
 }
 
 .insights-skeleton-nodes {
@@ -97,7 +94,6 @@
 
 .insights-edge.is-pair {
   stroke: var(--heading);
-  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--heading) 40%, transparent));
 }
 
 .insights-edge.is-dim {
@@ -132,28 +128,6 @@
   stroke: var(--cluster-color, var(--accent));
   stroke-width: 1.75;
   vector-effect: non-scaling-stroke;
-}
-
-.insights-node-halo {
-  fill: color-mix(in oklab, var(--cluster-color, var(--accent)) 19%, transparent);
-  stroke: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .insights-node-halo {
-    animation: insights-halo-pulse 2.8s ease-in-out infinite;
-  }
-}
-
-@keyframes insights-halo-pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: .9;
-  }
-  50% {
-    transform: scale(1.16);
-    opacity: .42;
-  }
 }
 
 .insights-node-hover-ring {
