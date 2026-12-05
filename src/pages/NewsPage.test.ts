@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import Markdown from 'react-markdown';
 import type { NewsDetails } from '../data/types';
-import { ArticleLink, NewsArticlePage, articleLink, filterNews } from './NewsPage';
+import { ArticleLink, articleLink, articleMedia, prepareArticle } from './NewsArticleContent';
+import { NewsArticlePage, filterNews } from './NewsPage';
 
 describe('news article links', () => {
   it('opens transferred sections locally and preserves parameters', () => {
@@ -44,12 +45,48 @@ describe('news article links', () => {
     expect(html).toContain('preload="metadata"');
   });
 
-  it('renders HoYoLAB YouTube videos through the privacy-enhanced player', () => {
+  it('offers to play a YouTube video and exposes its direct link before mounting the player', () => {
     const markdown = createElement(Markdown, { components: { a: ({ href, children }) => createElement(ArticleLink, { href }, children) } }, '[Видео из публикации](https://www.youtube.com/embed/v-8PXQzDsRg?enablejsapi=1)');
     const html = renderToStaticMarkup(createElement(MemoryRouter, null, markdown));
-    expect(html).toContain('<iframe');
-    expect(html).toContain('src="https://www.youtube-nocookie.com/embed/v-8PXQzDsRg?rel=0"');
-    expect(html).toContain('allowFullScreen');
+    expect(html).toContain('Смотреть видео');
+    expect(html).not.toContain('<iframe');
+    expect(html).toContain('href="https://www.youtube.com/watch?v=v-8PXQzDsRg"');
+  });
+
+  it('moves an imported source link outside the body and keeps the original story and video', () => {
+    const body = 'Вступление\r\n\r\n▼YouTube\r\n\r\n[Видео из публикации](https://youtu.be/v-8PXQzDsRg)';
+    const result = prepareArticle({
+      source: 'hoyolab',
+      content: body + '\r\n\r\n---\r\n\r\n[Открыть оригинал на HoYoLAB](https://www.hoyolab.com/article/47663783)',
+    });
+    expect(result.original?.href).toBe('https://www.hoyolab.com/article/47663783');
+    expect(result.content).toContain('Вступление');
+    expect(result.content).toContain('[Видео из публикации]');
+    expect(result.content).not.toContain('▼YouTube');
+    expect(result.content).not.toContain('Открыть оригинал');
+  });
+
+  it('recognizes the same cover in relative and absolute URLs and preserves linked images', () => {
+    const source = '[![Первое](/media/news/cover.png)](https://example.com/info)\n\n![Второе](/media/news/second.png)';
+    const markdown = createElement(Markdown, {
+      rehypePlugins: [articleMedia({ source: 'community', coverImage: 'https://murrlestia.ru/media/news/cover.png', description: 'Краткое описание' })],
+    }, source);
+    const html = renderToStaticMarkup(markdown);
+    expect(html.match(/alt="Первое"/g)).toHaveLength(1);
+    expect(html).toContain('data-article-priority="true" data-article-linked="true"');
+    expect(html).toContain('data-article-priority="false" data-article-linked="false"');
+    expect(html).not.toContain('Краткое описание');
+  });
+
+  it('keeps the description and cover of a publication whose body cannot be rendered', () => {
+    const markdown = createElement(Markdown, {
+      skipHtml: true,
+      rehypePlugins: [articleMedia({ source: 'hoyolab', coverImage: '/media/news/cover.png', description: 'Краткое описание' })],
+    }, '<iframe src="https://example.com"></iframe>');
+    const html = renderToStaticMarkup(markdown);
+    expect(html).toContain('<p>Краткое описание</p>');
+    expect(html).toContain('src="https://murrlestia.ru/media/news/cover.png"');
+    expect(html).not.toContain('<iframe');
   });
 
   it('combines game and tag filters', () => {

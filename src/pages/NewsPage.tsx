@@ -1,103 +1,70 @@
 import { PageState } from '../components/PageState';
-import { Children, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowLeft01Icon, ArrowRight01Icon, UserIcon } from '@hugeicons/core-free-icons';
+import { ArrowLeft01Icon, ArrowUpRight01Icon, UserIcon } from '@hugeicons/core-free-icons';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
 import { measureCard } from '../components/measureCard';
 import { repository } from '../data/repository';
 import type { NewsDetails, PlayerSummary } from '../data/types';
 import { GameMark } from './CalendarGameMark';
+import { ArticleTextSkeleton, NewsArticleContent, prepareArticle } from './NewsArticleContent';
 import './game-picker.css';
 import './news.css';
 
-const Markdown = lazy(() => import('react-markdown'));
 const date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const formatDate = (value: string) => date.format(new Date(value.slice(0, 10) + 'T00:00:00Z'));
-
-// Only paths already implemented in Paimon are moved off the original site.
-export function articleLink(href: string): { href: string; internal: boolean } | null {
-  try {
-    if (href.startsWith('#')) return { href, internal: true };
-    const url = new URL(href, 'https://murrlestia.ru');
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-    const knownSite = url.hostname === 'murrlestia.ru' || url.hostname === 'next.murrlestia.ru';
-    const migrated = /^\/(?:news|users|media|calendar|commands|help|insights)(?:\/|$)/.test(url.pathname) || url.pathname === '/';
-    if (knownSite && migrated) return { href: url.pathname + url.search + url.hash, internal: true };
-    return { href: url.href, internal: false };
-  } catch { return null; }
+const compactDate = new Intl.DateTimeFormat('ru', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+function NewsDate({ value, compact = false }: { value: string; compact?: boolean }) {
+  const day = new Date(value.slice(0, 10) + 'T00:00:00Z');
+  return Number.isNaN(day.getTime()) ? null : <time dateTime={value}>{(compact ? compactDate : date).format(day)}</time>;
 }
 
-function youtubeVideoId(url: URL) {
-  const host = url.hostname.toLocaleLowerCase();
-  let id: string | null | undefined;
-  if (host === 'youtu.be' || host === 'www.youtu.be') {
-    id = url.pathname.split('/').filter(Boolean)[0];
-  } else if (host === 'youtube.com' || host === 'www.youtube.com' || host === 'm.youtube.com') {
-    if (url.pathname === '/watch') id = url.searchParams.get('v');
-    else id = url.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})\/?$/)?.[1];
-  }
-  return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+function NewsSource({ post }: { post: NewsDetails }) {
+  return <span className="community-news-source">
+    {post.gameName && <GameMark name={post.gameName} />}
+    <span>{post.gameName || (post.source === 'hoyolab' ? 'HoYoLAB' : 'Сообщество')}</span>
+  </span>;
 }
 
-export function ArticleVideo({ src }: { src: string }) {
-  try {
-    const url = new URL(src);
-    if (url.protocol !== 'https:') return null;
-    const youtubeId = youtubeVideoId(url);
-    if (youtubeId) {
-      return <span className="community-article-video"><iframe src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`} title="Видео из публикации" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /></span>;
-    }
-    return <span className="community-article-video"><video src={url.href} controls preload="metadata" playsInline>
-      Ваш браузер не поддерживает видео. <a href={url.href}>Открыть видео</a>.
-    </video></span>;
-  } catch { return null; }
+function Cover({ post, priority, eager }: { post: NewsDetails; priority: boolean; eager: boolean }) {
+  const [unusable, setUnusable] = useState(false);
+  return <div className="community-news-cover">
+    {post.coverImage && !unusable
+      ? <SmoothImage src={post.coverImage} alt={post.coverAlt || ''} priority={priority} loading={eager ? 'eager' : 'lazy'}
+          onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+            if (naturalWidth < naturalHeight * 1.5 || naturalWidth > naturalHeight * 2.2) setUnusable(true);
+          }}
+          onError={() => setUnusable(true)} />
+      : <span className="community-news-cover-mark" aria-hidden="true">
+          {post.source === 'hoyolab' || post.gameName
+            ? <GameMark name={post.gameName ?? ''} />
+            : <img src="/assets/paimon-logo.svg" alt="" />}
+        </span>}
+  </div>;
 }
 
-export function ArticleLink({ href, children }: { href?: string; children?: ReactNode }) {
-  if (href && Children.toArray(children).join('') === 'Видео из публикации') {
-    return <ArticleVideo src={href} />;
-  }
-  const target = href && articleLink(href);
-  if (!target) return <>{children}</>;
-  if (target.internal && target.href === '/calendar' && Children.toArray(children).join('') === 'Открыть календарь') {
-    return <Link className="community-article-action button button-light" to={target.href}>{children}<HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden="true" /></Link>;
-  }
-  return target.internal ? <Link to={target.href}>{children}</Link> : <a href={target.href}>{children}</a>;
-}
-
-function ArticleImage({ src, alt }: { src?: string; alt?: string }) {
-  if (!src) return null;
-  try {
-    const url = new URL(src, 'https://murrlestia.ru');
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-    return <SmoothImage framed frameClassName="community-article-inline-image" src={url.href} alt={alt ?? ''} loading="lazy" />;
-  } catch { return null; }
-}
-
-function Meta({ post, author }: { post: NewsDetails; author?: PlayerSummary }) {
-  return <div className="community-news-meta"><time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>{post.gameName && <span className="community-news-game"><GameMark name={post.gameName} /><span>{post.gameName}</span></span>}{author && <Link className="community-news-author" to={'/users/' + encodeURIComponent(author.slug)}><span className="community-news-avatar">{author.avatar ? <SmoothImage src={author.avatar} alt="" /> : <HugeiconsIcon icon={UserIcon} size={18} aria-hidden="true" />}</span><span>{author.name}</span></Link>}</div>;
-}
-
-function Cover({ post, priority = false }: { post: NewsDetails; priority?: boolean }) {
-  return <div className="community-news-cover">{post.coverImage && <SmoothImage src={post.coverImage} alt={post.coverAlt || ''} priority={priority} loading={priority ? 'eager' : 'lazy'} />}</div>;
-}
-
-function NewsCard({ post, author, search = '', priority = false }: { post: NewsDetails; author?: PlayerSummary; search?: string; priority?: boolean }) {
-  const tagHref = (tag: string) => {
-    const query = new URLSearchParams(search);
-    query.set('tag', tag);
-    return '/news?' + query.toString();
-  };
+function NewsCard({ post, search, index }: { post: NewsDetails; search: string; index: number }) {
+  const titleId = useId();
   return <article className="community-news-card card-surface" ref={measureCard}>
-    <Link className="community-news-card-image" to={'/news/' + encodeURIComponent(post.id)} state={{ newsSearch: search }} aria-label={post.title}><Cover post={post} priority={priority} /></Link>
-    <div className="community-news-card-copy"><Meta post={post} author={author} /><h2><Link to={'/news/' + encodeURIComponent(post.id)} state={{ newsSearch: search }}>{post.title}</Link></h2><p>{post.description}</p><ul className="community-news-tags" aria-label="Теги">{post.tags.map(tag => <li key={tag}><Link to={tagHref(tag)}>{tag}</Link></li>)}</ul></div>
+    <Link className="community-news-card-link" to={'/news/' + encodeURIComponent(post.id)} state={{ newsSearch: search }} aria-labelledby={titleId}>
+      <Cover key={post.coverImage} post={post} priority={index === 0} eager={index < 4} />
+      <div className="community-news-card-copy">
+        <h2 id={titleId}>{post.title}</h2>
+        <div className="community-news-meta"><NewsSource post={post} /><NewsDate value={post.publishedAt} compact /></div>
+      </div>
+    </Link>
   </article>;
 }
 
 function NewsCardSkeleton() {
-  return <div className="community-news-card card-surface" ref={measureCard} aria-hidden="true"><div className="community-news-cover"><Skeleton fill /></div><div className="community-news-card-copy community-news-skeleton-copy"><Skeleton width="45%" height="2rem" /><Skeleton width="85%" height="2rem" /><Skeleton width="100%" height="1rem" /><Skeleton width="70%" height="1rem" /></div></div>;
+  return <div className="community-news-card card-surface" ref={measureCard} aria-hidden="true">
+    <div className="community-news-cover"><Skeleton fill /></div>
+    <div className="community-news-card-copy">
+      <div className="community-news-title-skeleton"><Skeleton width="90%" height="1.15rem" /><Skeleton width="64%" height="1.15rem" /></div>
+      <Skeleton width="76%" height="1.25rem" />
+    </div>
+  </div>;
 }
 
 export const newsGameFilters = [
@@ -118,7 +85,7 @@ export function filterNews(posts: NewsDetails[], game: string, tag: string) {
   });
 }
 
-type FeedState = { status: 'loading' | 'error' } | { status: 'ready'; posts: NewsDetails[]; authors: PlayerSummary[] };
+type FeedState = { status: 'loading' | 'error' } | { status: 'ready'; posts: NewsDetails[]; incomplete: boolean };
 export function NewsPage() {
   const [params, setParams] = useSearchParams();
   const { search } = useLocation();
@@ -128,19 +95,19 @@ export function NewsPage() {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<FeedState>({ status: 'loading' });
   useEffect(() => {
-    document.title = 'Новости сообщества — Paimon';
+    document.title = 'Новости — Paimon';
     let active = true;
     setState({ status: 'loading' });
-    const details = repository.listNews().then(list => Promise.all(list.map(item => repository.getNews(item.id))));
-    Promise.all([details, repository.listPlayers()]).then(([posts, authors]) => {
-      if (active) setState({ status: 'ready', posts: posts.filter((post): post is NewsDetails => post !== null), authors });
+    repository.listNews().then(async list => {
+      const details = await Promise.all(list.map(item => repository.getNews(item.id).catch(() => undefined)));
+      const posts = list.flatMap((item, index) => {
+        const detail = details[index];
+        return detail === null ? [] : [detail ?? { ...item, content: '', tags: [] }];
+      });
+      if (active) setState({ status: 'ready', posts, incomplete: details.includes(undefined) });
     }).catch(() => { if (active) setState({ status: 'error' }); });
     return () => { active = false; };
   }, [attempt]);
-  const authorBySlug = useMemo(
-    () => (state.status === 'ready' ? new Map(state.authors.map(author => [author.slug, author])) : new Map<string, PlayerSummary>()),
-    [state],
-  );
   const posts = state.status === 'ready' ? filterNews(state.posts, selectedGame, selected) : [];
   const chooseGame = (game: string) => {
     const next = new URLSearchParams(params);
@@ -148,16 +115,43 @@ export function NewsPage() {
     else next.delete('game');
     setParams(next);
   };
-  return <main id="main" className="community-news-page"><h1 className="sr-only">Новости сообщества</h1>
+  return <main id="main" className="community-news-page"><h1 className="sr-only">Новости</h1>
     <div className="calendar-game-picker community-news-filters" role="group" aria-label="Фильтр новостей по игре">
       <button type="button" className={'calendar-game-choice' + (!selectedGame ? ' is-selected' : '')} aria-pressed={!selectedGame} onClick={() => chooseGame('')}><GameMark name="" /><span>Все новости</span></button>
       {newsGameFilters.map(filter => <button key={filter.code} type="button" className={'calendar-game-choice' + (selectedGame === filter.code ? ' is-selected' : '')} aria-pressed={selectedGame === filter.code} onClick={() => chooseGame(filter.code)}><GameMark name={filter.name} /><span>{filter.name}</span></button>)}
     </div>
     {selected && <div className="community-news-selection"><span>Тег: <strong>#{selected}</strong></span><Link className="text-link" to={selectedGame ? '/news?game=' + encodeURIComponent(selectedGame) : '/news'}>Сбросить тег</Link></div>}
-    {state.status === 'loading' && <div className="community-news-grid" aria-busy="true"><span className="sr-only">Загружаем новости</span><NewsCardSkeleton /><NewsCardSkeleton /><NewsCardSkeleton /><NewsCardSkeleton /><NewsCardSkeleton /></div>}
+    {state.status === 'loading' && <div className="community-news-grid" aria-busy="true"><span className="sr-only">Загружаем новости</span>{Array.from({ length: 8 }, (_, index) => <NewsCardSkeleton key={index} />)}</div>}
     {state.status === 'error' && <PageState kind="error" heading="h2" onRetry={() => setAttempt(n => n + 1)} />}
-    {state.status === 'ready' && (posts.length ? <div className="community-news-grid">{posts.map((post, index) => <NewsCard key={post.id} post={post} author={post.authorSlug ? authorBySlug.get(post.authorSlug) : undefined} search={search} priority={index < 5} />)}</div> : <div className="community-news-empty"><h2>{selected || selectedGame ? 'По выбранным фильтрам новостей пока нет' : 'Новостей пока нет'}</h2>{(selected || selectedGame) && <Link className="text-link" to="/news">Все новости</Link>}</div>)}
+    {!!posts.length && <div className="community-news-grid">{posts.map((post, index) =>
+      <NewsCard key={post.id} post={post} search={search} index={index} />)}</div>}
+    {state.status === 'ready' && (selected && state.incomplete
+      ? <div className="community-news-empty"><p>Часть новостей по тегу могла не загрузиться.</p><button className="button" type="button" onClick={() => setAttempt(n => n + 1)}>Повторить</button></div>
+      : posts.length === 0 && <div className="community-news-empty"><h2>{selected || selectedGame ? 'По выбранным фильтрам новостей пока нет' : 'Новостей пока нет'}</h2>{(selected || selectedGame) && <Link className="text-link" to="/news">Все новости</Link>}</div>)}
   </main>;
+}
+
+function Article({ post, author, search }: { post: NewsDetails; author?: PlayerSummary; search: string }) {
+  const { content, original } = prepareArticle(post);
+  return <article className="community-article">
+    <header className="community-article-header">
+      <h1>{post.title}</h1>
+      <div className="community-news-meta">
+        {author ? <Link className="community-news-author" to={'/users/' + encodeURIComponent(author.slug)}>
+          <span className="community-news-avatar">{author.avatar ? <SmoothImage src={author.avatar} alt="" /> : <HugeiconsIcon icon={UserIcon} size={17} aria-hidden="true" />}</span>
+          <span>{author.name}</span>
+        </Link> : <NewsSource post={post} />}
+        <NewsDate value={post.publishedAt} />
+        {original && <a className="community-article-original" href={original.href}>{original.label}<HugeiconsIcon icon={ArrowUpRight01Icon} aria-hidden="true" size={16} /></a>}
+      </div>
+    </header>
+    <NewsArticleContent post={post} content={content} />
+    {!!post.tags.length && <ul className="community-news-tags" aria-label="Теги">{post.tags.map(tag => {
+      const query = new URLSearchParams(search);
+      query.set('tag', tag);
+      return <li key={tag}><Link to={'/news?' + query.toString()}>{tag}</Link></li>;
+    })}</ul>}
+  </article>;
 }
 
 type ArticleState = { status: 'loading' | 'error' | 'missing'; id: string } | { status: 'ready'; id: string; post: NewsDetails; author?: PlayerSummary };
@@ -169,15 +163,15 @@ export function NewsArticlePage() {
   const [state, setState] = useState<ArticleState>({ status: 'loading', id });
   useEffect(() => {
     let active = true;
-    document.title = 'Новости сообщества — Paimon';
+    document.title = 'Новости — Paimon';
     setState({ status: 'loading', id });
-    Promise.all([
-      repository.getNews(id),
-      repository.listPlayers().catch(() => [] as PlayerSummary[]),
-    ]).then(([post, authors]) => {
+    repository.getNews(id).then(async post => {
       if (!active) return;
       if (!post) { setState({ status: 'missing', id }); return; }
-      const author = post.authorSlug ? authors.find(entry => entry.slug === post.authorSlug) : undefined;
+      const author = post.authorSlug
+        ? await repository.listPlayers().then(authors => authors.find(entry => entry.slug === post.authorSlug)).catch(() => undefined)
+        : undefined;
+      if (!active) return;
       setState({ status: 'ready', id, post, author });
       document.title = post.title + ' — Paimon';
     }).catch(() => { if (active) setState({ status: 'error', id }); });
@@ -186,14 +180,16 @@ export function NewsArticlePage() {
   const current = state.id === id ? state : { status: 'loading' as const, id };
   return <main id="main" className="community-news-article">
     <Link className="community-news-back button button-light" to={'/news' + savedSearch}><HugeiconsIcon icon={ArrowLeft01Icon} size={18} aria-hidden="true" />Все новости</Link>
-    {current.status === 'loading' && <div className="community-article-skeleton" aria-busy="true"><span className="sr-only">Загружаем публикацию</span><div className="community-article-skeleton-hero"><Skeleton fill /><Skeleton width="16rem" height="1.5rem" /><Skeleton width="min(44rem, 80%)" height="3.2rem" /><Skeleton width="min(32rem, 70%)" height="1.5rem" /></div><div className="community-article-skeleton-body"><Skeleton width="100%" height="1.2rem" /><Skeleton width="75%" height="1.2rem" /></div></div>}
+    {current.status === 'loading' && <div className="community-article" aria-busy="true">
+      <span className="sr-only">Загружаем публикацию</span>
+      <div className="community-article-header">
+        <Skeleton width="min(39rem, 95%)" height="clamp(2rem, 4vw, 3.2rem)" />
+        <Skeleton width="min(18rem, 80%)" height="1.3rem" />
+      </div>
+      <ArticleTextSkeleton />
+    </div>}
     {current.status === 'error' && <PageState kind="error" onRetry={() => setAttempt(n => n + 1)} />}
     {current.status === 'missing' && <PageState kind="missing" destination={{ to: "/news" + savedSearch, label: "К новостям" }} />}
-    {current.status === 'ready' && <article><header className="community-article-hero" data-has-cover={!!current.post.coverImage}>
-      {current.post.coverImage && <><div className="community-article-backdrop" style={{ backgroundImage: `url(${JSON.stringify(current.post.coverImage)})` }} aria-hidden="true" /><div className="community-article-hero-image"><SmoothImage src={current.post.coverImage} alt={current.post.coverAlt || ''} priority /></div><div className="community-article-shade" aria-hidden="true" /></>}
-      <div className="community-article-header"><Meta post={current.post} author={current.author} /><h1>{current.post.title}</h1>{current.post.description && <p>{current.post.description}</p>}</div>
-    </header><div className="community-article-body"><Suspense fallback={<div aria-busy="true" aria-label="Загружаем текст публикации"><Skeleton width="100%" height="1.2rem" /><Skeleton width="75%" height="1.2rem" /></div>}>
-      <Markdown components={{ a: ({ href, children }) => <ArticleLink href={href}>{children}</ArticleLink>, img: ({ src, alt }) => <ArticleImage src={src} alt={alt} /> }} skipHtml>{current.post.content}</Markdown>
-    </Suspense></div></article>}
+    {current.status === 'ready' && <Article key={current.id} post={current.post} author={current.author} search={savedSearch} />}
   </main>;
 }
