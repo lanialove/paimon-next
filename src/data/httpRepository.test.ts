@@ -180,12 +180,14 @@ describe('createApiRepository', () => {
     ]);
   });
 
-  it('links game birthdays to canonical pages and custom roles to player cards', async () => {
+  it('uses the game birthday portrait and links birthdays to their character pages', async () => {
+    const portrait = 'https://murrlestia.ru/static/tierlists/characters/furina.webp';
     const fetchMock = vi.fn().mockImplementation(async (input: string) => {
       const kind = new URL(input).searchParams.get('type');
       return response([kind === 'character_birthday' ? {
         id: 'game', kind, title: 'Фурина', start: '2026-10-13', end: '2026-10-13',
         gameCode: 'genshin', characterSlug: 'furina', href: 'https://murrlestia.ru/characters/7',
+        image: portrait,
       } : {
         id: 'custom', kind, title: 'Custom', start: '2026-01-02', end: '2026-01-02',
         characterSlug: 'community-custom', href: '/characters/8',
@@ -196,7 +198,7 @@ describe('createApiRepository', () => {
 
     const birthdays = await api.listCalendarBirthdays();
 
-    expect(birthdays.find(item => item.id === 'game')?.href).toBe('/characters/furina');
+    expect(birthdays.find(item => item.id === 'game')).toMatchObject({ href: '/characters/furina', avatar: portrait });
     expect(birthdays.find(item => item.id === 'custom')?.href).toBe('/character-cards/8');
   });
 
