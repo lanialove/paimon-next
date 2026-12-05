@@ -236,7 +236,7 @@ it('matches HSR signature equipment by ID in the same window and keeps unmatched
   expect(characterDialog).not.toContain('https://example.com/acheron.webp');
 });
 
-it('shows one Zenless start date above agents with the same start and tracks their ends separately', () => {
+it('shows one Zenless start date below agents with the same start and tracks their ends separately', () => {
   const start = Date.parse('2027-01-01T09:00:00') / 1000;
   const events = convertFeed({ events: [], challenges: [], banners: [
     { id: 1, start_time: start, end_time: start + 62_000, agents: [{ id: 1651, name: 'Кафка', rarity: 'S' }] },
@@ -247,14 +247,14 @@ it('shows one Zenless start date above agents with the same start and tracks the
 
   const upcoming = preview(start * 1000 - 1);
   expect(upcoming.match(/class="calendar-wish-phase"/g)).toHaveLength(1);
-  expect(upcoming.match(/data-zenless-single="true"/g)).toHaveLength(2);
-  expect(upcoming).toContain('<p class="calendar-wish-start">Старт <time dateTime="2027-01-01">1 января</time></p>');
-  expect(upcoming).not.toContain('calendar-wish-timing');
-  expect(upcoming.indexOf('1 января')).toBeLessThan(upcoming.indexOf('Кафка'));
-  expect(upcoming.indexOf('1 января')).toBeLessThan(upcoming.indexOf('Элис'));
+  expect(upcoming.match(/data-single-hero="true"/g)).toHaveLength(2);
+  expect(upcoming).toContain('<span class="calendar-card-date">Старт <time dateTime="2027-01-01">1 января</time></span>');
+  expect(upcoming.match(/class="calendar-wish-timing"/g)).toHaveLength(1);
+  expect(upcoming.indexOf('1 января')).toBeGreaterThan(upcoming.indexOf('Кафка'));
+  expect(upcoming.indexOf('1 января')).toBeGreaterThan(upcoming.indexOf('Элис'));
 
   const active = preview(start * 1000 + 500);
-  expect(active).not.toContain('calendar-wish-start');
+  expect(active).not.toContain('calendar-card-date');
   expect(active.match(/class="calendar-wish-timing"/g)).toHaveLength(2);
   expect(preview((start + 34_001) * 1000)).not.toContain('Элис');
 });

@@ -145,7 +145,7 @@ function CalendarBannerGroup({ group, showTiming, openedId, openedItemId, onOpen
   const [first] = group;
   const game = first.event.game;
   const genshin = game === 'Genshin Impact';
-  const adaptive = game === 'Honkai: Star Rail' || game === 'Zenless Zone Zero';
+  const hasSignatureEquipment = game === 'Honkai: Star Rail' || game === 'Zenless Zone Zero';
   const equipmentKind = game === 'Honkai: Star Rail' ? 'light_cone' : 'w_engine';
   const weapons = group.filter(entry => entry.section === 'weapon');
   const equipment = weapons.flatMap(({ event }) => (genshin ? (event.banner?.featured ?? []).filter(item => item.rarity !== '4') : weaponPreview(event))
@@ -156,28 +156,27 @@ function CalendarBannerGroup({ group, showTiming, openedId, openedItemId, onOpen
     const cast = event.banner?.featured.filter(item => item.kind === 'character') ?? [];
     return cast.length ? cast.map(hero => ({ event, hero, single: cast.length === 1 })) : [{ event, hero: undefined, single: true }];
   });
-  const wide = game === 'Honkai: Star Rail' && characters.length === 1;
+  const singleHero = characters.length === 1;
   const cards = characters.map(({ event, hero, single }, index) => {
     // Genshin follows the existing positional pairing. Other games require a signature ID.
-    const weapon = genshin ? equipment[index] : adaptive && hero?.signatureId ? equipment.find(candidate =>
+    const weapon = genshin ? equipment[index] : hasSignatureEquipment && hero?.signatureId ? equipment.find(candidate =>
       candidate.item.id === hero.signatureId && !assigned.has(candidate.item)
       && (!event.banner?.version || !candidate.event.banner?.version || event.banner.version === candidate.event.banner.version)) : undefined;
     if (weapon) assigned.add(weapon.item);
-    return <CharacterBanner key={`${event.id}:${hero?.id ?? ''}`} event={event} hero={hero} single={single} wide={wide} weapon={weapon}
+    return <CharacterBanner key={`${event.id}:${hero?.id ?? ''}`} event={event} hero={hero} single={single} singleHero={singleHero} weapon={weapon}
       open={openedId === event.id && (!openedItemId || openedItemId === hero?.id)}
       weaponOpen={openedId === weapon?.event.id && !!weapon && (!openedItemId || openedItemId === weapon.item.id)} onOpen={onOpen} />;
   });
   const previews = weapons.flatMap(entry => {
     const roster = weaponPreview(entry.event);
-    const remaining = adaptive ? roster.filter(item => !assigned.has(item)) : roster;
-    if (adaptive && roster.length && !remaining.length) return [];
+    const remaining = hasSignatureEquipment ? roster.filter(item => !assigned.has(item)) : roster;
+    if (hasSignatureEquipment && roster.length && !remaining.length) return [];
     if (genshin && cards.length && equipment.length && equipment.length <= cards.length) return [];
     return [{ ...entry, preview: remaining }];
   });
   const lineups = [...previews, ...group.filter(entry => entry.section === 'other').map(entry => ({ ...entry, preview: undefined }))];
-  return <div className="calendar-wish-group" data-zenless-single={game === 'Zenless Zone Zero' && cards.length === 1 || undefined}>
-    {cards.length > 0 && <div className="calendar-wish-heroes" data-adaptive={adaptive || undefined}
-      data-single={cards.length === 1 || undefined} data-three={adaptive && cards.length === 3 || undefined}>{cards}</div>}
+  return <div className="calendar-wish-group" data-single-hero={singleHero || undefined}>
+    {cards.length > 0 && <div className="calendar-wish-heroes" data-three={cards.length === 3 || undefined}>{cards}</div>}
     {lineups.length > 0 && <ul className="calendar-wish-others calendar-wish-equipment">{lineups.map(({ event, section, timing, preview }) =>
       <li key={event.id}><CalendarCard event={event} section={section} timing={timing} preview={preview}
         open={openedId === event.id && !openedItemId} onOpen={onOpen} hideTiming /></li>)}</ul>}
@@ -215,12 +214,12 @@ export function CalendarListSections({ sections, openedId, openedItemId, onOpen,
     {banners.length ? <section className="calendar-card-section" data-section="banners" id="calendar-banners" tabIndex={-1}><h2>{wishHeading}</h2>
       {phases.map(phase => {
         const [first] = phase;
-        const showStart = zenless && first.timing.state === 'upcoming';
         const windows = zenless ? groupCalendarBanners(phase) : [phase];
+        const sharedStart = windows.length > 1 && first.timing.state === 'upcoming';
         return <div className="calendar-wish-phase" key={zenless ? first.timing.start : `${first.timing.start}:${first.timing.end}`}>
-          {showStart && <p className="calendar-wish-start">Старт <time dateTime={first.event.start}>{formatCalendarDate(first.event.start)}</time></p>}
           <div className="calendar-wish-windows">{windows.map(group => <CalendarBannerGroup key={group[0].timing.end} group={group}
-            showTiming={!showStart} openedId={openedId} openedItemId={openedItemId} onOpen={onOpen} />)}</div>
+            showTiming={!sharedStart} openedId={openedId} openedItemId={openedItemId} onOpen={onOpen} />)}</div>
+          {sharedStart && <div className="calendar-wish-timing"><CardTiming timing={first.timing} date={first.event.start} end={first.event.end} endsAt={first.event.endsAt} /></div>}
         </div>;
       })}
     </section> : null}
@@ -244,8 +243,8 @@ export function CalendarListSections({ sections, openedId, openedItemId, onOpen,
   </>;
 }
 
-function CharacterBanner({ event, hero, single, wide, weapon, open, weaponOpen, onOpen }: {
-  event: CalendarEvent; hero?: CalendarBannerItem; single: boolean; wide: boolean; weapon?: BannerEquipment; open: boolean; weaponOpen: boolean; onOpen: OpenCalendarEvent;
+function CharacterBanner({ event, hero, single, singleHero, weapon, open, weaponOpen, onOpen }: {
+  event: CalendarEvent; hero?: CalendarBannerItem; single: boolean; singleHero: boolean; weapon?: BannerEquipment; open: boolean; weaponOpen: boolean; onOpen: OpenCalendarEvent;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
   const official = single ? event.banner?.artwork : undefined;
@@ -253,10 +252,10 @@ function CharacterBanner({ event, hero, single, wide, weapon, open, weaponOpen, 
   const genshin = event.game === 'Genshin Impact';
   const sources = genshin ? [official, ...splash] : [...splash, official];
   const art = sources.find((value): value is string => !!value && !failed.includes(value));
-  const backdrop = wide && art && art !== official ? { '--calendar-wish-backdrop': `url(${JSON.stringify(art)})` } as CSSProperties : undefined;
+  const backdrop = singleHero && art && art !== official ? { '--calendar-wish-backdrop': `url(${JSON.stringify(art)})` } as CSSProperties : undefined;
   const weaponLabel = weapon?.item.kind === 'light_cone' ? 'открыть прыжок световых конусов'
     : weapon?.item.kind === 'w_engine' ? 'открыть поиск амплификаторов' : 'открыть молитву оружия';
-  return <div ref={measureCard} className="calendar-wish-hero card-surface" data-game={event.game} data-wide={wide || undefined} data-weapon={!!weapon || undefined}>
+  return <div ref={measureCard} className="calendar-wish-hero card-surface" data-game={event.game} data-weapon={!!weapon || undefined}>
     <button type="button" className="calendar-wish-character"
       style={backdrop} aria-haspopup="dialog" aria-expanded={open} onClick={e => onOpen(event, e.currentTarget, single ? undefined : hero?.id)}>
       {art && <SmoothImage key={art} src={art} alt="" className={art === official ? 'calendar-wish-official' : 'calendar-wish-render'}
