@@ -6,13 +6,13 @@
 .calendar-detail-close {
   position: absolute; z-index: 2; top: 1rem; right: 1rem;
   display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
-  border: 1px solid var(--line); border-radius: 50%; background: var(--surface-sunken); color: var(--heading);
+  border: 0; border-radius: 50%; background: var(--surface); color: var(--heading);
 }
 .calendar-detail-close:hover { background: var(--hover); }
 .calendar-detail-layout { display: grid; gap: clamp(1rem, 2.2vw, 1.5rem); min-width: 0; }
 .calendar-detail-cover,
 .calendar-detail-copy {
-  min-width: 0; border: 1px solid var(--line); border-radius: var(--card-radius); corner-shape: squircle;
+  min-width: 0; border: 0; border-radius: var(--card-radius); corner-shape: squircle;
   background: var(--surface-sunken);
 }
 .calendar-detail-cover {
@@ -51,10 +51,10 @@
 .calendar-rewards small { color: var(--muted); white-space: nowrap; }
 .calendar-detail-link {
   display: inline-flex; align-items: center; justify-content: center; width: fit-content; min-height: 2.75rem;
-  padding: .65rem 1.2rem; border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+  padding: .65rem 1.2rem; border: 1px solid var(--hairline-hover); border-radius: var(--radius-pill);
   color: var(--heading); background: transparent; font-weight: var(--weight-heading); white-space: nowrap;
 }
-.calendar-detail-link:hover { border-color: var(--amber); color: var(--amber); background: var(--accent-soft); }
+.calendar-detail-link:hover { border-color: transparent; color: var(--accent-bright); background: var(--accent-soft); }
 .calendar-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
 .calendar-detail-action { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .7rem 1.2rem; border: 0; border-radius: var(--radius-pill); background: var(--pill); color: var(--ink-inverse); font-weight: var(--weight-heading); }
 .calendar-detail-action:hover { opacity: .88; }

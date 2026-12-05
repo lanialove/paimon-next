@@ -5,7 +5,7 @@ type ExportCharacter = { name: string; source: string };
 type ExportRow = { tier: string; description: string; characters: ExportCharacter[] };
 
 const TIER_COLORS: Record<string, string> = {
-  S: '#8d6840', A: '#685782', B: '#426c78', C: '#47644f', D: '#565d68',
+  S: '#955821', A: '#5d458a', B: '#19637f', C: '#246742', D: '#2a2e37',
 };
 
 export function safeTierListFilename(title: string) {
@@ -103,29 +103,29 @@ export async function exportTierListAsPng(tierlist: TierList, rows: TierListRow[
   const height = headerHeight + layout.reduce((sum, row) => sum + row.height + 10, 0) + margin;
   canvas.height = height * 2;
   context.scale(2, 2);
-  context.fillStyle = '#0f1017';
+  context.fillStyle = '#070709';
   context.fillRect(0, 0, width, height);
 
-  context.fillStyle = '#efc977';
+  context.fillStyle = '#fb983f';
   context.font = '700 13px Onest, sans-serif';
   context.fillText(tierlist.games.join(', ').toLocaleUpperCase('ru'), margin, 36);
-  context.fillStyle = '#f8f8fa';
+  context.fillStyle = '#f7f7f9';
   context.font = '34px Onest, sans-serif';
   textLines(context, tierlist.title, width - margin * 2, 2)
     .forEach((line, index) => context.fillText(line, margin, 76 + index * 34));
-  context.fillStyle = '#b7b8c1';
+  context.fillStyle = '#9a9da5';
   context.font = '15px Onest, sans-serif';
   context.fillText(`Автор: ${tierlist.owner.name}`, margin, 146);
 
   let rowY = headerHeight;
   for (const row of layout) {
-    context.fillStyle = '#15171f';
+    context.fillStyle = '#090a0b';
     context.fillRect(margin, rowY, width - margin * 2, row.height);
     context.fillStyle = TIER_COLORS[row.tier] ?? TIER_COLORS.D;
     context.fillRect(margin, rowY, tierWidth, row.height);
-    context.strokeStyle = 'rgba(239, 201, 119, .24)';
+    context.strokeStyle = 'rgba(255, 255, 255, .04)';
     context.strokeRect(margin + 0.5, rowY + 0.5, width - margin * 2 - 1, row.height - 1);
-    context.fillStyle = '#f8f8fa';
+    context.fillStyle = '#f7f7f9';
     context.font = '30px Onest, sans-serif';
     context.textAlign = 'center';
     context.fillText(row.tier, margin + tierWidth / 2, rowY + 48);
@@ -142,7 +142,7 @@ export async function exportTierListAsPng(tierlist: TierList, rows: TierListRow[
       const y = rowY + row.descriptionHeight + 10 + line * cellHeight;
       const image = images.get(character.source);
       if (image) roundedImage(context, image, x, y, 86);
-      context.fillStyle = '#f8f8fa';
+      context.fillStyle = '#f7f7f9';
       context.font = '12px Onest, sans-serif';
       textLines(context, character.name, 92, 2).forEach((nameLine, lineIndex) => {
         context.fillText(nameLine, x - 2, y + 102 + lineIndex * 14);
