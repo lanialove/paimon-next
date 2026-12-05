@@ -40,7 +40,7 @@
   );
   --card-radius: calc(var(--card-arc) * var(--card-squircle-factor));
   --radius-pill: 9999px;
-  --nav-height: clamp(46px, 2.2vw, 56px);
+  --nav-height: clamp(52px, 2.2vw, 56px);
   --nav-top: clamp(12px, 0.95vw, 24px);
   --dock-bottom: clamp(16px, 1.5vw, 32px);
   --z-sticky: 10;
