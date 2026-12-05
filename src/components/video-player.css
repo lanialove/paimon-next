@@ -88,7 +88,7 @@
 
 .vp-center-play:hover {
   transform: scale(1.08);
-  border-color: var(--amber);
+  border-color: var(--accent);
   background: oklch(14% 0.006 280 / 0.9);
 }
 
@@ -159,7 +159,7 @@
   place-items: center;
   border-radius: 50%;
   background: oklch(10% 0.005 280 / 0.65);
-  color: var(--amber);
+  color: var(--accent);
   animation: vp-spin 900ms linear infinite;
 }
 
@@ -226,8 +226,8 @@
   --slider-thumb-radius: 50%;
   --slider-track-color: oklch(100% 0 0 / 0.22);
   --slider-buffered-color: oklch(100% 0 0 / 0.36);
-  --slider-fill-color: var(--amber);
-  --slider-thumb-color: var(--amber);
+  --slider-fill-color: var(--accent);
+  --slider-thumb-color: var(--accent);
   --vp-progress: 0%;
   --vp-buffered: 0%;
 
@@ -349,7 +349,7 @@
 }
 
 .vp-btn.is-active {
-  color: var(--amber);
+  color: var(--accent);
 }
 
 .vp-btn--speed {
@@ -494,7 +494,7 @@
 
 .vp-speed-menu button.is-selected {
   background: var(--accent-soft);
-  color: var(--amber);
+  color: var(--accent);
   font-weight: var(--weight-heading);
 }
 
