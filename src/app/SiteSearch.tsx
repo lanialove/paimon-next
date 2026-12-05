@@ -135,7 +135,7 @@ export function SiteSearch({ close }: { close: (restoreFocus?: boolean) => void 
         if (first) { event.preventDefault(); first.click(); }
       }
     }}>
-      <div className="search-field island">
+      <div className="search-field nav-glass">
         <HugeiconsIcon icon={Search01Icon} size={20} aria-hidden="true" />
         <input ref={input} autoFocus type="search" value={query} onChange={event => updateQuery(event.target.value)} aria-label="Поиск по сайту" placeholder="Поиск по сайту" />
         {query && <button type="button" aria-label="Очистить запрос" onClick={() => { updateQuery(''); input.current?.focus(); }}><HugeiconsIcon icon={Cancel01Icon} size={17} aria-hidden="true" /></button>}
