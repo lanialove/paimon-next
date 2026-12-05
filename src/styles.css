@@ -73,7 +73,7 @@
   --surface-sunken: oklch(16% 0.004 280);
   --surface: oklch(19.2% 0.004 280);
   --surface-subtle: oklch(20.6% 0.004 280);
-  --hover: oklch(22.8% 0.012 260);
+  --hover: oklch(26% 0.015 260);
 
   /* Floating pills share the same --surface base tone as popovers */
   --glass: oklch(19.2% 0.004 280 / 0.88);
