@@ -52,7 +52,7 @@
   gap: 0.8rem;
   min-height: 56px;
   padding-inline: 1rem 0.375rem;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--muted);
@@ -122,7 +122,7 @@
 .players-jump select,
 .players-reset {
   min-height: 44px;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-pill);
   corner-shape: round;
   font-size: var(--text-md);
@@ -135,7 +135,7 @@
   gap: 0.5rem;
   max-width: 100%;
   padding: 0.55rem 0.8rem;
-  background: var(--surface-sunken);
+  background: var(--surface);
   color: var(--text);
 }
 
@@ -149,14 +149,12 @@
 
 .players-picker:is(:hover, [data-popup-open]),
 .players-jump select:hover {
-  border-color: var(--line-strong);
   background: var(--hover);
 }
 
 .players-picker[data-active] {
-  border-color: var(--accent-line);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-bright);
 }
 
 .players-picker[data-active] > svg { color: currentColor; }
@@ -355,15 +353,14 @@
   min-height: 140px;
   height: 100%;
   padding: clamp(0.875rem, 1.5vw, 1.125rem);
-  border: 1px solid var(--hairline);
+  border: 0;
   background: var(--surface-sunken);
   scroll-margin-block: 0.5rem 5.75rem;
-  transition: background-color 160ms ease, border-color 160ms ease;
+  transition: background-color 160ms ease;
 }
 
 .player-catalog-card:is(:hover, :focus-visible) {
-  border-color: var(--line-strong);
-  background: var(--surface-subtle);
+  background: var(--surface);
 }
 
 .player-catalog-card:not(:has(.player-catalog-context)) {
@@ -474,7 +471,7 @@
   margin-top: 1.25rem;
   min-height: 44px;
   padding: 0.6rem 1.25rem;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-pill);
   corner-shape: round;
   background: var(--surface);
@@ -485,7 +482,6 @@
 
 .players-empty-reset:hover {
   background: var(--hover);
-  border-color: var(--line-strong);
 }
 
 .player-title {
@@ -553,15 +549,16 @@
   gap: 0.4rem;
   margin-bottom: clamp(1.5rem, 4.5vw, 4rem);
   padding: 0.55rem 0.9rem 0.55rem 0.65rem;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-pill);
   corner-shape: round;
+  background: var(--surface);
   font-size: var(--text-md);
   color: var(--text);
 }
 
 .player-back:hover {
-  background: var(--surface);
+  background: var(--hover);
 }
 
 .player-profile {

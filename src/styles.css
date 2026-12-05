@@ -69,21 +69,21 @@
   font-synthesis: none;
 
   /* ── Surfaces and elevation ── */
-  --bg: oklch(13% 0.005 280);
-  --surface-bar: oklch(14.2% 0.005 276);
-  --surface-sunken: oklch(15.2% 0.006 274);
-  --surface: oklch(16.8% 0.007 272);
-  --surface-raised: oklch(18.2% 0.008 270);
-  --surface-subtle: oklch(18.6% 0.008 270);
-  --hover: oklch(20.6% 0.009 268);
+  --bg: oklch(13% 0.004 275);
+  --surface-bar: oklch(14.4% 0.004 275);
+  --surface-sunken: oklch(15.8% 0.005 274);
+  --surface: oklch(17.5% 0.006 272);
+  --surface-raised: oklch(19.8% 0.007 270);
+  --surface-subtle: oklch(18.6% 0.006 271);
+  --hover: oklch(21.6% 0.008 268);
 
   /* Floating pills and frosted surfaces */
-  --glass: color-mix(in oklab, var(--surface) 86%, transparent);
-  --glass-strong: color-mix(in oklab, var(--surface-raised) 90%, transparent);
+  --glass: color-mix(in oklab, var(--surface) 84%, transparent);
+  --glass-strong: color-mix(in oklab, var(--surface-raised) 88%, transparent);
   --glass-hero: oklch(100% 0 0 / 0.16);
-  --tint: oklch(100% 0 0 / 0.045);
-  --tint-hover: oklch(100% 0 0 / 0.075);
-  --tint-active: oklch(100% 0 0 / 0.115);
+  --tint: oklch(100% 0 0 / 0.04);
+  --tint-hover: oklch(100% 0 0 / 0.07);
+  --tint-active: oklch(100% 0 0 / 0.105);
 
   /* ── Ink (WCAG AA+ on --bg and --surface-raised) ── */
   --heading: oklch(97.6% 0.002 255);
@@ -96,16 +96,16 @@
   --ink-inverse: var(--bg);
 
   /* ── Borders & Elevation Shadows ── */
-  --line-soft: oklch(20% 0.007 272);
-  --line: oklch(23.2% 0.008 270);
-  --line-strong: oklch(29.8% 0.01 268);
-  --hairline: oklch(100% 0 0 / 0.075);
-  --hairline-hover: oklch(100% 0 0 / 0.15);
-  --hairline-strong: oklch(100% 0 0 / 0.24);
+  --line-soft: oklch(17% 0.004 274);
+  --line: oklch(19.5% 0.005 272);
+  --line-strong: oklch(24% 0.006 270);
+  --hairline: oklch(100% 0 0 / 0.045);
+  --hairline-hover: oklch(100% 0 0 / 0.09);
+  --hairline-strong: oklch(100% 0 0 / 0.14);
   --shadow-sm: none;
-  --shadow-pill: 0 2px 3px -1px oklch(0% 0 0 / 0.24), 0 0 0 1px oklch(100% 0 0 / 0.06);
-  --shadow-md: 0 12px 30px -10px oklch(0% 0 0 / 0.68), 0 0 0 1px oklch(100% 0 0 / 0.045);
-  --shadow-lg: 0 22px 48px -12px oklch(0% 0 0 / 0.78), 0 0 0 1px oklch(100% 0 0 / 0.06);
+  --shadow-pill: 0 2px 6px -1px oklch(0% 0 0 / 0.36);
+  --shadow-md: 0 12px 30px -10px oklch(0% 0 0 / 0.72);
+  --shadow-lg: 0 22px 48px -12px oklch(0% 0 0 / 0.82);
 
   /* ── Media & Overlay Tokens ── */
   --scrim: oklch(0% 0 0 / 0.62);
@@ -199,7 +199,7 @@ main[tabindex='-1']:focus {
 /* Floating glass pills vs solid raised popovers/panels */
 .island {
   background: var(--glass-strong);
-  border: 1px solid var(--hairline);
+  border: 0;
   box-shadow: var(--shadow-md);
   backdrop-filter: blur(20px) saturate(1.15);
 }

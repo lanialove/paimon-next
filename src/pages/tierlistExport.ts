@@ -119,11 +119,11 @@ export async function exportTierListAsPng(tierlist: TierList, rows: TierListRow[
 
   let rowY = headerHeight;
   for (const row of layout) {
-    context.fillStyle = '#0e0f12';
+    context.fillStyle = '#090a0b';
     context.fillRect(margin, rowY, width - margin * 2, row.height);
     context.fillStyle = TIER_COLORS[row.tier] ?? TIER_COLORS.D;
     context.fillRect(margin, rowY, tierWidth, row.height);
-    context.strokeStyle = 'rgba(255, 255, 255, .08)';
+    context.strokeStyle = 'rgba(255, 255, 255, .04)';
     context.strokeRect(margin + 0.5, rowY + 0.5, width - margin * 2 - 1, row.height - 1);
     context.fillStyle = '#f7f7f9';
     context.font = '30px Onest, sans-serif';

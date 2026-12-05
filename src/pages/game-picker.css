@@ -20,24 +20,23 @@
   max-width: min(18rem, 82vw);
   padding: 0 .95rem;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
-  background: var(--surface-sunken);
+  border: 0;
+  background: var(--surface);
   color: var(--muted);
   font-size: var(--text-md);
   font-weight: var(--weight-medium);
   white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 .calendar-game-choice:hover {
-  border-color: color-mix(in oklab, var(--accent) 32%, var(--line-strong));
-  background: var(--surface);
+  background: var(--hover);
   color: var(--heading);
 }
 
 .calendar-game-choice.is-selected {
-  border-color: var(--accent-line);
   background: var(--accent-soft);
-  color: var(--heading);
+  color: var(--accent-bright);
 }
 
 .calendar-game-choice.is-selected .calendar-menu-icon {

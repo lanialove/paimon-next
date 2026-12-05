@@ -78,7 +78,7 @@
 .calendar-version {
   position: relative; isolation: isolate; overflow: hidden;
   display: grid; align-items: end; min-height: 12rem;
-  border: 1px solid var(--line); background: var(--surface-sunken); color: var(--heading);
+  border: 0; background: var(--surface-sunken); color: var(--heading);
 }
 .calendar-version[data-has-art] { aspect-ratio: 1.95; }
 .calendar-version-art {
@@ -105,8 +105,8 @@
 .calendar-card-section h2 { margin: 0 0 clamp(1.5rem, 3vw, 2.5rem); text-align: center; color: var(--heading); font-size: var(--text-xl); font-weight: var(--weight-heading); letter-spacing: -.035em; line-height: 1.2; }
 .calendar-card-grid, .calendar-wish-others { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .8rem; }
 .calendar-card-grid > li, .calendar-wish-others > li { flex: 1 1 18rem; min-width: 0; }
-.calendar-card { --calendar-card-inset: clamp(1rem, calc(var(--card-short-side, 250px) * .08), 2rem); position: relative; height: 100%; overflow: hidden; border: 1px solid var(--line); background: var(--surface-sunken); }
-.calendar-card:hover, .calendar-wish-hero:hover { border-color: var(--line-strong); }
+.calendar-card { --calendar-card-inset: clamp(1rem, calc(var(--card-short-side, 250px) * .08), 2rem); position: relative; height: 100%; overflow: hidden; border: 0; background: var(--surface-sunken); transition: background-color 140ms ease; }
+.calendar-card:hover, .calendar-wish-hero:hover { background: var(--surface); }
 .calendar-card-main {
   width: 100%; height: 100%; min-height: 7rem; padding: 0; border: 0;
   display: grid; align-items: end; background: transparent; color: var(--heading); text-align: left;
@@ -140,7 +140,7 @@
   .calendar-wish-heroes[data-three] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .calendar-wish-heroes[data-three] .calendar-wish-character-name { font-size: clamp(1.15rem, 1.6vw, 1.5rem); }
 }
-.calendar-wish-hero { --calendar-card-inset: clamp(1rem, calc(var(--card-short-side, 250px) * .08), 2rem); position: relative; flex: 1 1 0; min-width: 0; aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
+.calendar-wish-hero { --calendar-card-inset: clamp(1rem, calc(var(--card-short-side, 250px) * .08), 2rem); position: relative; flex: 1 1 0; min-width: 0; aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface); border: 0; transition: background-color 140ms ease; }
 
 .calendar-wish-character { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; overflow: hidden; text-align: left; color: white; background: var(--surface); }
 .calendar-wish-character::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(0deg, oklch(0% 0 0 / .78), transparent); }
@@ -210,12 +210,13 @@
 /* Rosters wrap as a group. Every entry keeps its own portrait and label. */
 .calendar-wish-equipment { margin-top: .8rem; }
 .calendar-lineup, .calendar-birthday-row {
-  border: 1px solid var(--line);
-  background: var(--surface);
+  border: 0;
+  background: var(--surface-sunken);
   color: var(--heading);
   text-align: left;
+  transition: background-color 140ms ease;
 }
-.calendar-lineup:hover { border-color: var(--line-strong); }
+.calendar-lineup:hover { background: var(--surface); }
 .calendar-lineup {
   width: 100%; padding: clamp(1rem, 2vw, 1.75rem);
   display: grid; gap: 1rem;
