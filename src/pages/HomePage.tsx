@@ -16,6 +16,7 @@ import hero3840 from '../assets/hero-3840.webp';
 import avatar from '../assets/paimon-avatar.webp';
 import { prefetchRoute, prefetchSearch } from '../app/prefetch';
 import { calendarKindLabel, formatCalendarRange, todayISO } from './calendarLayout';
+import { GameMark } from './CalendarGameMark';
 import './home.css';
 
 const MediaGrid = lazy(() => import('../components/MediaGrid').then(m => ({ default: m.MediaGrid })));
@@ -96,7 +97,7 @@ function HomeNewsCard({ post, delay }: { post: NewsDetails; delay: number }) {
   const Heading = post.source === 'hoyolab' ? 'h4' : 'h3';
   return <MotionLink className="home-news-tile card-surface home-reveal" ref={measureCard} to={'/news/' + encodeURIComponent(post.id)} {...revealOnScroll(reduced, delay)}>
     {post.coverImage && <><span className="home-news-tile-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(post.coverImage)})` }} /><SmoothImage src={post.coverImage} alt="" loading="lazy" /></>}
-    <span className="home-news-tile-shade" aria-hidden="true" /><span className="home-news-tile-copy">{post.gameName && <small>{post.gameName}</small>}<Heading>{post.title}</Heading></span>
+    <span className="home-news-tile-shade" aria-hidden="true" /><span className="home-news-tile-copy">{post.gameName && <small className="home-news-game"><GameMark name={post.gameName} /><span>{post.gameName}</span></small>}<Heading>{post.title}</Heading></span>
   </MotionLink>;
 }
 
@@ -104,15 +105,14 @@ function HomeNewsSkeleton() {
   return <div className="home-news-tile card-surface" ref={measureCard} aria-hidden="true"><Skeleton fill /><Skeleton width="75%" height="1.5rem" /></div>;
 }
 
-const games = ['Genshin Impact', 'Honkai: Star Rail', 'Zenless Zone Zero'] as const;
-const homeGameOrder = ['genshin', 'hsr', 'hi3', 'petitplanet'] as const;
+const games = ['Genshin Impact', 'Honkai: Star Rail', 'Zenless Zone Zero', 'Petit Planet'] as const;
+const homeGameOrder = ['genshin', 'hsr', 'zzz', 'hi3', 'petitplanet'] as const;
 
 export function selectHomeNews(posts: NewsItem[]): NewsItem[] {
   const sorted = [...posts].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   const selected = sorted.filter(post => post.source !== 'hoyolab').slice(0, 3);
   for (const game of homeGameOrder) {
-    const latest = sorted.find(post => post.source === 'hoyolab' && post.gameCode === game);
-    if (latest) selected.push(latest);
+    selected.push(...sorted.filter(post => post.source === 'hoyolab' && post.gameCode === game).slice(0, 2));
   }
   return selected;
 }
@@ -223,7 +223,7 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
         <span className="sr-only">Загружаем новости</span><HomeNewsSkeleton /><HomeNewsSkeleton /><HomeNewsSkeleton />
       </div> : <>
         {adminNews.length > 0 && <div className="home-news-grid home-admin-news-grid">{adminNews.map((post, index) => <HomeNewsCard key={post.id} post={post} delay={index * .08} />)}</div>}
-        {gameNews.length > 0 && <><h3 className="home-news-group-title">Последние новости игр</h3><div className="home-news-grid home-game-news-grid">{gameNews.map((post, index) => <HomeNewsCard key={post.id} post={post} delay={index * .08} />)}</div></>}
+        {gameNews.length > 0 && <div className="home-news-grid home-game-news-grid">{gameNews.map((post, index) => <HomeNewsCard key={post.id} post={post} delay={index * .08} />)}</div>}
         {!news.length && <p className="home-empty">Пока нет новостей.</p>}
       </>}
     </section>
