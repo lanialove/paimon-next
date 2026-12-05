@@ -99,5 +99,7 @@ export function CalendarEventDialog({ event, itemId, avatar, profile, onClose }:
     </section>}
     {profile && (profile.internal ? <Link className="calendar-detail-link" to={profile.href}>Профиль игрока</Link>
       : <a className="calendar-detail-link" href={profile.href}>На действующем сайте</a>)}
+    {event.href && /^https:\/\/www\.hoyolab\.com\/article\/\d+/.test(event.href)
+      ? <a className="calendar-detail-link" href={event.href} target="_blank" rel="noreferrer">Hoyolab</a> : null}
   </CalendarDetailDialog>;
 }

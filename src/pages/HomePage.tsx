@@ -8,7 +8,7 @@ import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
 import { repository } from '../data/repository';
-import type { CalendarEvent, MediaItem, NewsDetails } from '../data/types';
+import type { CalendarEvent, MediaItem, NewsDetails, NewsItem } from '../data/types';
 import hero1280 from '../assets/hero-1280.webp';
 import hero1920 from '../assets/hero-1920.webp';
 import hero2560 from '../assets/hero-2560.webp';
@@ -93,9 +93,10 @@ function HomeSectionLink({ to, children }: { to: string; children: string }) {
 
 function HomeNewsCard({ post, delay }: { post: NewsDetails; delay: number }) {
   const reduced = useReducedMotion();
+  const Heading = post.source === 'hoyolab' ? 'h4' : 'h3';
   return <MotionLink className="home-news-tile card-surface home-reveal" ref={measureCard} to={'/news/' + encodeURIComponent(post.id)} {...revealOnScroll(reduced, delay)}>
     {post.coverImage && <><span className="home-news-tile-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(post.coverImage)})` }} /><SmoothImage src={post.coverImage} alt="" loading="lazy" /></>}
-    <span className="home-news-tile-shade" aria-hidden="true" /><h3>{post.title}</h3>
+    <span className="home-news-tile-shade" aria-hidden="true" /><span className="home-news-tile-copy">{post.gameName && <small>{post.gameName}</small>}<Heading>{post.title}</Heading></span>
   </MotionLink>;
 }
 
@@ -104,6 +105,17 @@ function HomeNewsSkeleton() {
 }
 
 const games = ['Genshin Impact', 'Honkai: Star Rail', 'Zenless Zone Zero'] as const;
+const homeGameOrder = ['genshin', 'hsr', 'hi3', 'petitplanet'] as const;
+
+export function selectHomeNews(posts: NewsItem[]): NewsItem[] {
+  const sorted = [...posts].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  const selected = sorted.filter(post => post.source !== 'hoyolab').slice(0, 3);
+  for (const game of homeGameOrder) {
+    const latest = sorted.find(post => post.source === 'hoyolab' && post.gameCode === game);
+    if (latest) selected.push(latest);
+  }
+  return selected;
+}
 
 export function upcomingHomeEvents(events: CalendarEvent[], game: string, now = Date.now()) {
   const today = todayISO(new Date(now));
@@ -180,11 +192,13 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
     setNewsFailed(false); setNews(null);
     repository.listNews()
       .then(async posts => {
-        const details = await Promise.all([...posts].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 2).map(post => repository.getNews(post.id)));
+        const details = await Promise.all(selectHomeNews(posts).map(post => repository.getNews(post.id)));
         if (active) setNews(details.filter((post): post is NewsDetails => post !== null));
       }).catch(() => { if (active) setNewsFailed(true); });
     return () => { active = false; };
   }, [newsNear, newsRetry]);
+  const adminNews = news?.filter(post => post.source !== 'hoyolab') ?? [];
+  const gameNews = news?.filter(post => post.source === 'hoyolab') ?? [];
   return <main id="main">
     <HomeHero openSearch={openSearch} />
     <section className="intro section" id="hello">
@@ -205,9 +219,13 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
     </section>
     <section ref={newsSection} className="content-section section" aria-labelledby="news-title" aria-busy={newsNear && !newsFailed && news === null}>
       <motion.div className="section-heading home-reveal" {...revealOnScroll(reduced)}><h2 id="news-title">Новости</h2><HomeSectionLink to="/news">Все новости</HomeSectionLink></motion.div>
-      {newsFailed ? <p className="load-error" role="status">Не удалось загрузить новости. <button onClick={() => setNewsRetry(value => value + 1)}>Попробовать снова</button></p> : <div className="home-news-grid">
-        {news === null ? <><span className="sr-only">Загружаем новости</span><HomeNewsSkeleton /><HomeNewsSkeleton /></> : news.length ? news.map((post, index) => <HomeNewsCard key={post.id} post={post} delay={index * .08} />) : <p className="home-empty">Пока нет новостей.</p>}
-      </div>}
+      {newsFailed ? <p className="load-error" role="status">Не удалось загрузить новости. <button onClick={() => setNewsRetry(value => value + 1)}>Попробовать снова</button></p> : news === null ? <div className="home-news-grid home-admin-news-grid">
+        <span className="sr-only">Загружаем новости</span><HomeNewsSkeleton /><HomeNewsSkeleton /><HomeNewsSkeleton />
+      </div> : <>
+        {adminNews.length > 0 && <div className="home-news-grid home-admin-news-grid">{adminNews.map((post, index) => <HomeNewsCard key={post.id} post={post} delay={index * .08} />)}</div>}
+        {gameNews.length > 0 && <><h3 className="home-news-group-title">Последние новости игр</h3><div className="home-news-grid home-game-news-grid">{gameNews.map((post, index) => <HomeNewsCard key={post.id} post={post} delay={index * .08} />)}</div></>}
+        {!news.length && <p className="home-empty">Пока нет новостей.</p>}
+      </>}
     </section>
     <HomeEvents />
     <section ref={gallerySection} className="content-section section home-gallery" aria-labelledby="gallery-title" aria-busy={galleryNear && !mediaFailed && media === null}>
