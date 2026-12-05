@@ -43,10 +43,10 @@
 .commands-back a {
   color: var(--text);
   text-decoration: underline;
-  text-decoration-color: var(--amber);
+  text-decoration-color: var(--accent);
   text-underline-offset: 0.25em;
 }
-.commands-back a:is(:hover, :active) { text-decoration-color: var(--amber-press); }
+.commands-back a:is(:hover, :active) { text-decoration-color: var(--accent-hover); }
 
 .commands-search {
   display: flex;
@@ -63,7 +63,7 @@
 }
 .commands-search:hover { border-color: var(--hairline-hover); background: var(--surface-subtle); }
 .commands-search:focus-within {
-  border-color: var(--amber);
+  border-color: var(--accent);
   background: var(--surface-subtle);
   outline: 2px solid var(--pill);
   outline-offset: 2px;

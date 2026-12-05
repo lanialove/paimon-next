@@ -112,8 +112,8 @@
 }
 
 .lore-entry-item:has(.lore-card.is-highlighted)::before {
-  background: var(--amber);
-  border-color: var(--amber);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .lore-card {
@@ -131,7 +131,7 @@
 }
 
 .lore-card.is-highlighted {
-  border-color: var(--amber);
+  border-color: var(--accent);
   background: var(--surface-subtle);
   box-shadow: 0 0 0 1px var(--accent-line);
 }
@@ -261,8 +261,8 @@
 }
 
 .lore-source-link:hover {
-  border-color: var(--amber);
-  color: var(--amber);
+  border-color: var(--accent);
+  color: var(--accent);
   background: var(--accent-soft);
 }
 
@@ -381,7 +381,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--amber);
+  background: var(--accent);
 }
 
 .lore-chevron {
@@ -508,7 +508,7 @@
 
 .lore-menu-tick {
   flex: none;
-  color: var(--accent-light);
+  color: var(--accent);
 }
 
 @media (max-width: 960px) {

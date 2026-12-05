@@ -173,7 +173,7 @@
   transition: background-color 140ms ease-out, color 140ms ease-out;
 }
 
-.nav-option svg { flex: none; color: var(--muted); transition: color 140ms ease; }
+.nav-option svg { flex: none; color: var(--accent); transition: color 140ms ease; }
 .nav-option small { display: block; color: var(--muted); font-size: var(--menu-detail-size); font-weight: var(--weight-regular); margin-top: 2px; }
 .nav-option:is(:hover, :focus-visible, [aria-current]),
 .mobile-drawer a:not(.brand, .mobile-account):is(:hover, :focus-visible, [aria-current]),
@@ -181,8 +181,6 @@
   background: var(--hover);
   color: var(--heading);
 }
-.nav-option:is(:hover, :focus-visible, [aria-current]) svg { color: var(--heading); }
-
 .icon-button, .mobile-find, .mobile-menu, .mobile-tabs a, .search-field button {
   display: grid;
   place-items: center;
