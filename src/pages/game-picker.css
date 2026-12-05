@@ -1,0 +1,56 @@
+.calendar-game-picker {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  gap: .4rem;
+  overflow-x: auto;
+  padding: .15rem .1rem .3rem;
+  scrollbar-width: none;
+}
+
+.calendar-game-picker::-webkit-scrollbar { display: none; }
+
+.calendar-game-choice {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .55rem;
+  min-height: 3rem;
+  max-width: min(18rem, 82vw);
+  padding: 0 .95rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-sunken);
+  color: var(--muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.calendar-game-choice:hover {
+  border-color: var(--line-strong);
+  color: var(--heading);
+}
+
+.calendar-game-choice.is-selected {
+  border-color: var(--pill);
+  background: var(--pill);
+  color: var(--ink-inverse);
+}
+
+.calendar-game-choice .calendar-menu-avatar {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.calendar-game-choice .calendar-menu-icon { color: currentColor; }
+
+.calendar-game-choice > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width:960px) {
+  .calendar-game-choice { min-height: 2.75rem; padding-inline: .8rem; font-size: var(--text-sm); }
+}
