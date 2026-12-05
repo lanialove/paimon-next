@@ -114,6 +114,11 @@ export function selectHomeNews(posts: NewsItem[]): NewsItem[] {
   for (const game of homeGameOrder) {
     selected.push(...sorted.filter(post => post.source === 'hoyolab' && post.gameCode === game).slice(0, 2));
   }
+  const gameCount = selected.filter(post => post.source === 'hoyolab').length;
+  if (gameCount < 10) {
+    const selectedIds = new Set(selected.map(post => post.id));
+    selected.push(...sorted.filter(post => post.source === 'hoyolab' && !selectedIds.has(post.id)).slice(0, 10 - gameCount));
+  }
   return selected;
 }
 
