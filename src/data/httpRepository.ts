@@ -69,6 +69,7 @@ const birthdayGames: Record<string, string> = {
   starrail: 'Honkai: Star Rail',
   zzz: 'Zenless Zone Zero',
   zenless: 'Zenless Zone Zero',
+  petitplanet: 'Petit Planet',
 };
 
 const PUBLIC_API_CACHE_TTL = 60_000;
@@ -455,6 +456,7 @@ export function createApiRepository(origin: string): PublicApiRepository {
           id: item.id, kind: item.kind, title: item.title, start: item.start, end: item.end,
           game: (item.gameCode ? birthdayGames[item.gameCode] : undefined) ?? item.gameName ?? undefined,
           image: item.image ?? undefined,
+          avatar: item.kind === 'character_birthday' ? item.image ?? undefined : undefined,
           href: item.kind === 'character_birthday' && item.gameCode && item.characterSlug
             ? '/characters/' + encodeURIComponent(item.characterSlug) : roleHref,
           playerSlug: item.playerSlug ?? undefined,

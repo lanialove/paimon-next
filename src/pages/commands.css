@@ -43,10 +43,10 @@
 .commands-back a {
   color: var(--text);
   text-decoration: underline;
-  text-decoration-color: var(--amber);
+  text-decoration-color: var(--accent);
   text-underline-offset: 0.25em;
 }
-.commands-back a:is(:hover, :active) { text-decoration-color: var(--amber-press); }
+.commands-back a:is(:hover, :active) { text-decoration-color: var(--accent-hover); }
 
 .commands-search {
   display: flex;
@@ -55,7 +55,7 @@
   min-block-size: 56px;
   margin-top: clamp(1.75rem, 4vw, 3.5rem);
   padding-inline: 1rem 0.4rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
   corner-shape: round;
   background: var(--surface);
@@ -63,7 +63,7 @@
 }
 .commands-search:hover { border-color: var(--hairline-hover); background: var(--surface-subtle); }
 .commands-search:focus-within {
-  border-color: var(--amber);
+  border-color: var(--accent);
   background: var(--surface-subtle);
   outline: 2px solid var(--pill);
   outline-offset: 2px;
@@ -125,14 +125,15 @@
   display: inline-flex;
   align-items: center;
   padding: 0.45rem 0.95rem;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-pill);
   corner-shape: round;
-  background: transparent;
+  background: var(--surface);
   color: var(--text);
   font-size: var(--text-md);
   line-height: 1.2;
   white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 .commands-filter input {
   position: absolute;
@@ -147,11 +148,10 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--bg);
 }
-.commands-filter:hover { background: var(--surface); }
+.commands-filter:hover { background: var(--hover); color: var(--heading); }
 .commands-filter:has(input:checked) {
-  border-color: transparent;
-  background: var(--pill);
-  color: var(--ink-inverse);
+  background: var(--accent-soft);
+  color: var(--accent-bright);
 }
 
 .commands-status,

@@ -118,8 +118,8 @@
   position: relative;
   min-width: 0;
   padding: clamp(1.35rem, 3vw, 2rem);
-  background: var(--surface);
-  border: 1px solid var(--hairline);
+  background: var(--surface-sunken);
+  border: 0;
   display: grid;
   gap: 1rem;
   transition: border-color 280ms ease, background-color 280ms ease, box-shadow 280ms ease;
@@ -130,9 +130,8 @@
 }
 
 .lore-card.is-highlighted {
-  border-color: var(--amber);
-  background: var(--surface-subtle);
-  box-shadow: 0 0 0 1px var(--accent-line);
+  background: var(--accent-soft);
+  box-shadow: none;
 }
 
 .lore-card-head {
@@ -374,7 +373,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--amber);
+  background: var(--accent);
 }
 
 .lore-chevron {
@@ -501,7 +500,7 @@
 
 .lore-menu-tick {
   flex: none;
-  color: var(--accent-light);
+  color: var(--accent);
 }
 
 @media (max-width: 960px) {
@@ -600,7 +599,7 @@
 
   .lore-card.is-highlighted {
     box-shadow: none;
-    outline: 1px solid var(--amber);
+    outline: 1px solid var(--accent);
     outline-offset: 4px;
   }
 
