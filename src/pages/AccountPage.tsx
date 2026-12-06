@@ -76,7 +76,8 @@ export function AccountPage() {
   if (!session) return <AccountSkeleton />;
 
   if (!session.authenticated) {
-    const legacyLogin = legacyHref('/login?next=/account');
+    const legacyLogin = legacyHref('/login?next=/account')
+      ?? (import.meta.env.DEV ? 'http://localhost:8000/login?next=/account' : undefined);
     return <main id="main" className="inner-page account-page">
       <header className="account-heading">
         <span className="section-kicker">Аккаунт игрока</span>
@@ -86,6 +87,7 @@ export function AccountPage() {
       <section className="account-auth-panel card-surface">
         {error && <p className="account-error" role="alert">{error}</p>}
         {mode === 'login' ? <>
+          <p className="account-migration">Раньше входили через Telegram? Войдите через него ещё раз, затем откройте «Способы входа» в ЛК и задайте пароль или passkey.</p>
           <div className="account-auth-actions">
             {legacyLogin && <a className="button button-light" href={legacyLogin}>Войти через Telegram</a>}
             <button className="button account-secondary-action" type="button" disabled={busy || !preauth || !passkeysSupported}

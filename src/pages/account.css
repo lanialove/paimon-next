@@ -2,6 +2,7 @@
 .account-heading { max-width: 720px; margin-bottom: 2rem; }
 .account-heading h1 { margin: .5rem 0 1rem; font-size: clamp(2.2rem, 5vw, 4.6rem); line-height: 1.04; letter-spacing: -.04em; }
 .account-heading p, .account-muted { color: var(--muted); }
+.account-migration { margin: 0; padding: 1rem 1.2rem; border-left: 3px solid var(--accent); color: var(--text); background: var(--surface-raised); }
 .account-auth-panel { display: grid; gap: 1.4rem; max-width: 620px; padding: clamp(20px, 4vw, 40px); background: var(--surface); }
 .account-auth-actions, .account-quick-links, .account-session-actions { display: flex; flex-wrap: wrap; gap: .8rem; }
 .account-secondary-action { color: var(--text); background: var(--surface-raised); }
