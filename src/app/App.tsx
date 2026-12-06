@@ -107,6 +107,7 @@ export function App() {
         <Route path="/help" element={<HelpPage openSiteSearch={openSearch} />} />
         <Route path="/commands" element={<CommandsPage />} />
         <Route path="/account" element={<AccountPage />} />
+        <Route path="/account/recovery/reset" element={<AccountPage />} />
         <Route path="/news" element={<NewsPage />} />
         <Route path="/news/:id" element={<NewsArticlePage />} />
         <Route path="*" element={<main id="main" className="page-state-main"><PageState kind="missing" /></main>} />

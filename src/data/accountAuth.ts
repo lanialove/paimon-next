@@ -6,6 +6,8 @@ export type AccountSession = { authenticated: false } | {
     telegram: boolean;
     password: boolean;
     login: string | null;
+    recoveryEmail: string | null;
+    emailVerified: boolean;
   };
 };
 
@@ -53,11 +55,17 @@ export function passwordLogin(preauthToken: string, login: string, password: str
   });
 }
 
-export function recoverAccount(preauthToken: string, login: string, recoveryCode: string, password: string, confirmation: string) {
-  return authRequest<{ recovered: boolean }>('/recovery', {
+export function requestAccountRecovery(preauthToken: string, login: string) {
+  return authRequest<{ sent: boolean }>('/recovery', {
+    method: 'POST', body: { preauth_token: preauthToken, login },
+  });
+}
+
+export function resetAccountRecovery(preauthToken: string, token: string, password: string, confirmation: string) {
+  return authRequest<{ recovered: boolean }>('/recovery/reset', {
     method: 'POST',
     body: {
-      preauth_token: preauthToken, login, recovery_code: recoveryCode,
+      preauth_token: preauthToken, token,
       new_password: password, confirm_password: confirmation,
     },
   });
@@ -72,7 +80,7 @@ export function revokeAllAccountSessions(csrf: string) {
 }
 
 export function setAccountPassword(csrf: string, login: string, password: string, confirmation: string, currentPassword: string) {
-  return authRequest<{ recoveryCodes: string[]; session: AccountSession }>('/password/set', {
+  return authRequest<{ session: AccountSession }>('/password/set', {
     method: 'POST', csrf,
     body: {
       login, new_password: password, confirm_password: confirmation, current_password: currentPassword,
@@ -80,8 +88,14 @@ export function setAccountPassword(csrf: string, login: string, password: string
   });
 }
 
-export function regenerateAccountRecoveryCodes(csrf: string, currentPassword: string) {
-  return authRequest<{ recoveryCodes: string[] }>('/recovery-codes', {
+export function addAccountRecoveryEmail(csrf: string, email: string, currentPassword: string) {
+  return authRequest<{ sent: boolean }>('/email', {
+    method: 'POST', body: { email, current_password: currentPassword }, csrf,
+  });
+}
+
+export function removeAccountRecoveryEmail(csrf: string, currentPassword: string) {
+  return authRequest<{ removed: boolean; session: AccountSession }>('/email/remove', {
     method: 'POST', body: { current_password: currentPassword }, csrf,
   });
 }
