@@ -2,7 +2,7 @@
 
 ## Рабочая версия
 
-6 декабря пользователь подтвердил, что next не мог войти в ЛК: production Nginx не содержал `location /api/auth/`, хотя config был в Git. В `/home/deploy/next.murrlestia.ru.conf` передан актуальный proxy config для применения root-администратором. Workflow healthcheck усилен проверкой anonymous JSON `/api/auth/session` с Basic Auth, README фиксирует ручное применение Nginx config. До применения proxy React получает HTML вместо auth JSON; backend основного домена исправен.
+6 декабря исправлен вход в ЛК на next: production Nginx не содержал `location /api/auth/`, хотя config был в Git, поэтому React получал HTML вместо auth JSON. Актуальный proxy config применён на сервере; PR #56 добавил обязательную deploy-проверку anonymous JSON `/api/auth/session` с Basic Auth и правило ручного применения Nginx config в README. CI/deploy с действительным секретом прошёл, вход и переход к Telegram-подтверждению восстановлены.
 
 
 6 декабря 2026 года подготовлен выпуск `0.7.1`: в состав вошли обновлённая хронология `/lore` ([PR #32](https://github.com/lanialove/paimon-next/pull/32), проверена в `typecheck`, 135 тестах, production-сборке и в браузере на `1440×900` и `390×844` с живым API) и актуализация документации ([PR #42](https://github.com/lanialove/paimon-next/pull/42)). Базовый опубликованный релиз `0.7.0` (тег `v0.7.0`, коммит `00bd19f`) перенёс в React вход и личный кабинет `/account` (Telegram/пароль, постоянная сессия и восстановление пароля через Telegram-бота). Полная история релизов хранится в [журнале изменений](../CHANGELOG.md).
