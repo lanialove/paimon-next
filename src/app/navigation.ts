@@ -50,5 +50,5 @@ export const utilityEntries = ([
 ] satisfies NavEntry[]).filter(navHref);
 export const allEntries = [galleryEntry, ...groups.flatMap(group => group.entries), ...utilityEntries];
 export const adminEntry: NavEntry = { label: 'Админам', href: '/admin', description: 'Вход для администраторов', icon: Globe2 };
-export const accountEntry: NavEntry = { label: 'Войти', href: '/account', description: 'Личный кабинет', icon: UserRound };
+export const accountEntry: NavEntry = { label: 'Войти', href: '/account', description: 'Личный кабинет', icon: UserRound, internal: true };
 export const homeEntry: NavEntry = { label: 'Главная', href: '/', description: 'Летопись сообщества', icon: BookOpenText, internal: true };

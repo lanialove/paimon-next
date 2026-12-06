@@ -11,6 +11,10 @@ export default defineConfig({
         target: 'https://murrlestia.ru',
         changeOrigin: true,
       },
+      '/api/auth': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
       '/static/tierlists/characters/': {
         target: 'https://murrlestia.ru',
         changeOrigin: true,

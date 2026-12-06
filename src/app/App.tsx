@@ -6,6 +6,7 @@ import { Header } from './Header';
 import { SiteFooter } from './SiteFooter';
 import { HomePage } from '../pages/HomePage';
 import { Skeleton } from '../components/Skeleton';
+import { getAccountSession } from '../data/accountAuth';
 import { ScrollToTopButton } from '../components/ScrollToTopButton';
 import {
   loadCalendarPage,
@@ -35,6 +36,7 @@ const CommandsPage = lazy(() => loadCommandsPage().then(m => ({ default: m.Comma
 const NewsPage = lazy(() => loadNewsPage().then(m => ({ default: m.NewsPage })));
 const NewsArticlePage = lazy(() => loadNewsPage().then(m => ({ default: m.NewsArticlePage })));
 const HelpPage = lazy(() => loadHelpPage().then(m => ({ default: m.HelpPage })));
+const AccountPage = lazy(() => import('../pages/AccountPage').then(m => ({ default: m.AccountPage })));
 
 class PageBoundary extends Component<{ children: ReactNode; pathname: string }, { failed: boolean }> {
   state = { failed: false };
@@ -66,6 +68,9 @@ export function App() {
     });
   }
   const { pathname, hash } = useLocation();
+  useEffect(() => {
+    void getAccountSession().catch(() => undefined);
+  }, []);
   const gallery = pathname === '/media' || pathname.startsWith('/media/');
   const calendar = pathname.startsWith('/calendar');
   const lore = pathname === '/lore';
@@ -101,6 +106,7 @@ export function App() {
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/help" element={<HelpPage openSiteSearch={openSearch} />} />
         <Route path="/commands" element={<CommandsPage />} />
+        <Route path="/account" element={<AccountPage />} />
         <Route path="/news" element={<NewsPage />} />
         <Route path="/news/:id" element={<NewsArticlePage />} />
         <Route path="*" element={<main id="main" className="page-state-main"><PageState kind="missing" /></main>} />
