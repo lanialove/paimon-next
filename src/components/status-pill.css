@@ -44,8 +44,8 @@
 .status-pill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 960px) {
-  .status-pill-anchor--commands { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
-  .status-pill-anchor--lore { bottom: calc(4.6rem + 60px + env(safe-area-inset-bottom)); }
+  .status-pill-anchor--commands,
+  .status-pill-anchor--lore { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 600px) {
   .status-pill-anchor--viewer { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
