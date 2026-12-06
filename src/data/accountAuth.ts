@@ -1,11 +1,3 @@
-export interface PasskeySummary {
-  id: string;
-  nickname: string;
-  backedUp: boolean;
-  createdAt: string;
-  lastUsedAt: string | null;
-}
-
 export type AccountSession = { authenticated: false } | {
   authenticated: true;
   user: { id: string; slug: string; tag: string | null; isAdmin: boolean };
@@ -14,7 +6,6 @@ export type AccountSession = { authenticated: false } | {
     telegram: boolean;
     password: boolean;
     login: string | null;
-    passkeys: PasskeySummary[];
   };
 };
 

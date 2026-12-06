@@ -7,7 +7,6 @@ import {
   regenerateAccountRecoveryCodes, revokeAllAccountSessions, setAccountPassword,
   type AccountSession,
 } from '../data/accountAuth';
-import { deleteAccountPasskey, loginAccountPasskey, registerAccountPasskey } from '../data/passkeys';
 import { legacyHref } from '../app/navigation';
 import './account.css';
 
@@ -41,7 +40,6 @@ export function AccountPage() {
   const [error, setError] = useState('');
   const [mode, setMode] = useState<'login' | 'recovery'>('login');
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
-  const passkeysSupported = typeof window.PublicKeyCredential !== 'undefined' && !!navigator.credentials;
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -87,15 +85,10 @@ export function AccountPage() {
       <section className="account-auth-panel card-surface">
         {error && <p className="account-error" role="alert">{error}</p>}
         {mode === 'login' ? <>
-          <p className="account-migration">Раньше входили через Telegram? Войдите через него ещё раз, затем откройте «Способы входа» в ЛК и задайте пароль или passkey.</p>
+          <p className="account-migration">Раньше входили через Telegram? Войдите через него ещё раз, затем откройте «Способы входа» в ЛК и задайте резервный пароль.</p>
           <div className="account-auth-actions">
             {legacyLogin && <a className="button button-light" href={legacyLogin}>Войти через Telegram</a>}
-            <button className="button account-secondary-action" type="button" disabled={busy || !preauth || !passkeysSupported}
-              onClick={() => void run(async () => { await loginAccountPasskey(preauth); await load(); })}>
-              Войти с passkey
-            </button>
           </div>
-          {!passkeysSupported && <p className="account-muted">Этот браузер не поддерживает passkeys.</p>}
           <div className="account-separator"><span>Логин и пароль</span></div>
           <form className="account-form" onSubmit={event => {
             event.preventDefault();
@@ -185,27 +178,6 @@ export function AccountPage() {
           <button className="button account-secondary-action" disabled={busy} type="submit">Перевыпустить коды</button>
         </form>}
       </details>
-      <section className="account-settings-panel card-surface">
-        <h2>Passkeys</h2>
-        <p>Биометрия, PIN устройства или физический ключ. Приватный ключ остаётся на устройстве.</p>
-        <ul className="account-passkey-list">
-          {methods.passkeys.map(passkey => <li key={passkey.id}>
-            <span>{passkey.nickname}</span>
-            <button className="account-text-button" type="button" disabled={busy} onClick={() => void run(async () => {
-              const password = (document.querySelector('[data-delete-passkey-password]') as HTMLInputElement | null)?.value ?? '';
-              await deleteAccountPasskey(csrfToken, passkey.id, password);
-              await load();
-            })}>Удалить</button>
-          </li>)}
-        </ul>
-        {methods.password && <label className="account-inline-label">Пароль для удаления ключа<input data-delete-passkey-password type="password" autoComplete="current-password" /></label>}
-        <label className="account-inline-label">Название нового ключа<input data-passkey-nickname defaultValue="Мой passkey" maxLength={64} /></label>
-        <button className="button account-secondary-action" type="button" disabled={busy || !passkeysSupported} onClick={() => void run(async () => {
-          const nickname = (document.querySelector('[data-passkey-nickname]') as HTMLInputElement).value;
-          await registerAccountPasskey(csrfToken, nickname);
-          await load();
-        })}>Добавить passkey</button>
-      </section>
     </section>
     <section className="account-session-actions">
       <button className="button account-secondary-action" disabled={busy} type="button" onClick={() => void run(async () => { await logoutAccount(csrfToken); await load(); })}>Выйти</button>
