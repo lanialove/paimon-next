@@ -89,7 +89,9 @@ jobs:
           healthy=false
           for attempt in {1..10}; do
             if curl --fail --silent --show-error --user "admin:$NEXT_ADMIN_PASSWORD" https://next.murrlestia.ru/ > /dev/null &&
-              { [[ -z $PREVIOUS_ENTRY ]] || curl --fail --silent --show-error --user "admin:$NEXT_ADMIN_PASSWORD" "https://next.murrlestia.ru$PREVIOUS_ENTRY" > /dev/null; }; then
+              { [[ -z $PREVIOUS_ENTRY ]] || curl --fail --silent --show-error --user "admin:$NEXT_ADMIN_PASSWORD" "https://next.murrlestia.ru$PREVIOUS_ENTRY" > /dev/null; } &&
+              curl --fail --silent --show-error --user "admin:$NEXT_ADMIN_PASSWORD" https://next.murrlestia.ru/api/auth/session |
+                python3 -c 'import json,sys; assert json.load(sys.stdin) == {"authenticated": False}'; then
               healthy=true
               break
             fi

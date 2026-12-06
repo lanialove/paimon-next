@@ -1,5 +1,7 @@
 # Paimon · передача контекста
 
+6 декабря пользователь подтвердил, что next не мог войти в ЛК: production Nginx не содержал `location /api/auth/`, хотя config был в Git. В `/home/deploy/next.murrlestia.ru.conf` передан актуальный proxy config для применения root-администратором. Workflow healthcheck усилен проверкой anonymous JSON `/api/auth/session` с Basic Auth, README фиксирует ручное применение Nginx config. До применения proxy React получает HTML вместо auth JSON; backend основного домена исправен.
+
 6 декабря выпущен `0.7.0`: feature PR #52 влит merge `7882b8e`, release PR #53 — `00bd19f`; тег и GitHub Release `v0.7.0` созданы, CI/deploy успешен, next current указывает на полный SHA `00bd19fc4b2b629e5c3c60c5fd91f2d7c72d1fac`. React `/account` использует Telegram/пароль, persistent session и Telegram recovery; email/SMTP/Mailpit удалены и из production инфраструктуры. Проверены 135 frontend-тестов, typecheck/build и Basic Auth на next.
 
 6 декабря выбран финальный вариант восстановления без почты: `/account` создаёт 15-минутный токен и deep link `https://t.me/<bot>?start=restore_<token>`. Бот подтверждает только совпадающий `from.id`; React проверяет статус через `/api/auth/recovery/status`, после чего `/account/recovery/reset` меняет пароль, отзывает сессии и аннулирует токен. Email-настройки, SMTP и Mailpit удалены из актуального кода. Предыдущие записи о passkeys, секретных кодах, email и Mailpit — история принятых и пересмотренных решений, не текущее поведение.
