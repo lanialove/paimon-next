@@ -1,6 +1,6 @@
 # Paimon · передача контекста
 
-6 декабря подготовлен выпуск `0.7.0`: версия обновлена в package files, состав React-аккаунта, постоянной сессии и Telegram recovery перенесён из «В работе» в CHANGELOG. Проверены 135 тестов, typecheck и production build; release PR и production publish выполняются отдельно.
+6 декабря выпущен `0.7.0`: feature PR #52 влит merge `7882b8e`, release PR #53 — `00bd19f`; тег и GitHub Release `v0.7.0` созданы, CI/deploy успешен, next current указывает на полный SHA `00bd19fc4b2b629e5c3c60c5fd91f2d7c72d1fac`. React `/account` использует Telegram/пароль, persistent session и Telegram recovery; email/SMTP/Mailpit удалены и из production инфраструктуры. Проверены 135 frontend-тестов, typecheck/build и Basic Auth на next.
 
 6 декабря выбран финальный вариант восстановления без почты: `/account` создаёт 15-минутный токен и deep link `https://t.me/<bot>?start=restore_<token>`. Бот подтверждает только совпадающий `from.id`; React проверяет статус через `/api/auth/recovery/status`, после чего `/account/recovery/reset` меняет пароль, отзывает сессии и аннулирует токен. Email-настройки, SMTP и Mailpit удалены из актуального кода. Предыдущие записи о passkeys, секретных кодах, email и Mailpit — история принятых и пересмотренных решений, не текущее поведение.
 
