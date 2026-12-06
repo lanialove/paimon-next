@@ -6,8 +6,6 @@ export type AccountSession = { authenticated: false } | {
     telegram: boolean;
     password: boolean;
     login: string | null;
-    recoveryEmail: string | null;
-    emailVerified: boolean;
   };
 };
 
@@ -56,8 +54,14 @@ export function passwordLogin(preauthToken: string, login: string, password: str
 }
 
 export function requestAccountRecovery(preauthToken: string, login: string) {
-  return authRequest<{ sent: boolean }>('/recovery', {
+  return authRequest<{ confirmationToken: string; botUrl: string }>('/recovery', {
     method: 'POST', body: { preauth_token: preauthToken, login },
+  });
+}
+
+export function getAccountRecoveryStatus(preauthToken: string, token: string) {
+  return authRequest<{ status: 'pending' | 'verified' | 'invalid' }>('/recovery/status', {
+    method: 'POST', body: { preauth_token: preauthToken, token },
   });
 }
 
@@ -85,17 +89,5 @@ export function setAccountPassword(csrf: string, login: string, password: string
     body: {
       login, new_password: password, confirm_password: confirmation, current_password: currentPassword,
     },
-  });
-}
-
-export function addAccountRecoveryEmail(csrf: string, email: string, currentPassword: string) {
-  return authRequest<{ sent: boolean }>('/email', {
-    method: 'POST', body: { email, current_password: currentPassword }, csrf,
-  });
-}
-
-export function removeAccountRecoveryEmail(csrf: string, currentPassword: string) {
-  return authRequest<{ removed: boolean; session: AccountSession }>('/email/remove', {
-    method: 'POST', body: { current_password: currentPassword }, csrf,
   });
 }

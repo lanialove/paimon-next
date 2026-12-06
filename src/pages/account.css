@@ -19,7 +19,7 @@
 .account-error { padding: 1rem 1.2rem; border-left: 3px solid var(--status-danger); color: var(--text); background: var(--surface-raised); }
 .account-success { padding: 1rem 1.2rem; border-left: 3px solid var(--status-success); color: var(--text); background: var(--surface-raised); }
 .account-quick-links { margin-bottom: 2rem; }
-.account-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; align-items: start; }
+.account-settings-grid { display: grid; grid-template-columns: minmax(0, 760px); gap: 1.2rem; align-items: start; }
 .account-settings-panel { padding: clamp(20px, 3vw, 32px); background: var(--surface); }
 .account-settings-panel summary { color: var(--text); font-size: var(--text-xl); font-weight: var(--weight-heading); cursor: pointer; }
 .account-settings-panel h2 { margin: 0; font-size: var(--text-xl); }
