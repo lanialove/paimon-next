@@ -1,0 +1,112 @@
+name: CI and deploy Staff
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: paimon-staff-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VITE_LEGACY_SITE_URL: https://murrlestia.ru
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:staff
+      - run: bash deploy/publish.test.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paimon-staff-dist
+          path: dist-staff
+          retention-days: 1
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: next-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: paimon-staff-dist
+          path: dist-staff
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+      - name: Publish release
+        id: publish
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+          archive="$RUNNER_TEMP/paimon-staff-$GITHUB_SHA.tar.gz"
+          remote_archive="/tmp/paimon-staff-$GITHUB_SHA.tar.gz"
+          tar -czf "$archive" -C dist-staff .
+
+          ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "install -d /opt/paimon/staff"
+          previous=$(ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "if [[ -L /opt/paimon/staff/current ]]; then basename \$(readlink -f /opt/paimon/staff/current); fi")
+          printf 'previous_release=%s\n' "$previous" >> "$GITHUB_OUTPUT"
+          previous_entry=$(ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" 'if [[ -f /opt/paimon/staff/current/index.html ]]; then cat /opt/paimon/staff/current/index.html; fi' |
+            sed -nE 's@.*<script type="module"[^>]* src="(/assets/[A-Za-z0-9._-]+\.js)".*@\1@p')
+          printf 'previous_entry=%s\n' "$previous_entry" >> "$GITHUB_OUTPUT"
+
+          scp -P "$DEPLOY_PORT" "$archive" "$DEPLOY_USER@$DEPLOY_HOST:$remote_archive"
+          scp -P "$DEPLOY_PORT" deploy/publish.sh "$DEPLOY_USER@$DEPLOY_HOST:/tmp/paimon-staff-publish.sh"
+          ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "install -m 755 /tmp/paimon-staff-publish.sh /opt/paimon/staff/publish.sh && PAIMON_NEXT_ROOT=/opt/paimon/staff /opt/paimon/staff/publish.sh publish '$GITHUB_SHA' '$remote_archive' && rm -f '$remote_archive' /tmp/paimon-staff-publish.sh"
+      - name: Verify and roll back on failure
+        if: steps.publish.outcome == 'success'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          STAFF_ADMIN_PASSWORD: ${{ secrets.STAFF_ADMIN_PASSWORD }}
+          PREVIOUS_RELEASE: ${{ steps.publish.outputs.previous_release }}
+          PREVIOUS_ENTRY: ${{ steps.publish.outputs.previous_entry }}
+        run: |
+          set -euo pipefail
+          healthy=false
+          for attempt in {1..10}; do
+            if curl --fail --silent --show-error --user "admin:$STAFF_ADMIN_PASSWORD" https://staff.murrlestia.ru/ > /dev/null &&
+              { [[ -z $PREVIOUS_ENTRY ]] || curl --fail --silent --show-error --user "admin:$STAFF_ADMIN_PASSWORD" "https://staff.murrlestia.ru$PREVIOUS_ENTRY" > /dev/null; } &&
+              curl --fail --silent --show-error --user "admin:$STAFF_ADMIN_PASSWORD" https://staff.murrlestia.ru/api/staff/auth/session |
+                python3 -c 'import json,sys; assert json.load(sys.stdin) == {"authenticated": False}'; then
+              healthy=true
+              break
+            fi
+            sleep 3
+          done
+
+          if [[ $healthy != true ]]; then
+            if [[ -n $PREVIOUS_RELEASE ]]; then
+              ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "PAIMON_NEXT_ROOT=/opt/paimon/staff /opt/paimon/staff/publish.sh rollback '$PREVIOUS_RELEASE'"
+            else
+              ssh -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "rm -f /opt/paimon/staff/current"
+            fi
+            exit 1
+          fi
+
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' https://staff.murrlestia.ru/)
+          [[ $status == 401 ]]

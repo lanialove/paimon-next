@@ -8,8 +8,11 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:staff": "vite --mode staff",
     "build": "tsc -b && vite build",
+    "build:staff": "tsc -b && vite build --mode staff",
     "preview": "vite preview",
+    "preview:staff": "vite preview --mode staff",
     "typecheck": "tsc -b --pretty false",
     "test": "vitest run"
   },
