@@ -2,6 +2,7 @@ import { PageState } from '../components/PageState';
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { MotionConfig } from 'motion/react';
+import { CONTROL_SPRING } from '../components/siteMotion';
 import { Header } from './Header';
 import { SiteFooter } from './SiteFooter';
 import { HomePage } from '../pages/HomePage';
@@ -87,7 +88,7 @@ export function App() {
     if (hash) return;
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [page, hash]);
-  return <MotionConfig reducedMotion="user" transition={{ type:'spring', stiffness:380, damping:36 }}>
+  return <MotionConfig reducedMotion="user" transition={CONTROL_SPRING}>
     <a className="skip-link" href="#main">К содержимому</a>
     <Header search={search} openSearch={openSearch} closeSearch={closeSearch} />
     <PageBoundary pathname={pathname}>

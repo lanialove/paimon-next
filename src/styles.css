@@ -237,7 +237,7 @@ main[tabindex='-1']:focus {
 .button-light:active:where(:not(:disabled)), .button-glass:active:where(:not(:disabled)) { background-color: var(--accent-hover); color: var(--bg); }
 .button:focus-visible { box-shadow: 0 0 0 2px var(--bg); }
 @media (prefers-reduced-motion: no-preference) {
-  .button:active:where(:not(:disabled)) { scale: .96; transition-duration: 75ms; }
+  .button:active:where(:not(:disabled):not([data-motion-control])) { scale: .96; transition-duration: 75ms; }
 }
 .hero-scroll { position: absolute; bottom: 1.8rem; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: .35rem; font: italic 1rem/1.4 var(--display); color: var(--heading); }
 .section { width: calc(100% - 2 * var(--gutter)); margin-inline: auto; }

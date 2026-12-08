@@ -10,7 +10,6 @@
   display: block;
   width: 100%;
   height: auto;
-  transition: scale 220ms ease-out;
 }
 
 .media-preview__placeholder {
@@ -36,7 +35,7 @@
   backdrop-filter: blur(12px) saturate(1.15);
   box-shadow: var(--shadow-md);
   pointer-events: none;
-  transition: transform 200ms ease-out, border-color 200ms ease-out, background-color 200ms ease-out;
+  transition: border-color 200ms ease-out, background-color 200ms ease-out;
 }
 
 .media-badge {
@@ -70,14 +69,8 @@
 
 a:hover .media-video-play,
 a:focus-visible .media-video-play {
-  transform: scale(1.08);
   border-color: var(--accent);
   background: var(--overlay-hover);
-}
-
-a:hover .media-preview img,
-a:hover .media-preview__video {
-  scale: 1.024;
 }
 
 @media (max-width: 600px) {
@@ -96,14 +89,7 @@ a:hover .media-preview__video {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .media-preview img,
-  .media-preview__video,
   .media-video-play {
     transition: none;
-  }
-
-  a:hover .media-video-play,
-  a:focus-visible .media-video-play {
-    transform: none;
   }
 }

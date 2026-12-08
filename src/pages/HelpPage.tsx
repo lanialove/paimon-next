@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowDown01Icon,
@@ -16,6 +17,19 @@ import {
   UserCircleIcon,
   ZshIcon,
 } from '@hugeicons/core-free-icons';
+import {
+  CARD_VIEWPORT,
+  CONTROL_SPRING,
+  clearButtonMotion,
+  detailHeroReveal,
+  emptyStateReveal,
+  filterGridReveal,
+  pageHeroReveal,
+  sectionReveal,
+  tapMotion,
+  toolbarReveal,
+  useHoverNudge,
+} from '../components/siteMotion';
 import { legacyHref } from '../app/navigation';
 import {
   findHelpResults,
@@ -37,12 +51,42 @@ const topicIcons = {
   feedback: BubbleChatIcon,
 };
 
+const MotionLink = motion.create(Link);
+
 const shortcutIcons = {
   '#profile-changes': UserCircleIcon,
   '#share-work': Image02Icon,
   '#event-dates': Calendar03Icon,
   '#use-bot': ZshIcon,
 };
+
+function HelpShortcutLink({ shortcut, reduced }: { shortcut: (typeof helpShortcuts)[number]; reduced: boolean | null }) {
+  const { hoverProps, nudgeAnimate } = useHoverNudge(reduced, 3);
+  return (
+    <MotionLink to={shortcut.to} className="help-shortcut" {...hoverProps} {...tapMotion(reduced)}>
+      <HugeiconsIcon icon={shortcutIcons[shortcut.to]} size={21} aria-hidden="true" />
+      <span>
+        <strong>{shortcut.title}</strong>
+        <small>{shortcut.description}</small>
+      </span>
+      <motion.span style={{ display: 'inline-flex' }} animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
+        <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden="true" />
+      </motion.span>
+    </MotionLink>
+  );
+}
+
+function HelpContextLink({ link, reduced }: { link: { to: string; label: string }; reduced: boolean | null }) {
+  const { hoverProps, nudgeAnimate } = useHoverNudge(reduced, 3);
+  return (
+    <MotionLink to={link.to} {...hoverProps}>
+      <span>{link.label}</span>
+      <motion.span style={{ display: 'inline-flex' }} animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
+        <HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
+      </motion.span>
+    </MotionLink>
+  );
+}
 
 function HelpLink({ link, className }: { link: HelpSourceRef; className?: string }) {
   if (link.external) {
@@ -61,6 +105,7 @@ function ActionLink({ action, openSiteSearch }: { action?: HelpAction; openSiteS
 }
 
 export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
+  const reduced = useReducedMotion();
   const { hash, key } = useLocation();
   const { page, anchorId } = useMemo(() => resolveHelpRoute(hash), [hash]);
   const toc = useMemo(() => getPageToc(page), [page]);
@@ -107,7 +152,7 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
   return (
     <main id="main" className="help-page" ref={pageRef} tabIndex={-1}>
       <div className="help-layout">
-        <aside className="help-sidebar" data-open={menuOpen || undefined}>
+        <motion.aside className="help-sidebar" data-open={menuOpen || undefined} {...toolbarReveal(reduced, 0.04)}>
           <button
             type="button"
             className="help-menu-toggle"
@@ -117,7 +162,14 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
           >
             <HugeiconsIcon icon={Menu01Icon} size={18} aria-hidden="true" />
             <span>Темы справки</span>
-            <HugeiconsIcon icon={ArrowDown01Icon} size={16} className="help-menu-chevron" aria-hidden="true" />
+            <motion.span
+              className="help-menu-chevron"
+              animate={{ rotate: menuOpen ? 180 : 0 }}
+              transition={reduced ? { duration: 0 } : CONTROL_SPRING}
+              aria-hidden="true"
+            >
+              <HugeiconsIcon icon={ArrowDown01Icon} size={16} aria-hidden="true" />
+            </motion.span>
           </button>
           <nav id="help-topics" aria-label="Темы справки" className="help-topics">
             {helpPages.map(topic => {
@@ -148,16 +200,17 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
               );
             })}
           </nav>
-        </aside>
+        </motion.aside>
 
         <article className="help-article">
           <header className="help-intro">
-            <h1 id={page.id} tabIndex={-1}>{heading}</h1>
-            {page.lead && <p className="help-lead">{page.lead}</p>}
-            <form
+            <motion.h1 id={page.id} tabIndex={-1} {...pageHeroReveal(reduced, 0)}>{heading}</motion.h1>
+            {page.lead && <motion.p className="help-lead" {...pageHeroReveal(reduced, 0.06)}>{page.lead}</motion.p>}
+            <motion.form
               className="help-search"
               role="search"
               aria-label="Поиск по справке"
+              {...toolbarReveal(reduced, 0.08)}
               onSubmit={event => {
                 event.preventDefault();
                 resultsRef.current?.querySelector('a')?.click();
@@ -190,50 +243,60 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
                     }
                   }}
                 />
-                {query && (
-                  <button type="button" className="help-clear" aria-label="Очистить запрос" onClick={clearSearch}>
-                    <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
-                  </button>
-                )}
+                <AnimatePresence initial={false}>
+                  {query && (
+                    <motion.button type="button" className="help-clear" aria-label="Очистить запрос" onClick={clearSearch} {...clearButtonMotion(reduced)}>
+                      <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
+                    </motion.button>
+                  )}
+                </AnimatePresence>
               </div>
-            </form>
+            </motion.form>
           </header>
 
           <p className="sr-only" role="status">
             {searching ? (results.length ? 'Найдено: ' + results.length : 'Ничего не нашлось') : ''}
           </p>
-          {searching && (
-            <section className="help-results" id="help-search-results" aria-labelledby="help-results-heading">
-              <h2 id="help-results-heading">{results.length ? 'Результаты поиска' : 'Ничего не нашлось'}</h2>
-              {results.length ? (
-                <ul ref={resultsRef} className="help-results-list">
-                  {results.map(result => {
-                    const content = (
-                      <span>
-                        <small>{result.category}</small>
-                        <strong>{result.title}</strong>
-                        <span className="help-result-preview">{result.preview}</span>
-                      </span>
-                    );
-                    return (
-                      <li key={result.href}>
-                        {result.external ? (
-                          <a href={legacyHref(result.href)}>{content}</a>
-                        ) : (
-                          <Link to={result.href}>{content}</Link>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <div className="help-empty">
-                  <p>Попробуйте поискать по одному слову, например «аватар» или «баннер».</p>
-                  <Link className="help-action" to="#feedback">Как связаться с администратором</Link>
-                </div>
-              )}
-            </section>
-          )}
+          <AnimatePresence initial={false}>
+            {searching && (
+              <motion.section
+                className="help-results"
+                id="help-search-results"
+                aria-labelledby="help-results-heading"
+                {...filterGridReveal(reduced)}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              >
+                <h2 id="help-results-heading">{results.length ? 'Результаты поиска' : 'Ничего не нашлось'}</h2>
+                {results.length ? (
+                  <ul ref={resultsRef} className="help-results-list">
+                    {results.map(result => {
+                      const content = (
+                        <span>
+                          <small>{result.category}</small>
+                          <strong>{result.title}</strong>
+                          <span className="help-result-preview">{result.preview}</span>
+                        </span>
+                      );
+                      return (
+                        <li key={result.href}>
+                          {result.external ? (
+                            <a href={legacyHref(result.href)}>{content}</a>
+                          ) : (
+                            <Link to={result.href}>{content}</Link>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <motion.div className="help-empty" {...emptyStateReveal(reduced)}>
+                    <p>Попробуйте поискать по одному слову, например «аватар» или «баннер».</p>
+                    <Link className="help-action" to="#feedback">Как связаться с администратором</Link>
+                  </motion.div>
+                )}
+              </motion.section>
+            )}
+          </AnimatePresence>
 
           {!isOverview && toc.length > 4 && (
             <details className="help-mobile-contents" key={page.id}>
@@ -244,22 +307,20 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
             </details>
           )}
 
-          <div className="help-sections">
+          <div className="help-sections" key={page.id}>
             {page.sections.map(section => (
-              <section key={section.id} className="help-section" aria-labelledby={section.id}>
+              <motion.section
+                key={section.id}
+                className="help-section"
+                aria-labelledby={section.id}
+                {...sectionReveal(reduced, 0, { skip: Boolean(anchorId), viewport: CARD_VIEWPORT })}
+              >
                 <h2 id={section.id} tabIndex={-1}>{section.title}</h2>
                 {section.id === 'purpose' && (
                   <ul className="help-shortcuts">
                     {helpShortcuts.map(shortcut => (
                       <li key={shortcut.to}>
-                        <Link to={shortcut.to} className="help-shortcut">
-                          <HugeiconsIcon icon={shortcutIcons[shortcut.to]} size={21} aria-hidden="true" />
-                          <span>
-                            <strong>{shortcut.title}</strong>
-                            <small>{shortcut.description}</small>
-                          </span>
-                          <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden="true" />
-                        </Link>
+                        <HelpShortcutLink shortcut={shortcut} reduced={reduced} />
                       </li>
                     ))}
                   </ul>
@@ -283,21 +344,18 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
                     <ActionLink action={sub.action} openSiteSearch={openSiteSearch} />
                   </div>
                 ))}
-              </section>
+              </motion.section>
             ))}
           </div>
         </article>
 
-        <aside className="help-context" aria-label="Дополнительная помощь">
+        <motion.aside className="help-context" aria-label="Дополнительная помощь" {...detailHeroReveal(reduced, 0.12)}>
           <div className="help-context-links">
             <h2>Может пригодиться</h2>
             <ul>
               {relatedHelpLinks[page.id].map(link => (
                 <li key={link.to}>
-                  <Link to={link.to}>
-                    <span>{link.label}</span>
-                    <HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
-                  </Link>
+                  <HelpContextLink link={link} reduced={reduced} />
                 </li>
               ))}
             </ul>
@@ -308,7 +366,7 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
               <Link to="#feedback" className="help-inline-link">Как связаться с администратором</Link>
             </div>
           )}
-        </aside>
+        </motion.aside>
       </div>
     </main>
   );

@@ -1,5 +1,6 @@
 import { Children, Suspense, lazy, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Cancel01Icon, PlayIcon, Search01Icon } from '@hugeicons/core-free-icons';
 import type { Element, Root, RootContent } from 'hast';
@@ -7,6 +8,7 @@ import type { Components } from 'react-markdown';
 import { ModalDialog } from '../components/ModalDialog';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
+import { CONTROL_SPRING, detailHeroReveal, tapMotion } from '../components/siteMotion';
 import type { NewsDetails } from '../data/types';
 import { newsWebUrl as webUrl } from './NewsPreviewImage';
 
@@ -63,15 +65,17 @@ function DirectVideo({ src, poster }: { src: string; poster?: string }) {
 
 function YouTubeVideo({ id, poster }: { id: string; poster?: string }) {
   const [playing, setPlaying] = useState(false);
+  const reduced = useReducedMotion();
   return <>
     {playing
       ? <iframe src={`https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=1`} title={videoLabel}
           ref={frame => { frame?.focus({ preventScroll: true }); }}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen />
-      : <button className="community-article-video-preview" type="button" onClick={() => setPlaying(true)}>
+      : <motion.button className="community-article-video-preview" type="button" onClick={() => setPlaying(true)}
+          whileHover={reduced ? undefined : { scale: 1.01 }} whileTap={reduced ? undefined : { scale: 0.99 }} transition={CONTROL_SPRING}>
           {poster && <SmoothImage src={poster} alt="" priority onError={event => { event.currentTarget.hidden = true; }} />}
           <span className="button button-light"><HugeiconsIcon icon={PlayIcon} size={20} aria-hidden="true" />Смотреть видео</span>
-        </button>}
+        </motion.button>}
     <a className="community-article-video-source" href={`https://www.youtube.com/watch?v=${id}`}>Открыть на YouTube</a>
   </>;
 }
@@ -99,6 +103,7 @@ type ZoomImage = { src: string; alt: string; width: number };
 function ArticleImage({ src, alt = '', priority, linked, optional, onZoom }: {
   src?: string; alt?: string; priority: boolean; linked: boolean; optional: boolean; onZoom: (image: ZoomImage) => void;
 }) {
+  const reduced = useReducedMotion();
   const url = webUrl(src);
   const [width, setWidth] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -108,12 +113,13 @@ function ArticleImage({ src, alt = '', priority, linked, optional, onZoom }: {
   const image = <SmoothImage src={url.href} alt={alt} framed priority={priority} loading={priority ? 'eager' : 'lazy'}
     onLoad={event => setWidth(event.currentTarget.naturalWidth)} onError={() => setFailed(true)} />;
   if (linked) return <span className="community-article-image" style={style}>{image}</span>;
-  return <button type="button" className="community-article-image community-article-image-button" style={style} disabled={!width}
+  return <motion.button type="button" className="community-article-image community-article-image-button" style={style} disabled={!width}
     aria-label={alt ? `Увеличить изображение: ${alt}` : 'Увеличить изображение'}
+    {...tapMotion(reduced, !width)}
     onClick={() => onZoom({ src: url.href, alt, width })}>
     {image}
     {!!width && <span className="community-article-image-icon"><HugeiconsIcon icon={Search01Icon} size={19} aria-hidden="true" /></span>}
-  </button>;
+  </motion.button>;
 }
 
 function ArticleZoom({ image, onClose }: { image: ZoomImage; onClose: () => void }) {
@@ -187,6 +193,7 @@ export function ArticleTextSkeleton() {
 }
 
 export function NewsArticleContent({ post, content }: { post: NewsDetails; content: string }) {
+  const reduced = useReducedMotion();
   const [image, setImage] = useState<ZoomImage | null>(null);
   const media = useMemo(() => articleMedia(post), [post]);
   const components = useMemo<Components>(() => ({
@@ -196,10 +203,12 @@ export function NewsArticleContent({ post, content }: { post: NewsDetails; conte
       priority={node?.properties.dataArticlePriority === true} linked={node?.properties.dataArticleLinked === true}
       optional={node?.properties.dataArticleOptional === true} onZoom={setImage} />,
   }), []);
-  return <div className="community-article-body">
+  return <motion.div className="community-article-body" {...detailHeroReveal(reduced, 0.16)}>
     <Suspense fallback={<ArticleTextSkeleton />}>
       <Markdown skipHtml rehypePlugins={[media]} components={components}>{content}</Markdown>
     </Suspense>
-    {image && <ArticleZoom image={image} onClose={() => setImage(null)} />}
-  </div>;
+    <AnimatePresence>
+      {image && <ArticleZoom image={image} onClose={() => setImage(null)} />}
+    </AnimatePresence>
+  </motion.div>;
 }

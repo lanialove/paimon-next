@@ -1,7 +1,7 @@
 import { PageState } from '../components/PageState';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight01Icon, Cancel01Icon, Copy01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { botCommandCategories, commandAnchor } from '../data/botCommands';
@@ -11,6 +11,20 @@ import type { BotCommand } from '../data/types';
 import { ModalDialog } from '../components/ModalDialog';
 import { Skeleton } from '../components/Skeleton';
 import { StatusPill, type StatusPillNotice } from '../components/StatusPill';
+import {
+  CARD_VIEWPORT,
+  CONTROL_SPRING,
+  SITE_EASE,
+  clearButtonMotion,
+  emptyStateReveal,
+  filterGridReveal,
+  listRowReveal,
+  pageHeroReveal,
+  sectionReveal,
+  tapMotion,
+  toolbarReveal,
+  useHoverNudge,
+} from '../components/siteMotion';
 import { visibleCommands, type CommandFilter } from './commandsCatalog';
 import './commands.css';
 
@@ -21,6 +35,7 @@ function CommandGuide({ command, notice, manual, onCopy, onClose }: {
   onCopy: (text: string, command: BotCommand) => void;
   onClose: () => void;
 }) {
+  const reduced = useReducedMotion();
   const manualField = useRef<HTMLInputElement>(null);
   const { value, reply, hint } = command.example;
   const exampleText = value ? `${command.name} ${value}` : command.name;
@@ -44,7 +59,12 @@ function CommandGuide({ command, notice, manual, onCopy, onClose }: {
   >
     <section className="command-chat" aria-label="Пример переписки">
       <div className="command-chat-thread">
-        <div className="command-chat-sent">
+        <motion.div
+          className="command-chat-sent"
+          initial={reduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={reduced ? { duration: 0 } : { type: 'tween', duration: 0.52, delay: 0.24, ease: SITE_EASE }}
+        >
           <div className="command-chat-sent-line">
             <div className="command-chat-sent-content">
               <span className="command-chat-speaker">Вы</span>
@@ -52,26 +72,31 @@ function CommandGuide({ command, notice, manual, onCopy, onClose }: {
             </div>
             <img src="/assets/command-user-avatar.jpg" width="48" height="48" alt="" />
           </div>
-        </div>
-        <div className="command-chat-reply">
+        </motion.div>
+        <motion.div
+          className="command-chat-reply"
+          initial={reduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={reduced ? { duration: 0 } : { type: 'tween', duration: 0.52, delay: 0.72, ease: SITE_EASE }}
+        >
           <img src={avatar} width="48" height="48" alt="" />
           <div>
             <span className="command-chat-speaker">Паймон</span>
             <p>{reply}</p>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
     <h2 id="command-guide-title" className="command-guide-title">{command.title}</h2>
     {hint && <p id="command-guide-description" className="command-guide-hint">{hint}</p>}
     <div className="command-guide-actions">
-      <button type="button" className="button button-light command-guide-copy" onClick={() => onCopy(exampleText, command)}>
+      <motion.button type="button" className="button button-light command-guide-copy" data-motion-control="" {...tapMotion(reduced)} onClick={() => onCopy(exampleText, command)}>
         <HugeiconsIcon icon={Copy01Icon} size={18} />
         {value ? 'Скопировать пример' : 'Скопировать команду'}
-      </button>
-      {value && <button type="button" className="button command-guide-copy-secondary" onClick={() => onCopy(command.name, command)}>
+      </motion.button>
+      {value && <motion.button type="button" className="button command-guide-copy-secondary" data-motion-control="" {...tapMotion(reduced)} onClick={() => onCopy(command.name, command)}>
         Только команду
-      </button>}
+      </motion.button>}
     </div>
     {manual && <label className="command-guide-manual">
       <span>Скопируйте вручную</span>
@@ -80,7 +105,63 @@ function CommandGuide({ command, notice, manual, onCopy, onClose }: {
   </ModalDialog>;
 }
 
+function CommandRowItem({
+  command,
+  anchor,
+  isTarget,
+  index,
+  reduced,
+  onOpen,
+  onCopy,
+}: {
+  command: BotCommand;
+  anchor: string;
+  isTarget: boolean;
+  index: number;
+  reduced: boolean | null;
+  onOpen: (command: BotCommand) => void;
+  onCopy: (text: string, command: BotCommand) => void;
+}) {
+  const { hoverProps, nudgeAnimate } = useHoverNudge(reduced, 4);
+  return (
+    <motion.li
+      className={isTarget ? 'command-item is-target' : 'command-item'}
+      {...listRowReveal(reduced, index, 6, isTarget)}
+    >
+      <motion.button
+        id={anchor}
+        type="button"
+        className="command-row"
+        aria-label={`${command.title} — пример ${command.name}`}
+        aria-haspopup="dialog"
+        onClick={() => onOpen(command)}
+        {...hoverProps}
+        {...tapMotion(reduced)}
+      >
+        <span className="command-title">{command.title}</span>
+        <code className="command-syntax">
+          {command.name}{command.arguments && <> <span>{command.arguments}</span></>}
+        </code>
+        <motion.span className="command-open" animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
+          <HugeiconsIcon icon={ArrowRight01Icon} size={20} aria-hidden="true" />
+        </motion.span>
+      </motion.button>
+      <motion.button
+        type="button"
+        className="command-icon-button command-copy"
+        aria-label={`Скопировать ${command.name}`}
+        title={`Скопировать ${command.name}`}
+        onClick={() => onCopy(command.name, command)}
+        {...tapMotion(reduced)}
+      >
+        <HugeiconsIcon icon={Copy01Icon} size={19} />
+      </motion.button>
+    </motion.li>
+  );
+}
+
 export function CommandsPage() {
+  const reduced = useReducedMotion();
   const { hash } = useLocation();
   const searchField = useRef<HTMLInputElement>(null);
   const copyRequest = useRef(0);
@@ -182,11 +263,11 @@ export function CommandsPage() {
 
   return <main id="main" className="commands-page">
     <header className="commands-intro">
-      <h1>Команды <em>Паймон</em></h1>
-      <p className="commands-lead">Команды для участников Telegram-чата. <span>По нажатию на действие открывается пример.</span></p>
+      <motion.h1 {...pageHeroReveal(reduced, 0)}>Команды <em>Паймон</em></motion.h1>
+      <motion.p className="commands-lead" {...pageHeroReveal(reduced, 0.08)}>Команды для участников Telegram-чата. <span>По нажатию на действие открывается пример.</span></motion.p>
     </header>
 
-    <form className="commands-search" role="search" onSubmit={event => event.preventDefault()}>
+    <motion.form className="commands-search" role="search" onSubmit={event => event.preventDefault()} {...toolbarReveal(reduced, 0.12)}>
       <HugeiconsIcon className="commands-search-icon" icon={Search01Icon} size={18} aria-hidden="true" />
       <input
         ref={searchField}
@@ -198,14 +279,16 @@ export function CommandsPage() {
         placeholder="Команда или действие"
         enterKeyHint="search"
       />
-      {query ? <button type="button" className="commands-search-clear" aria-label="Очистить поиск" onClick={() => { setQuery(''); searchField.current?.focus(); }}>
-        <HugeiconsIcon icon={Cancel01Icon} size={16} aria-hidden="true" />
-      </button> : <kbd aria-hidden="true">/</kbd>}
-    </form>
+      <AnimatePresence initial={false}>
+        {query ? <motion.button type="button" className="commands-search-clear" aria-label="Очистить поиск" {...clearButtonMotion(reduced)} onClick={() => { setQuery(''); searchField.current?.focus(); }}>
+          <HugeiconsIcon icon={Cancel01Icon} size={16} aria-hidden="true" />
+        </motion.button> : <kbd aria-hidden="true">/</kbd>}
+      </AnimatePresence>
+    </motion.form>
 
-    <fieldset className="commands-filters">
+    <motion.fieldset className="commands-filters" {...toolbarReveal(reduced, 0.16)}>
       <legend className="sr-only">Категории команд</legend>
-      {filters.map(filter => <label className="commands-filter" key={filter.id}>
+      {filters.map(filter => <motion.label className="commands-filter" key={filter.id} {...tapMotion(reduced)}>
         <input
           type="radio"
           name="command-category"
@@ -213,51 +296,44 @@ export function CommandsPage() {
           onChange={() => setCategory(filter.id)}
         />
         <span>{filter.label}</span>
-      </label>)}
-    </fieldset>
+      </motion.label>)}
+    </motion.fieldset>
 
     {failed && <PageState kind="error" heading="h2" />}
     {!failed && !commands && <CommandsLoadingSkeleton />}
-    {commands && visible.length === 0 && <div className="commands-empty" role="status">
+    {commands && visible.length === 0 && <motion.div className="commands-empty" role="status" {...emptyStateReveal(reduced)}>
       <p>Ничего не нашлось</p>
-      {(query || category !== 'all') && <button type="button" className="button button-light" onClick={resetFilters}>Сбросить фильтры</button>}
-    </div>}
+      {(query || category !== 'all') && <motion.button type="button" className="button button-light" data-motion-control="" {...tapMotion(reduced)} onClick={resetFilters}>Сбросить фильтры</motion.button>}
+    </motion.div>}
 
-    {commands && botCommandCategories.map(group => {
-      const items = visible.filter(command => command.category === group.id);
-      if (!items.length) return null;
-      return <section className="commands-group" key={group.id} aria-labelledby={`commands-${group.id}`}>
-        <h2 id={`commands-${group.id}`}>{group.label}</h2>
-        <p>{group.summary}</p>
-        <ul className="command-list">
-          {items.map(command => {
-            const anchor = commandAnchor(command);
-            return <li key={command.name} className={target === anchor ? 'command-item is-target' : 'command-item'}>
-              <button
-                id={anchor}
-                type="button"
-                className="command-row"
-                aria-label={`${command.title} — пример ${command.name}`}
-                aria-haspopup="dialog"
-                onClick={() => showGuide(command)}
-              >
-                <span className="command-title">{command.title}</span>
-                <code className="command-syntax">
-                  {command.name}{command.arguments && <> <span>{command.arguments}</span></>}
-                </code>
-                <HugeiconsIcon className="command-open" icon={ArrowRight01Icon} size={20} aria-hidden="true" />
-              </button>
-              <button type="button" className="command-icon-button command-copy"
-                aria-label={`Скопировать ${command.name}`} title={`Скопировать ${command.name}`}
-                onClick={() => copyCommand(command.name, command)}
-              >
-                <HugeiconsIcon icon={Copy01Icon} size={19} />
-              </button>
-            </li>;
-          })}
-        </ul>
-      </section>;
-    })}
+    {commands && visible.length > 0 && <motion.div key={category} {...filterGridReveal(reduced)}>
+      {botCommandCategories.map(group => {
+        const items = visible.filter(command => command.category === group.id);
+        if (!items.length) return null;
+        return <motion.section className="commands-group" key={group.id} aria-labelledby={`commands-${group.id}`}
+          {...sectionReveal(reduced, 0, { skip: Boolean(target), viewport: CARD_VIEWPORT })}>
+          <h2 id={`commands-${group.id}`}>{group.label}</h2>
+          <p>{group.summary}</p>
+          <ul className="command-list">
+            {items.map((command, index) => {
+              const anchor = commandAnchor(command);
+              return (
+                <CommandRowItem
+                  key={command.name}
+                  command={command}
+                  anchor={anchor}
+                  isTarget={target === anchor}
+                  index={index}
+                  reduced={reduced}
+                  onOpen={showGuide}
+                  onCopy={copyCommand}
+                />
+              );
+            })}
+          </ul>
+        </motion.section>;
+      })}
+    </motion.div>}
 
     <p className="commands-back"><Link to="/help">Центр помощи</Link></p>
     {!selected && <StatusPill notice={notice} placement="commands" />}

@@ -86,8 +86,7 @@
 .tierlists-player-trigger.is-active { background: var(--accent-soft); color: var(--accent-bright); }
 .tierlists-player-trigger:disabled { opacity: 0.55; cursor: default; }
 .tierlists-player-trigger > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
-.tierlists-player-chevron { flex: none; color: var(--muted); transition: rotate 160ms ease; }
-.tierlists-player-chevron.is-open { rotate: 180deg; }
+.tierlists-player-chevron { display: inline-flex; align-items: center; flex: none; color: var(--muted); }
 
 .tierlists-player-popover {
   position: absolute;
@@ -312,7 +311,7 @@
   transform-origin: var(--transform-origin);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tierlist-popover { transition: opacity 140ms ease-out, scale 140ms ease-out; }
+  .tierlist-popover { transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), scale 240ms cubic-bezier(0.22, 1, 0.36, 1); }
   .tierlist-popover:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: 0.98; }
   .tierlist-popover-position:has([data-ending-style]) { pointer-events: none; }
 }
@@ -390,7 +389,9 @@
 }
 button.tier-character:is(:hover, [data-popup-open]) { color: var(--accent); }
 .tier-character-image { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-sm); corner-shape: squircle; color: var(--muted); }
-.tier-character-image > .smooth-img { width: 100%; height: 100%; object-fit: cover; }
+.tier-character-image-media { display: block; width: 100%; height: 100%; }
+.tier-character-image > .smooth-img,
+.tier-character-image-media > .smooth-img { width: 100%; height: 100%; object-fit: cover; }
 .character-element-icon { display: inline-block; width: var(--space-5); height: var(--space-5); object-fit: contain; flex: none; }
 .tier-character-element {
   position: absolute;
@@ -457,7 +458,6 @@ button.tier-character:is(:hover, [data-popup-open]) { color: var(--accent); }
   .tierlist-card,
   .tierlists-game-choice,
   .tierlists-player-trigger,
-  .tierlists-player-chevron,
   .tierlists-choice-row { transition: none; }
 }
 

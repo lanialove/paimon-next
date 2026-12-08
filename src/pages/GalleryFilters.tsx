@@ -22,6 +22,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
+import { SITE_DURATION, SITE_EASE } from '../components/siteMotion';
 import {
   getAvailableCharacters,
   getEffectiveGames,
@@ -380,7 +381,7 @@ export function GalleryToolbar({
     onOpenPopoverChange(target);
   }
 
-  const transition = reduced ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const };
+  const transition = reduced ? { duration: 0 } : { duration: SITE_DURATION.popover, ease: SITE_EASE };
 
   return (
     <div ref={dockRef} className="gallery-tools">

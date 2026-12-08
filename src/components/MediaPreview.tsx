@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { LinkSquareIcon, PlayIcon, Video01Icon } from '@hugeicons/core-free-icons';
 import type { MediaItem } from '../data/types';
 import { Skeleton } from './Skeleton';
 import { SmoothImage } from './SmoothImage';
+import { CONTROL_SPRING } from './siteMotion';
 import {
   extractVideoPreview,
   formatVideoDuration,
@@ -15,6 +17,11 @@ import {
 import './media-preview.css';
 
 export type MediaMeasure = (id: string, width: number, height: number) => void;
+
+const videoPlayVariants = {
+  rest: { scale: 1 },
+  hover: { scale: 1.08 },
+};
 
 export function MediaPreview({
   item,
@@ -164,9 +171,9 @@ export function MediaPreview({
           {probing && <Skeleton fill shape="inherit" />}
         </div>
       )}
-      <span className="media-video-play" aria-hidden="true">
+      <motion.span className="media-video-play" aria-hidden="true" variants={videoPlayVariants} transition={CONTROL_SPRING}>
         <HugeiconsIcon icon={PlayIcon} size={20} fill="currentColor" />
-      </span>
+      </motion.span>
       <span className="media-badge media-badge--video" aria-hidden="true">
         <HugeiconsIcon icon={Video01Icon} size={14} />
         <span>{durationLabel || 'Видео'}</span>

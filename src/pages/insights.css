@@ -708,12 +708,13 @@
 }
 
 .insights-chevron {
+  display: inline-flex;
+  align-items: center;
   color: var(--muted);
-  transition: transform 160ms ease, color 160ms ease;
+  transition: color 180ms ease;
 }
 
 .insights-dock-btn.is-open .insights-chevron {
-  transform: rotate(180deg);
   color: var(--heading);
 }
 

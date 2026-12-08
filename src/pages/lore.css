@@ -377,13 +377,14 @@
 }
 
 .lore-chevron {
+  display: inline-flex;
+  align-items: center;
   flex: none;
   color: var(--muted);
-  transition: transform 160ms ease, color 160ms ease;
+  transition: color 180ms ease;
 }
 
 .lore-dock-btn.is-open .lore-chevron {
-  transform: rotate(180deg);
   color: var(--heading);
 }
 

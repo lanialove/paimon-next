@@ -1,7 +1,7 @@
 import { PageState } from '../components/PageState';
 import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowLeft02Icon,
@@ -24,6 +24,26 @@ import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
 import {
+  CARD_SPRING,
+  CONTROL_SPRING,
+  MEDIA_SPRING,
+  backButtonTransition,
+  backButtonVariants,
+  cardHoverVariants,
+  cardReveal,
+  clearButtonMotion,
+  detailHeroReveal,
+  detailPortraitReveal,
+  detailSectionReveal,
+  dividerReveal,
+  emptyStateReveal,
+  filterGridReveal,
+  mediaZoomVariants,
+  sectionHeadingReveal,
+  toolbarReveal,
+  useHoverNudge,
+} from '../components/siteMotion';
+import {
   collectCharacters,
   collectGames,
   collectRoles,
@@ -35,6 +55,13 @@ import {
   type PlayerSort,
 } from './playersCatalog';
 import './players.css';
+
+const MotionLink = motion.create(Link);
+const playerCardVariants = cardHoverVariants(-3);
+const profileCardVariants = cardHoverVariants(-2);
+const workCardVariants = cardHoverVariants(-3);
+const avatarZoomVariants = mediaZoomVariants(1.05);
+const workMediaVariants = mediaZoomVariants(1.04);
 
 const newsDate = new Intl.DateTimeFormat('ru', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
@@ -148,6 +175,7 @@ const PlayerCatalogCard = memo(function PlayerCatalogCard({
   catalogSearch,
   eager,
   priority,
+  reduced,
 }: {
   player: PlayerSummary;
   query: string;
@@ -156,6 +184,7 @@ const PlayerCatalogCard = memo(function PlayerCatalogCard({
   catalogSearch: string;
   eager: boolean;
   priority: boolean;
+  reduced: boolean | null;
 }) {
   const term = query.trim().replace(/^@/, '').toLocaleLowerCase('ru');
   const selectedCharacter = characterFilter && characterFilter !== 'with' && characterFilter !== 'without'
@@ -177,19 +206,26 @@ const PlayerCatalogCard = memo(function PlayerCatalogCard({
   const hasFooter = Boolean(character || visibleGames.length > 0);
 
   return (
-    <Link
+    <MotionLink
       id={'players-profile-' + player.slug}
       to={'/users/' + encodeURIComponent(player.slug)}
       state={{ catalogSearch }}
       className="player-catalog-card card-surface"
       ref={measureCard}
+      initial="rest"
+      whileHover={reduced ? undefined : 'hover'}
+      whileTap={reduced ? undefined : 'tap'}
+      variants={playerCardVariants}
+      transition={CARD_SPRING}
       onClick={event => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         rememberCatalogPlace(catalogSearch, player.slug);
       }}
     >
       <span className="player-catalog-identity">
-        <PlayerPortrait name={player.name} src={player.avatar} eager={eager} priority={priority} />
+        <motion.span className="player-catalog-portrait-wrap" variants={avatarZoomVariants} transition={MEDIA_SPRING}>
+          <PlayerPortrait name={player.name} src={player.avatar} eager={eager} priority={priority} />
+        </motion.span>
         <span className="player-catalog-copy">
           <strong>{player.name}</strong>
           {player.role && (
@@ -237,11 +273,12 @@ const PlayerCatalogCard = memo(function PlayerCatalogCard({
           )}
         </span>
       )}
-    </Link>
+    </MotionLink>
   );
 });
 
 export function PlayersPage() {
+  const reduced = useReducedMotion();
   const [searchParams, setSearchParams] = useSearchParams();
   const { search } = useLocation();
   const [players, setPlayers] = useState<PlayerSummary[]>();
@@ -261,6 +298,7 @@ export function PlayersPage() {
   );
   const charFilter = searchParams.get('char') ?? searchParams.get('chars') ?? '';
   const sortFilter = normalizePlayerSort(searchParams.get('sort'));
+  const filterTransitionKey = [roleFilter, selectedGames.join(','), charFilter, sortFilter].join('|');
   const hasActiveFilters = Boolean(roleFilter || selectedGames.length > 0 || charFilter);
   const hasQueryOrFilters = Boolean(query.trim()) || hasActiveFilters;
   const hasResettableState = hasQueryOrFilters || sortFilter !== 'name-asc';
@@ -401,7 +439,7 @@ export function PlayersPage() {
     <main id="main" className="players-page players-catalog">
       <h1 className="sr-only">Игроки</h1>
       <search className="players-search-area" aria-label="Поиск и фильтры каталога игроков">
-        <form className="players-search-form" onSubmit={event => event.preventDefault()}>
+        <motion.form className="players-search-form" onSubmit={event => event.preventDefault()} {...toolbarReveal(reduced, 0)}>
           <div className="players-search-field">
             <HugeiconsIcon icon={Search01Icon} size={22} aria-hidden="true" />
             <label htmlFor={searchId} className="sr-only">Поиск игроков</label>
@@ -418,22 +456,25 @@ export function PlayersPage() {
               value={query}
               onChange={event => updateParams({ q: event.target.value })}
             />
-            {query && (
-              <button
-                type="button"
-                className="players-search-clear"
-                aria-label="Очистить поиск игроков"
-                onClick={() => {
-                  updateParams({ q: '' });
-                  input.current?.focus();
-                }}
-              >
-                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
-              </button>
-            )}
+            <AnimatePresence initial={false}>
+              {query && (
+                <motion.button
+                  type="button"
+                  className="players-search-clear"
+                  aria-label="Очистить поиск игроков"
+                  onClick={() => {
+                    updateParams({ q: '' });
+                    input.current?.focus();
+                  }}
+                  {...clearButtonMotion(reduced)}
+                >
+                  <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
+                </motion.button>
+              )}
+            </AnimatePresence>
           </div>
-        </form>
-        <div className="players-filters" aria-label="Фильтры и сортировка" role="group">
+        </motion.form>
+        <motion.div className="players-filters" aria-label="Фильтры и сортировка" role="group" {...toolbarReveal(reduced, 0.06)}>
           <div className="players-filter-controls">
             <CatalogPicker
               label="Титул"
@@ -469,12 +510,22 @@ export function PlayersPage() {
               onToggle={toggleGame}
               onClear={() => updateParams({ game: [] })}
             />
-            {hasResettableState && (
-              <button type="button" className="players-reset" onClick={resetAll}>
-                <HugeiconsIcon icon={FilterResetIcon} size={17} aria-hidden="true" />
-                <span>Сбросить</span>
-              </button>
-            )}
+            <AnimatePresence initial={false}>
+              {hasResettableState && (
+                <motion.button
+                  type="button"
+                  className="players-reset"
+                  onClick={resetAll}
+                  initial={reduced ? false : { opacity: 0, scale: 0.88, x: -6 }}
+                  animate={{ opacity: 1, scale: 1, x: 0 }}
+                  exit={reduced ? undefined : { opacity: 0, scale: 0.88, x: -6 }}
+                  transition={CONTROL_SPRING}
+                >
+                  <HugeiconsIcon icon={FilterResetIcon} size={17} aria-hidden="true" />
+                  <span>Сбросить</span>
+                </motion.button>
+              )}
+            </AnimatePresence>
           </div>
           <div className="players-sort-control">
             <CatalogPicker
@@ -487,10 +538,10 @@ export function PlayersPage() {
               onChange={sort => updateParams({ sort: sort === 'name-asc' ? '' : sort })}
             />
           </div>
-        </div>
+        </motion.div>
       </search>
 
-      <hr className="players-divider" aria-hidden="true" />
+      <motion.hr className="players-divider" aria-hidden="true" {...dividerReveal(reduced)} />
 
       {failed ? (
         <PageState kind="error" heading="h2" onRetry={() => { setFailed(false); setAttempt(value => value + 1); }} />
@@ -499,27 +550,35 @@ export function PlayersPage() {
       ) : (
         <>
           <p className="sr-only" role="status">{statusAnnouncement}</p>
-          {found.length ? groups.map((group, groupIndex) => (
-            <section className="players-group" key={group.title || 'results'} aria-label={group.title || 'Каталог игроков'}>
-              {group.title && <h2>{group.title}</h2>}
-              <ul className="players-list">
-                {group.players.map((player, index) => (
-                  <li key={player.slug}>
-                    <PlayerCatalogCard
-                      player={player}
-                      query={deferredQuery}
-                      characterFilter={charFilter}
-                      selectedGames={selectedGames}
-                      catalogSearch={search}
-                      eager={groupIndex === 0 && index < 6}
-                      priority={groupIndex === 0 && index === 0}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )) : (
-            <div className="players-message players-empty">
+          {found.length ? (
+            <motion.div key={filterTransitionKey} {...filterGridReveal(reduced)}>
+              {groups.map((group, groupIndex) => (
+                <section className="players-group" key={group.title || 'results'} aria-label={group.title || 'Каталог игроков'}>
+                  {group.title && <motion.h2 {...sectionHeadingReveal(reduced)}>{group.title}</motion.h2>}
+                  <ul className="players-list">
+                    {group.players.map((player, index) => (
+                      <motion.li
+                        key={player.slug}
+                        {...cardReveal(reduced, index, 3)}
+                      >
+                        <PlayerCatalogCard
+                          player={player}
+                          query={deferredQuery}
+                          characterFilter={charFilter}
+                          selectedGames={selectedGames}
+                          catalogSearch={search}
+                          eager={groupIndex === 0 && index < 6}
+                          priority={groupIndex === 0 && index === 0}
+                          reduced={reduced}
+                        />
+                      </motion.li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </motion.div>
+          ) : (
+            <motion.div className="players-message players-empty" {...emptyStateReveal(reduced)}>
               <h2>{hasQueryOrFilters ? 'Никого не нашли' : 'В каталоге пока нет игроков'}</h2>
               {hasQueryOrFilters && (
                 <>
@@ -527,7 +586,7 @@ export function PlayersPage() {
                   <button type="button" className="players-empty-reset" onClick={resetAll}>Показать всех</button>
                 </>
               )}
-            </div>
+            </motion.div>
           )}
         </>
       )}
@@ -535,12 +594,109 @@ export function PlayersPage() {
   );
 }
 
-function ProfileItem({ href, className, children }: { href?: string; className?: string; children: ReactNode }) {
+function ProfileItem({ href, className, reduced, children }: {
+  href?: string;
+  className?: string;
+  reduced?: boolean | null;
+  children: ReactNode;
+}) {
+  const { hoverProps, nudgeAnimate } = useHoverNudge(reduced ?? null, 3);
   if (!href) return <div className={className}>{children}</div>;
-  return <Link to={href} className={className}>
-    {children}
-    <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden="true" />
-  </Link>;
+  return (
+    <MotionLink
+      to={href}
+      className={className}
+      initial="rest"
+      whileHover={reduced ? undefined : 'hover'}
+      whileTap={reduced || !className ? undefined : 'tap'}
+      variants={className ? profileCardVariants : undefined}
+      transition={CARD_SPRING}
+      {...hoverProps}
+    >
+      {children}
+      <motion.span className="player-icon-nudge" animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
+        <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden="true" />
+      </motion.span>
+    </MotionLink>
+  );
+}
+
+function PlayerCharacterItem({
+  character,
+  index,
+  reduced,
+}: {
+  character: PlayerProfile['characters'][number];
+  index: number;
+  reduced: boolean | null;
+}) {
+  const { hoverProps, nudgeAnimate } = useHoverNudge(reduced, 3);
+  return (
+    <motion.li {...cardReveal(reduced, index, 2)}>
+      <ProfileItem href={character.href} reduced={reduced} className={'player-character' + (character.primary ? ' player-character-primary' : '')}>
+        <PlayerPortrait name={character.name} src={character.portrait} />
+        <span className="player-character-info">
+          {character.primary && <span className="player-character-label">Основной</span>}
+          <strong>{character.name}</strong>
+          {character.description && <span className="player-card-meta">{character.description}</span>}
+        </span>
+      </ProfileItem>
+      {character.catalogId && character.gameCode && (
+        <MotionLink
+          className="player-canonical-link"
+          to={'/characters/' + encodeURIComponent(character.catalogId)}
+          {...hoverProps}
+        >
+          Каноническая страница
+          <motion.span className="player-icon-nudge" animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
+            <HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
+          </motion.span>
+        </MotionLink>
+      )}
+    </motion.li>
+  );
+}
+
+function PlayerWorkCard({
+  item,
+  index,
+  reduced,
+}: {
+  item: PlayerProfile['media'][number];
+  index: number;
+  reduced: boolean | null;
+}) {
+  const { hoverProps, nudgeAnimate } = useHoverNudge(reduced, 3);
+  return (
+    <motion.li {...cardReveal(reduced, index, 2)}>
+      <MotionLink
+        to={'/media/' + item.id}
+        className="player-work"
+        initial="rest"
+        whileHover={reduced ? undefined : 'hover'}
+        whileTap={reduced ? undefined : 'tap'}
+        variants={workCardVariants}
+        transition={CARD_SPRING}
+        {...hoverProps}
+      >
+        <span className="player-work-media">
+          <motion.span
+            className="player-work-media-inner"
+            variants={workMediaVariants}
+            transition={MEDIA_SPRING}
+          >
+            <MediaPreview item={item} decorative eager={index < 4} />
+          </motion.span>
+        </span>
+        <span>
+          {item.alt}
+          <motion.span className="player-icon-nudge" animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
+            <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden="true" />
+          </motion.span>
+        </span>
+      </MotionLink>
+    </motion.li>
+  );
 }
 
 function ProfileContent({ profile }: { profile: PlayerProfile }) {
@@ -550,21 +706,19 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
   const hasContent = characters.length > 0 || media.length > 0 || tierlists.length > 0 || news.length > 0;
 
   return (
-    <motion.div
-      initial={reduced ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: .22, ease: 'easeOut' }}
-    >
+    <div>
       <header className="player-identity">
-        <PlayerPortrait name={name} src={avatar} priority />
-        <div className="player-identity-copy">
+        <motion.div {...detailPortraitReveal(reduced)}>
+          <PlayerPortrait name={name} src={avatar} priority />
+        </motion.div>
+        <motion.div className="player-identity-copy" {...detailHeroReveal(reduced, 0.06)}>
           <h1>{name}</h1>
           {role && <PlayerTitle role={role} />}
-        </div>
+        </motion.div>
       </header>
 
       {(bio || birthday || games?.length) ? (
-        <div className="player-about">
+        <motion.div className="player-about" {...detailHeroReveal(reduced, 0.12)}>
           {(birthday || games?.length) ? (
             <dl>
               {birthday && <div><dt>День рождения</dt><dd>{birthday}</dd></div>}
@@ -584,57 +738,43 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
             </dl>
           ) : null}
           {bio && <p>{bio}</p>}
-        </div>
+        </motion.div>
       ) : null}
 
       {hasContent ? (
         <div className="player-content">
           {orderedCharacters.length > 0 && (
-            <section aria-labelledby="player-characters">
+            <motion.section aria-labelledby="player-characters" {...detailSectionReveal(reduced)}>
               <h2 id="player-characters">Персонажи</h2>
               <ul className="player-characters">
-                {orderedCharacters.map(character => (
-                  <li key={character.href ?? character.name}>
-                    <ProfileItem href={character.href} className={'player-character' + (character.primary ? ' player-character-primary' : '')}>
-                      <PlayerPortrait name={character.name} src={character.portrait} />
-                      <span className="player-character-info">
-                        {character.primary && <span className="player-character-label">Основной</span>}
-                        <strong>{character.name}</strong>
-                        {character.description && <span className="player-card-meta">{character.description}</span>}
-                      </span>
-                    </ProfileItem>
-                    {character.catalogId && character.gameCode && <Link className="player-canonical-link" to={'/characters/' + encodeURIComponent(character.catalogId)}>
-                      Каноническая страница<HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
-                    </Link>}
-                  </li>
+                {orderedCharacters.map((character, index) => (
+                  <PlayerCharacterItem
+                    key={character.href ?? character.name}
+                    character={character}
+                    index={index}
+                    reduced={reduced}
+                  />
                 ))}
               </ul>
-            </section>
+            </motion.section>
           )}
           {media.length > 0 && (
-            <section aria-labelledby="player-media">
+            <motion.section aria-labelledby="player-media" {...detailSectionReveal(reduced, 0.04)}>
               <h2 id="player-media">Работы в галерее</h2>
               <ul className="player-works">
                 {media.map((item, index) => (
-                  <li key={item.id}>
-                    <Link to={'/media/' + item.id} className="player-work">
-                      <span className="player-work-media">
-                        <MediaPreview item={item} decorative eager={index < 4} />
-                      </span>
-                      <span>{item.alt}<HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden="true" /></span>
-                    </Link>
-                  </li>
+                  <PlayerWorkCard key={item.id} item={item} index={index} reduced={reduced} />
                 ))}
               </ul>
-            </section>
+            </motion.section>
           )}
           {tierlists.length > 0 && (
-            <section aria-labelledby="player-tierlists">
+            <motion.section aria-labelledby="player-tierlists" {...detailSectionReveal(reduced, 0.04)}>
               <h2 id="player-tierlists">Тирлисты</h2>
               <ul className="player-related">
                 {tierlists.map(tierlist => (
                   <li key={tierlist.href ?? tierlist.title}>
-                    <ProfileItem href={tierlist.href}>
+                    <ProfileItem href={tierlist.href} reduced={reduced}>
                       <span>
                         <strong>{tierlist.title}</strong>
                         {tierlist.game && <span className="player-card-meta">{tierlist.game}</span>}
@@ -643,15 +783,15 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                   </li>
                 ))}
               </ul>
-            </section>
+            </motion.section>
           )}
           {news.length > 0 && (
-            <section aria-labelledby="player-news">
+            <motion.section aria-labelledby="player-news" {...detailSectionReveal(reduced, 0.04)}>
               <h2 id="player-news">Новости</h2>
               <ul className="player-related">
                 {news.map(post => (
                   <li key={post.id}>
-                    <ProfileItem href={'/news/' + encodeURIComponent(post.id)}>
+                    <ProfileItem href={'/news/' + encodeURIComponent(post.id)} reduced={reduced}>
                       <span>
                         <strong>{post.title}</strong>
                         <time className="player-card-meta" dateTime={post.publishedAt}>
@@ -662,13 +802,13 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                   </li>
                 ))}
               </ul>
-            </section>
+            </motion.section>
           )}
         </div>
       ) : (
-        <p className="player-profile-empty">Пока нет персонажей и публикаций.</p>
+        <motion.p className="player-profile-empty" {...emptyStateReveal(reduced)}>Пока нет персонажей и публикаций.</motion.p>
       )}
-    </motion.div>
+    </div>
   );
 }
 
@@ -734,6 +874,8 @@ function PlayerProfileSkeleton() {
 }
 
 function PlayerPage({ slug }: { slug: string }) {
+  const reduced = useReducedMotion();
+  const { hoverProps: backHoverProps, nudgeAnimate: backNudgeAnimate } = useHoverNudge(reduced, -3);
   const { state } = useLocation();
   const [profile, setProfile] = useState<PlayerProfile | null>();
   const [failed, setFailed] = useState(false);
@@ -757,9 +899,21 @@ function PlayerPage({ slug }: { slug: string }) {
 
   return (
     <main id="main" className="players-page player-profile">
-      <Link className="player-back" to={'/users' + catalogSearch}>
-        <HugeiconsIcon icon={ArrowLeft02Icon} size={19} aria-hidden="true" />Игроки
-      </Link>
+      <MotionLink
+        className="player-back"
+        to={'/users' + catalogSearch}
+        initial={reduced ? 'rest' : 'hidden'}
+        animate="rest"
+        whileTap={reduced ? undefined : 'tap'}
+        variants={backButtonVariants}
+        transition={backButtonTransition(reduced)}
+        {...backHoverProps}
+      >
+        <motion.span className="player-icon-nudge" animate={backNudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
+          <HugeiconsIcon icon={ArrowLeft02Icon} size={19} aria-hidden="true" />
+        </motion.span>
+        Игроки
+      </MotionLink>
       {failed ? (
         <PageState kind="error" onRetry={() => { setFailed(false); setAttempt(value => value + 1); }} />
       ) : profile === undefined ? (

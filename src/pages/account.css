@@ -4,17 +4,18 @@
 .account-heading p, .account-muted { color: var(--muted); }
 .account-migration { margin: 0; padding: 1rem 1.2rem; border-left: 3px solid var(--accent); color: var(--text); background: var(--surface-raised); }
 .account-auth-panel { display: grid; gap: 1.4rem; max-width: 620px; padding: clamp(20px, 4vw, 40px); background: var(--surface); }
+.account-auth-step { display: grid; gap: 1.4rem; }
 .account-auth-actions, .account-quick-links, .account-session-actions { display: flex; flex-wrap: wrap; gap: .8rem; }
 .account-secondary-action { color: var(--text); background: var(--surface-raised); }
 .account-separator { display: flex; align-items: center; gap: 1rem; color: var(--muted); font-size: var(--text-sm); }
 .account-separator::before, .account-separator::after { content: ''; flex: 1; border-top: 1px solid var(--hairline); }
 .account-form { display: grid; gap: 1rem; margin-top: 1.4rem; }
 .account-form label { display: grid; gap: .45rem; color: var(--muted); font-size: var(--text-sm); }
-.account-form input { width: 100%; box-sizing: border-box; padding: .9rem 1rem; border: 1px solid var(--hairline-strong); border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text); font: inherit; }
+.account-form input { width: 100%; box-sizing: border-box; padding: .9rem 1rem; border: 1px solid var(--hairline-strong); border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text); font: inherit; transition: border-color 180ms ease, background-color 180ms ease; }
 .account-form input:focus { outline: 2px solid var(--text); outline-offset: 2px; }
 .account-form small { color: var(--muted); }
 .account-form .button { justify-self: start; }
-.account-text-button { padding: 0; border: 0; color: var(--text); background: transparent; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: .25em; cursor: pointer; }
+.account-text-button { padding: 0; border: 0; color: var(--text); background: transparent; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: .25em; cursor: pointer; transition: color 180ms ease, text-decoration-color 180ms ease; }
 .account-text-button:hover { text-decoration-color: currentColor; }
 .account-error { padding: 1rem 1.2rem; border-left: 3px solid var(--status-danger); color: var(--text); background: var(--surface-raised); }
 .account-success { padding: 1rem 1.2rem; border-left: 3px solid var(--status-success); color: var(--text); background: var(--surface-raised); }

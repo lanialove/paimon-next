@@ -1,7 +1,9 @@
 import { Fragment, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { Popover } from '@base-ui/react/popover';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { ArrowDown01Icon, Cancel01Icon, Search01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
+import { CONTROL_SPRING, SITE_DURATION, SITE_EASE, tapMotion } from './siteMotion';
 import './catalog-picker.css';
 
 export type CatalogPickerOption = {
@@ -40,7 +42,9 @@ export function CatalogPicker({
   onToggle?: (value: string) => void;
   onClear?: () => void;
 }) {
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const reduced = useReducedMotion();
   const deferredQuery = useDeferredValue(query);
   const term = deferredQuery.trim().toLocaleLowerCase('ru');
   const multiple = Array.isArray(values) && Boolean(onToggle);
@@ -72,28 +76,55 @@ export function CatalogPicker({
       data-sort={sort || undefined}
       disabled={disabled}
       aria-label={selection ? `${label}: ${selection}` : label}
+      render={
+        <motion.button
+          type="button"
+          {...tapMotion(reduced, disabled)}
+        />
+      }
     >
       <HugeiconsIcon icon={icon} size={17} aria-hidden="true" />
       <span>{selection || label}</span>
-      <HugeiconsIcon icon={ArrowDown01Icon} size={15} className="catalog-picker-chevron" aria-hidden="true" />
+      <motion.span
+        className="catalog-picker-chevron"
+        animate={{ rotate: open ? 180 : 0 }}
+        transition={reduced ? { duration: 0 } : CONTROL_SPRING}
+        aria-hidden="true"
+      >
+        <HugeiconsIcon icon={ArrowDown01Icon} size={15} aria-hidden="true" />
+      </motion.span>
     </Popover.Trigger>
   );
 
   return (
-    <Popover.Root onOpenChange={open => { if (open) setQuery(''); }}>
+    <Popover.Root
+      open={open}
+      onOpenChange={nextOpen => {
+        setOpen(nextOpen);
+        if (nextOpen) setQuery('');
+      }}
+    >
       <span className="catalog-picker-group" data-clearable={showClear || undefined}>
         {trigger}
-        {showClear && (
-          <button
-            type="button"
-            className="catalog-picker-clear"
-            disabled={disabled}
-            aria-label={`Сбросить фильтр «${label}»`}
-            onClick={onClear}
-          >
-            <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
-          </button>
-        )}
+        <AnimatePresence initial={false}>
+          {showClear && (
+            <motion.button
+              type="button"
+              className="catalog-picker-clear"
+              disabled={disabled}
+              aria-label={`Сбросить фильтр «${label}»`}
+              onClick={onClear}
+              initial={reduced ? false : { opacity: 0, width: 0, scale: 0.72 }}
+              animate={{ opacity: 1, width: 36, scale: 1 }}
+              exit={reduced ? undefined : { opacity: 0, width: 0, scale: 0.72 }}
+              whileTap={reduced || disabled ? undefined : { scale: 0.9 }}
+              transition={reduced ? { duration: 0 } : { type: 'tween', duration: SITE_DURATION.micro, ease: SITE_EASE }}
+              style={{ overflow: 'hidden' }}
+            >
+              <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
+            </motion.button>
+          )}
+        </AnimatePresence>
       </span>
       <Popover.Portal>
         <Popover.Positioner className="catalog-picker-position" sideOffset={8} align={sort ? 'end' : 'start'} collisionPadding={16}>
@@ -129,7 +160,17 @@ export function CatalogPicker({
                       >
                         {option.leading}
                         <span>{option.label}</span>
-                        {selected && <HugeiconsIcon icon={Tick02Icon} size={17} className="catalog-picker-check" aria-hidden="true" />}
+                        {selected && (
+                          <motion.span
+                            className="catalog-picker-check"
+                            initial={reduced ? false : { opacity: 0, scale: 0.6 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={CONTROL_SPRING}
+                            aria-hidden="true"
+                          >
+                            <HugeiconsIcon icon={Tick02Icon} size={17} aria-hidden="true" />
+                          </motion.span>
+                        )}
                       </button>
                     </Fragment>
                   );
@@ -144,7 +185,17 @@ export function CatalogPicker({
                     >
                       {option.leading}
                       <span>{option.label}</span>
-                      {selected && <HugeiconsIcon icon={Tick02Icon} size={17} className="catalog-picker-check" aria-hidden="true" />}
+                      {selected && (
+                        <motion.span
+                          className="catalog-picker-check"
+                          initial={reduced ? false : { opacity: 0, scale: 0.6 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          transition={CONTROL_SPRING}
+                          aria-hidden="true"
+                        >
+                          <HugeiconsIcon icon={Tick02Icon} size={17} aria-hidden="true" />
+                        </motion.span>
+                      )}
                     </Popover.Close>
                   </Fragment>
                 );

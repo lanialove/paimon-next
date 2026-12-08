@@ -140,6 +140,7 @@
 .calendar-wish-hero { --calendar-equipment-width: 48%; --calendar-card-inset: clamp(1rem, calc(var(--card-short-side, 250px) * .08), 2rem); position: relative; min-width: 0; aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface); border: 0; transition: background-color 140ms ease; }
 
 .calendar-wish-character { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; overflow: hidden; text-align: left; color: white; background: var(--surface); }
+.calendar-wish-art-wrap { position: absolute; inset: 0; display: block; pointer-events: none; }
 .calendar-wish-character::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(0deg, oklch(0% 0 0 / .78), transparent); }
 .calendar-wish-official, .calendar-wish-render { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .calendar-wish-hero[data-game='Honkai: Star Rail'] .calendar-wish-render { object-position: center 35%; }

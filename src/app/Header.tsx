@@ -6,6 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Calendar03Icon, Cancel01Icon, Home01Icon, Image02Icon, Menu01Icon, Search01Icon, UserCircleIcon } from '@hugeicons/core-free-icons';
 import { accountEntry, adminEntry, galleryEntry, groups, helpEntry, navHref, utilityEntries, type NavEntry } from './navigation';
 import { loadSiteSearch, prefetchRoute, prefetchSearch } from './prefetch';
+import { CONTROL_SPRING, NAV_SPRING, popoverMotion, tapMotion } from '../components/siteMotion';
 import avatar from '../assets/paimon-avatar.webp';
 
 const SiteSearch = lazy(() => loadSiteSearch().then(m => ({ default: m.SiteSearch })));
@@ -73,7 +74,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
   function highlight(label: string) {
     return highlighted === label && <motion.span className="nav-highlight" aria-hidden="true"
       layoutId={reduced ? undefined : 'desktop-nav-highlight'}
-      transition={{ type: 'spring', stiffness: 620, damping: 42 }} />;
+      transition={reduced ? { duration: 0 } : NAV_SPRING} />;
   }
 
   function cancelHoverClose() { window.clearTimeout(hoverClose.current); }
@@ -153,16 +154,15 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
                 }}>
                 {highlight(entry.label)}<span className="nav-label"><span>{entry.label}</span></span>
               </button>
-              {open && <div className="nav-popover-wrap">
-                <motion.div id={popoverId} className="nav-popover surface-panel"
-                  initial={reduced ? false : {opacity:0,y:-4}}
-                  animate={{opacity:1,y:0}}
-                  transition={reduced ? {duration:0} : {duration:0.14, ease:[0.22,1,0.36,1]}}>
-                  {entry.entries.map(link => <Destination key={link.href} entry={link} className="nav-option" onClick={dismiss}>
-                    <HugeiconsIcon icon={link.icon} size={20} aria-hidden="true" /><span>{link.label}<small>{link.description}</small></span>
-                  </Destination>)}
-                </motion.div>
-              </div>}
+              <AnimatePresence>
+                {open && <div className="nav-popover-wrap">
+                  <motion.div id={popoverId} className="nav-popover surface-panel" {...popoverMotion(reduced, -6)}>
+                    {entry.entries.map(link => <Destination key={link.href} entry={link} className="nav-option" onClick={dismiss}>
+                      <HugeiconsIcon icon={link.icon} size={20} aria-hidden="true" /><span>{link.label}<small>{link.description}</small></span>
+                    </Destination>)}
+                  </motion.div>
+                </div>}
+              </AnimatePresence>
             </div>;
           })}
         </nav>
@@ -171,21 +171,24 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
             {[adminEntry, ...utilityEntries].map(link => <Destination key={link.href} entry={link} className="icon-button">
               <UtilityIcon entry={link} active={link.internal === true && (pathname === link.href || pathname.startsWith(link.href + '/'))} /><span className="sr-only">{link.label}</span><span aria-hidden="true" className="icon-tip">{link.label}</span>
             </Destination>)}
-            <button type="button" className="icon-button utility-find" aria-label="Поиск" onPointerEnter={prefetchSearch} onFocus={prefetchSearch} onClick={e=>find(e.currentTarget)}>
+            <motion.button type="button" className="icon-button utility-find" aria-label="Поиск" onPointerEnter={prefetchSearch} onFocus={prefetchSearch} onClick={e=>find(e.currentTarget)} {...tapMotion(reduced)}>
               <HugeiconsIcon icon={Search01Icon} size={17} aria-hidden="true" />
               <span aria-hidden="true" className="icon-tip">Поиск</span>
-            </button>
+            </motion.button>
           </motion.div>
           <Destination entry={accountEntry} className="account-link">
-            <img className="account-avatar" src={avatar} alt="" width={192} height={192} decoding="async" />
+            <motion.img className="account-avatar" src={avatar} alt="" width={192} height={192} decoding="async"
+              whileHover={reduced ? undefined : { scale: 1.06 }}
+              whileTap={reduced ? undefined : { scale: 0.95 }}
+              transition={CONTROL_SPRING} />
             <span className="sr-only">{accountEntry.label}</span>
             <span aria-hidden="true" className="icon-tip">{accountEntry.label}</span>
           </Destination>
         </div>
       </div>
-      <button type="button" className="mobile-menu header-pill" aria-label={drawer ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={drawer} aria-controls={drawerId} onClick={()=>setDrawer(!drawer)}>
+      <motion.button type="button" className="mobile-menu header-pill" aria-label={drawer ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={drawer} aria-controls={drawerId} onClick={()=>setDrawer(!drawer)} {...tapMotion(reduced)}>
         <HugeiconsIcon icon={drawer ? Cancel01Icon : Menu01Icon} size={20} aria-hidden="true" />
-      </button>
+      </motion.button>
       {onHelpPage && (
         <div className="header-brand mobile-help-brand">
           <BrandLink />
@@ -194,10 +197,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
       )}
       <AnimatePresence>
         {drawer && <motion.nav id={drawerId} className="mobile-drawer surface-panel" aria-label="Все разделы"
-          initial={reduced ? false : {opacity:0,y:-6,scale:0.98}}
-          animate={{opacity:1,y:0,scale:1}}
-          exit={reduced ? {opacity:0} : {opacity:0,y:-4,scale:0.98}}
-          transition={reduced ? {duration:0} : {duration:0.16, ease:[0.22,1,0.36,1]}}>
+          {...popoverMotion(reduced, -8)}>
           <div className="mobile-drawer-top">
             <BrandLink onClick={dismiss} />
             <Destination entry={accountEntry} className="mobile-account" onClick={dismiss}>

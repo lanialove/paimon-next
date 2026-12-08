@@ -42,15 +42,13 @@
 .hero-action .button {
   position: relative;
   overflow: clip;
-  transition: background-color 160ms ease-out, color 160ms ease-out, box-shadow 200ms ease-out,
-    translate 240ms cubic-bezier(.22, 1, .36, 1), scale 240ms cubic-bezier(.22, 1, .36, 1);
+  transition: background-color 180ms ease-out, color 180ms ease-out, box-shadow 220ms ease-out;
 }
 .hero-scroll { padding-inline: .65rem; text-shadow: 0 1px 6px rgb(0 0 0 / .8); }
 .hero-scroll-glyph { display: grid; }
 .hero-scroll:focus-visible { outline: none; box-shadow: none; text-decoration: underline; text-underline-offset: .25em; }
 .home-reveal:focus-within { opacity: 1 !important; }
-.home-section-link { display: inline-flex; align-items: center; gap: .32rem; transition: color 160ms ease-out; }
-.home-section-link svg { flex: none; transition: translate 220ms cubic-bezier(.22, 1, .36, 1); }
+.home-section-link { display: inline-flex; align-items: center; gap: .32rem; transition: color 180ms ease-out; }
 .intro .sparkles { display: flex; justify-content: center; gap: .7rem; }
 
 .home-news-grid { display:grid; gap:var(--gap); align-items:stretch; }
@@ -59,18 +57,17 @@
 .home-admin-news-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .home-game-news-grid { grid-template-columns:repeat(5,minmax(0,1fr)); margin-top:var(--gap); }
 @media (max-width:1100px) { .home-game-news-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-button.home-event-card { transition:scale 160ms ease-out; }
-button.home-event-card > img { transition:scale 420ms cubic-bezier(.22, 1, .36, 1), opacity 220ms ease-out; }
-.home-event-copy strong { transition:color 160ms ease-out; }
+.home-event-copy strong { transition:color 180ms ease-out; }
 .home-game-picker { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1.25rem; }
-.home-game-picker button, .search-filters button, .search-recent button { border:0; border-radius:var(--radius-pill); background:var(--surface); color:var(--text); padding:.65rem 1rem; transition:background 150ms ease, color 150ms ease, transform 150ms ease; }
-.home-game-picker button { min-height: 44px; transition: background-color 160ms ease-out, color 160ms ease-out, scale 160ms ease-out; }
+.home-game-picker button, .search-filters button, .search-recent button { border:0; border-radius:var(--radius-pill); background:var(--surface); color:var(--text); padding:.65rem 1rem; transition:background-color 180ms ease, color 180ms ease; }
+.home-game-picker button { min-height: 44px; transition: background-color 180ms ease-out, color 180ms ease-out; }
 .home-game-picker button[aria-pressed=true], .search-filters button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent-bright); }
 .home-game-picker button:active { background-color: var(--accent-hover); color: var(--bg); }
 .search-filters button:active { transform:scale(.97); }
 .home-event-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--gap); }
 .home-event-card { position:relative; isolation:isolate; display:flex; align-items:flex-end; overflow:hidden; width:100%; min-width:0; aspect-ratio:16 / 10; padding:1.25rem; border:0; text-align:left; color:var(--heading); background:var(--surface); }
-.home-event-card > img { position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; }
+.home-event-media { position:absolute; inset:0; z-index:-2; display:block; }
+.home-event-media > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .home-event-shade { position:absolute; inset:0; z-index:-1; background:linear-gradient(transparent 15%, var(--scrim-strong)); }
 .home-event-copy { display:grid; gap:.5rem; }
 .home-event-copy small { line-height:1.35; color:var(--overlay-ink); }
@@ -96,7 +93,7 @@ button.home-event-card > img { transition:scale 420ms cubic-bezier(.22, 1, .36, 
   button.home-event-card:hover strong { color: var(--accent); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .hero-action:hover .button { translate: 0 -4px; box-shadow: var(--shadow-md); }
+  .hero-action:hover .button { box-shadow: var(--shadow-md); }
   .hero-action .button-light::after {
     content: '';
     position: absolute;
@@ -105,15 +102,7 @@ button.home-event-card > img { transition:scale 420ms cubic-bezier(.22, 1, .36, 
     transform: translateX(-100%);
     pointer-events: none;
   }
-  .hero-action:hover .button-light::after { transform: translateX(100%); transition: transform 520ms cubic-bezier(.22, 1, .36, 1); }
-  .hero-action .button-glass svg { transition: transform 240ms cubic-bezier(.34, 1.45, .64, 1); }
-  .hero-action:hover .button-glass svg { transform: rotate(-14deg) scale(1.16); }
-  .home-section-link:hover svg { translate: 3px 0; }
-  button.home-event-card:hover > img { scale: 1.035; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-action .button:active { scale: .94; translate: 0 1px; box-shadow: none; transition-duration: 80ms; }
-  button.home-event-card:active, .home-game-picker button:active { scale: .98; transition-duration: 75ms; }
+  .hero-action:hover .button-light::after { transform: translateX(100%); transition: transform 580ms cubic-bezier(.22, 1, .36, 1); }
 }
 @media (max-width:700px) {
   .home-news-grid, .home-event-grid { grid-template-columns:1fr; }

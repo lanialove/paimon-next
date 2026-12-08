@@ -349,7 +349,7 @@
 
   .help-menu-toggle span { text-align: start; }
   .help-menu-toggle svg { color: var(--muted); }
-  .help-sidebar[data-open] .help-menu-chevron { transform: rotate(180deg); }
+  .help-menu-chevron { display: inline-flex; flex: none; }
   .help-topics { margin-top: .4rem; }
   .help-context { grid-column: auto; grid-template-columns: 1fr; margin-top: 1.25rem; }
   .help-mobile-contents { display: block; margin-top: 1.35rem; }

@@ -1,8 +1,10 @@
 import { PageState } from '../components/PageState';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { motion, useReducedMotion } from 'motion/react';
 import { MediaGrid } from '../components/MediaGrid';
 import { MediaGridSkeleton } from '../components/MediaGridSkeleton';
+import { emptyStateReveal, tapMotion } from '../components/siteMotion';
 import {
   buildGalleryTaxonomy,
   FALLBACK_GAMES,
@@ -34,6 +36,7 @@ function uniqueList<T extends string>(values: readonly T[]): T[] {
 }
 
 export function GalleryPage() {
+  const reduced = useReducedMotion();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -309,10 +312,10 @@ export function GalleryPage() {
       ) : notFound ? (
         <PageState kind="missing" heading="h2" destination={{ to: '/media' + suffix, label: 'В галерею' }} />
       ) : !items.length && !id ? (
-        <div className="gallery-empty">
+        <motion.div className="gallery-empty" {...emptyStateReveal(reduced)}>
           <h2>Ничего не нашлось</h2>
-          <button type="button" onClick={handleResetAllFilters}>Сбросить фильтры</button>
-        </div>
+          <motion.button type="button" onClick={handleResetAllFilters} {...tapMotion(reduced)}>Сбросить фильтры</motion.button>
+        </motion.div>
       ) : (
         <MediaGrid virtual items={items} selected={selected} search={suffix} onView={() => setViewerOpen(true)} />
       )}

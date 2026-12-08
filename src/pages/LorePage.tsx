@@ -26,6 +26,14 @@ import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
 import { StatusPill, type StatusPillNotice } from '../components/StatusPill';
 import {
+  CARD_VIEWPORT,
+  CONTROL_SPRING,
+  SITE_EASE,
+  emptyStateReveal,
+  popoverMotion,
+  tapMotion,
+} from '../components/siteMotion';
+import {
   filterLore,
   formatLoreDay,
   groupLore,
@@ -46,8 +54,6 @@ const gameIcons: Record<string, string> = {
   zzz: '/assets/games/zzz.webp',
   community: '/assets/paimon-logo.svg',
 };
-
-const panelTransition = { duration: 0.18, ease: [0.22, 1, 0.36, 1] as const };
 
 function LoreGameMark({ gameKey, size = 18 }: { gameKey: string | null; size?: number }) {
   if (!gameKey) {
@@ -334,17 +340,19 @@ export function LorePage() {
       {!data && !failed && <LoreSkeleton />}
 
       {failed && !data && (
-        <div className="lore-state surface-panel" role="alert">
+        <motion.div className="lore-state surface-panel" role="alert" {...emptyStateReveal(reduced)}>
           <h1>Не удалось загрузить летопись</h1>
           <p>Проверьте соединение и попробуйте загрузить записи ещё раз.</p>
-          <button
+          <motion.button
             type="button"
             className="button button-light"
+            data-motion-control=""
+            {...tapMotion(reduced)}
             onClick={() => setAttempt(count => count + 1)}
           >
             Повторить
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       )}
 
       {data && (
@@ -353,10 +361,10 @@ export function LorePage() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={activeGame?.key ?? 'all'}
-                initial={reduced ? false : { opacity: 0, y: 8 }}
+                initial={reduced ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                transition={{ duration: reduced ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                transition={{ duration: reduced ? 0 : 0.36, ease: SITE_EASE }}
               >
                 <h1>{introTitle}</h1>
                 <p className="lore-lead">
@@ -379,10 +387,7 @@ export function LorePage() {
                   ref={popoverRef}
                   id={chapterPopoverId}
                   className="lore-popover lore-popover--chapter surface-panel"
-                  initial={reduced ? false : { opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
-                  transition={reduced ? { duration: 0 } : panelTransition}
+                  {...popoverMotion(reduced, 8)}
                 >
                   <div className="lore-popover-caption">Глава</div>
                   <div
@@ -437,10 +442,7 @@ export function LorePage() {
                   ref={popoverRef}
                   id={yearPopoverId}
                   className="lore-popover lore-popover--year surface-panel"
-                  initial={reduced ? false : { opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
-                  transition={reduced ? { duration: 0 } : panelTransition}
+                  {...popoverMotion(reduced, 8)}
                 >
                   <div className="lore-popover-caption">Перейти к году</div>
                   <div
@@ -468,7 +470,7 @@ export function LorePage() {
             </AnimatePresence>
 
             <div className="lore-pill island" role="toolbar" aria-label="Управление хронологией">
-              <button
+              <motion.button
                 ref={chapterTriggerRef}
                 type="button"
                 className={
@@ -480,34 +482,43 @@ export function LorePage() {
                 aria-controls={chapterPopoverId}
                 aria-haspopup="menu"
                 onClick={() => setOpenPopover(current => (current === 'chapter' ? null : 'chapter'))}
+                {...tapMotion(reduced)}
               >
                 <LoreGameMark gameKey={activeGame?.key ?? null} size={18} />
                 <span className="lore-dock-label">{activeGame ? activeGame.name : 'Все игры'}</span>
-                <HugeiconsIcon icon={ArrowDown01Icon} size={15} className="lore-chevron" aria-hidden="true" />
-              </button>
+                <motion.span
+                  className="lore-chevron"
+                  animate={{ rotate: openPopover === 'chapter' ? 180 : 0 }}
+                  transition={reduced ? { duration: 0 } : CONTROL_SPRING}
+                  aria-hidden="true"
+                >
+                  <HugeiconsIcon icon={ArrowDown01Icon} size={15} aria-hidden="true" />
+                </motion.span>
+              </motion.button>
 
-              <button
+              <motion.button
                 type="button"
                 className="lore-dock-btn lore-dock-order"
                 aria-pressed={order === 'old'}
                 aria-label={order === 'new' ? 'Сначала новые' : 'С начала'}
                 onClick={toggleOrder}
+                {...tapMotion(reduced)}
               >
                 <motion.span
                   className="lore-order-icon"
                   aria-hidden="true"
                   initial={false}
                   animate={{ rotate: !reduced && order === 'old' ? 180 : 0 }}
-                  transition={{ duration: reduced ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  transition={reduced ? { duration: 0 } : CONTROL_SPRING}
                 >
                   <HugeiconsIcon icon={ArrowUpDownIcon} size={16} />
                 </motion.span>
                 <span className="lore-dock-label lore-order-label">
                   {order === 'new' ? 'Сначала новые' : 'С начала'}
                 </span>
-              </button>
+              </motion.button>
 
-              <button
+              <motion.button
                 ref={yearTriggerRef}
                 type="button"
                 className={'lore-dock-btn' + (openPopover === 'year' ? ' is-open' : '')}
@@ -516,11 +527,19 @@ export function LorePage() {
                 aria-haspopup="menu"
                 disabled={years.length === 0}
                 onClick={() => setOpenPopover(current => (current === 'year' ? null : 'year'))}
+                {...tapMotion(reduced, years.length === 0)}
               >
                 <HugeiconsIcon icon={Calendar03Icon} size={16} aria-hidden="true" />
                 <span className="lore-dock-label">Год</span>
-                <HugeiconsIcon icon={ArrowDown01Icon} size={15} className="lore-chevron" aria-hidden="true" />
-              </button>
+                <motion.span
+                  className="lore-chevron"
+                  animate={{ rotate: openPopover === 'year' ? 180 : 0 }}
+                  transition={reduced ? { duration: 0 } : CONTROL_SPRING}
+                  aria-hidden="true"
+                >
+                  <HugeiconsIcon icon={ArrowDown01Icon} size={15} aria-hidden="true" />
+                </motion.span>
+              </motion.button>
             </div>
           </div>
 
@@ -545,8 +564,8 @@ export function LorePage() {
                             className="lore-month-label-content"
                             initial={reduced || hashSource ? false : { opacity: 0.15, x: -20 }}
                             whileInView={{ opacity: 1, x: 0 }}
-                            viewport={{ once: true, margin: '0px 0px -6% 0px' }}
-                            transition={{ duration: reduced ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}
+                            viewport={{ once: true, amount: 0.06 }}
+                            transition={{ duration: reduced ? 0 : 0.65, ease: SITE_EASE }}
                           >
                             <span className="lore-month-year" aria-hidden="true">{yearGroup.year}</span>
                             <span className="lore-month-name">{monthGroup.label}</span>
@@ -562,10 +581,10 @@ export function LorePage() {
                               <motion.li
                                 key={entry.source}
                                 className="lore-entry-item"
-                                initial={reduced || isTarget ? false : { opacity: 0.08, y: 48 }}
+                                initial={reduced || isTarget ? false : { opacity: 0.08, y: 28 }}
                                 whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true, margin: '0px 0px -2% 0px' }}
-                                transition={{ duration: reduced ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] }}
+                                viewport={CARD_VIEWPORT}
+                                transition={{ duration: reduced ? 0 : 0.64, ease: SITE_EASE }}
                               >
                                 <article
                                   id={String(entry.source)}
@@ -584,25 +603,27 @@ export function LorePage() {
                                       </span>
                                     </div>
                                     <div className="lore-card-actions">
-                                      <a
+                                      <motion.a
                                         className="lore-action"
                                         href={entry.sourceUrl}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         aria-label={`Открыть исходное сообщение «${entry.title}»`}
                                         title="Исходное сообщение"
+                                        {...tapMotion(reduced)}
                                       >
                                         <HugeiconsIcon icon={ArrowUpRight01Icon} size={18} aria-hidden="true" />
-                                      </a>
-                                      <button
+                                      </motion.a>
+                                      <motion.button
                                         type="button"
                                         className="lore-action"
                                         aria-label={`Скопировать ссылку на запись «${entry.title}»`}
                                         title="Скопировать ссылку"
                                         onClick={() => copyEntryLink(entry.source)}
+                                        {...tapMotion(reduced)}
                                       >
                                         <HugeiconsIcon icon={Link01Icon} size={18} aria-hidden="true" />
-                                      </button>
+                                      </motion.button>
                                     </div>
                                   </div>
                                   <h3 className="lore-card-title">{entry.title}</h3>
@@ -619,18 +640,20 @@ export function LorePage() {
               ))}
             </div>
           ) : (
-            <div className="lore-state surface-panel">
+            <motion.div className="lore-state surface-panel" {...emptyStateReveal(reduced)}>
               <p>В этой главе пока нет записей.</p>
               {game !== null && (
-                <button
+                <motion.button
                   type="button"
                   className="button button-light"
+                  data-motion-control=""
+                  {...tapMotion(reduced)}
                   onClick={() => chooseGame(null)}
                 >
                   Все игры
-                </button>
+                </motion.button>
               )}
-            </div>
+            </motion.div>
           )}
 
         </>

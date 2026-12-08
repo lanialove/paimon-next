@@ -199,7 +199,7 @@
   border: 0;
   color: var(--heading);
   background: transparent;
-  transition: background-color 150ms ease, color 150ms ease, scale 150ms ease;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 .header-actions .icon-button svg, .search-field button svg {
@@ -212,7 +212,7 @@
   color: var(--heading);
 }
 
-.header-actions .icon-button:active, .search-field button:active { scale: 0.94; }
+.search-field button:active { scale: 0.94; }
 .header-actions .icon-button:focus-visible { outline-offset: 2px; }
 
 .icon-tip {
@@ -250,11 +250,7 @@
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-.account-link:hover .account-avatar { transform: scale(1.06); }
-.account-link:active .account-avatar { transform: scale(0.96); }
 .account-link:focus-visible { outline-offset: 3px; }
 .account-link .icon-tip { right: 0; }
 

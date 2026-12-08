@@ -26,6 +26,15 @@
   padding-inline: var(--gutter);
 }
 
+.community-news-item {
+  display: flex;
+  min-width: 0;
+}
+
+.community-news-item > .community-news-card {
+  width: 100%;
+}
+
 .community-news-empty { margin-inline: var(--gutter); padding: 2rem 0; color: var(--muted); }
 .community-news-empty h2 { color: var(--heading); font: 400 clamp(1.7rem, 3vw, 2.5rem)/1.25 var(--display); }
 
@@ -199,6 +208,7 @@
   font-size: var(--text-sm);
   text-decoration: none;
   overflow-wrap: anywhere;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 .community-news-tags a:hover { background: var(--accent-soft); color: var(--accent-bright); }
 .community-article-text-skeleton { display: grid; gap: .9rem; width: min(100%, var(--article-text-width)); margin-inline: auto; }

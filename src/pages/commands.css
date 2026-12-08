@@ -215,6 +215,7 @@
 }
 .command-syntax span,
 .command-open { color: var(--muted); }
+.command-open { display: inline-flex; align-items: center; }
 .command-row:is(:hover, :focus-visible) .command-open,
 .command-item.is-target .command-open { color: var(--accent); }
 .command-icon-button {
@@ -310,16 +311,6 @@
   max-width: min(100%, 30rem);
 }
 .command-chat-reply p { margin: 0.45rem 0 0; border-end-start-radius: 4px; background: var(--hover); }
-.command-chat-sent,
-.command-chat-reply {
-  animation: command-line-in 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.command-chat-sent { animation-delay: 400ms; }
-.command-chat-reply { animation-delay: 1000ms; }
-@keyframes command-line-in {
-  from { opacity: 0; translate: 0 12px; }
-  to { opacity: 1; translate: 0 0; }
-}
 .command-guide-hint { margin: 0.75rem 1.5rem 0; color: var(--muted); font-size: var(--text-base); line-height: 1.5; }
 .command-guide-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.5rem 1.5rem 1rem; }
 .command-guide-copy { gap: 0.5rem; }
@@ -373,8 +364,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .command-item { transition: none; }
-  .command-chat-sent,
-  .command-chat-reply { animation: none; opacity: 1; translate: none; }
 }
 
 @media (forced-colors: active) {

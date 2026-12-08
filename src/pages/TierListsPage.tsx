@@ -16,6 +16,25 @@ import {
   Tick02Icon,
   UserCircleIcon,
 } from '@hugeicons/core-free-icons';
+import {
+  CARD_SPRING,
+  CONTROL_SPRING,
+  MEDIA_SPRING,
+  backButtonTransition,
+  backButtonVariants,
+  cardHoverVariants,
+  cardReveal,
+  clearButtonMotion,
+  detailHeroReveal,
+  emptyStateReveal,
+  filterGridReveal,
+  listRowReveal,
+  mediaZoomVariants,
+  popoverMotion,
+  tapMotion,
+  toolbarReveal,
+  useHoverNudge,
+} from '../components/siteMotion';
 import { repository } from '../data/repository';
 import type { PlayerSummary, TierList, TierListEntry, TierListSummary } from '../data/types';
 import { CharacterElementIcon } from '../components/CharacterElementIcon';
@@ -34,6 +53,15 @@ import {
 } from './tierlistCatalog';
 import { exportTierListAsPng } from './tierlistExport';
 import './tierlists.css';
+
+const MotionLink = motion.create(Link);
+const tierlistCardVariants = cardHoverVariants(-3);
+const tierCharVariants = {
+  rest: { y: 0, scale: 1 },
+  hover: { y: -2, scale: 1 },
+  tap: { y: 0, scale: 0.965 },
+};
+const tierCharImageVariants = mediaZoomVariants(1.05);
 
 const updatedDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -203,41 +231,45 @@ export function TierListsPage() {
     <h1 className="sr-only">Тирлисты</h1>
     <search className="tierlists-controls" aria-label="Поиск и фильтры тирлистов">
       {games.length > 0 && (
-        <div className="tierlists-game-picker" role="group" aria-label="Выбор игры">
-          <button
+        <motion.div className="tierlists-game-picker" role="group" aria-label="Выбор игры" {...toolbarReveal(reduced, 0)}>
+          <motion.button
             type="button"
             className={'tierlists-game-choice' + (!selectedGames.length ? ' is-selected' : '')}
             aria-pressed={!selectedGames.length}
             onClick={clearGames}
+            {...tapMotion(reduced)}
           >
             <HugeiconsIcon icon={GameController01Icon} size={18} className="tierlists-game-icon" aria-hidden="true" />
             <span>Все игры</span>
-          </button>
+          </motion.button>
           {games.map(value => {
             const active = selectedGames.includes(value);
             return (
-              <button
+              <motion.button
                 key={value}
                 type="button"
                 className={'tierlists-game-choice' + (active ? ' is-selected' : '')}
                 aria-pressed={active}
                 onClick={() => toggleGame(value)}
+                {...tapMotion(reduced)}
               >
                 <GameMark name={value} />
                 <span>{value}</span>
-              </button>
+              </motion.button>
             );
           })}
-        </div>
+        </motion.div>
       )}
-      <div className="tierlists-toolbar">
+      <motion.div className="tierlists-toolbar" {...toolbarReveal(reduced, 0.06)}>
         <div className="tierlists-search-field"><HugeiconsIcon icon={Search01Icon} size={21} aria-hidden="true" />
           <label className="sr-only" htmlFor={searchId}>Поиск тирлистов</label>
           <input id={searchId} type="search" value={query} placeholder="Название, автор или игра" autoComplete="off" onChange={event => update('q', event.target.value)} />
-          {query && <button type="button" aria-label="Очистить поиск тирлистов" onClick={() => update('q', '')}><HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" /></button>}
+          <AnimatePresence initial={false}>
+            {query && <motion.button type="button" aria-label="Очистить поиск тирлистов" onClick={() => update('q', '')} {...clearButtonMotion(reduced)}><HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" /></motion.button>}
+          </AnimatePresence>
         </div>
         <div className="tierlists-player-picker" ref={playerPickerRef}>
-          <button
+          <motion.button
             ref={playerBtnRef}
             type="button"
             className={'tierlists-player-trigger' + (selectedOwner ? ' is-active' : '')}
@@ -246,6 +278,7 @@ export function TierListsPage() {
             aria-controls={playerPopoverId}
             disabled={!items}
             onClick={() => setPlayerOpen(open => !open)}
+            {...tapMotion(reduced, !items)}
           >
             {selectedOwner ? (
               <OwnerAvatar name={selectedOwner.name} avatar={getOwnerAvatar(selectedOwner)} size={24} />
@@ -253,8 +286,15 @@ export function TierListsPage() {
               <HugeiconsIcon icon={UserCircleIcon} size={20} aria-hidden="true" />
             )}
             <span>{selectedOwner ? selectedOwner.name : 'Все игроки'}</span>
-            <HugeiconsIcon icon={ArrowDown01Icon} size={16} className={'tierlists-player-chevron' + (playerOpen ? ' is-open' : '')} aria-hidden="true" />
-          </button>
+            <motion.span
+              className="tierlists-player-chevron"
+              animate={{ rotate: playerOpen ? 180 : 0 }}
+              transition={reduced ? { duration: 0 } : CONTROL_SPRING}
+              aria-hidden="true"
+            >
+              <HugeiconsIcon icon={ArrowDown01Icon} size={16} aria-hidden="true" />
+            </motion.span>
+          </motion.button>
           <AnimatePresence>
             {playerOpen && (
               <motion.div
@@ -262,10 +302,7 @@ export function TierListsPage() {
                 role="dialog"
                 aria-label="Выбор игрока"
                 className="tierlists-player-popover surface-panel"
-                initial={reduced ? { opacity: 1 } : { opacity: 0, y: -6, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
-                transition={{ duration: reduced ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+                {...popoverMotion(reduced, -6)}
               >
                 <div className="tierlists-popover-header">
                   <span className="tierlists-popover-title">Игрок</span>
@@ -337,14 +374,37 @@ export function TierListsPage() {
             )}
           </AnimatePresence>
         </div>
-        {hasFilters && <button type="button" className="tierlists-reset" onClick={reset}>Сбросить</button>}
-      </div>
+        <AnimatePresence initial={false}>
+          {hasFilters && (
+            <motion.button
+              type="button"
+              className="tierlists-reset"
+              onClick={reset}
+              initial={reduced ? false : { opacity: 0, scale: 0.88, x: -6 }}
+              animate={{ opacity: 1, scale: 1, x: 0 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.88, x: -6 }}
+              transition={reduced ? { duration: 0 } : CONTROL_SPRING}
+              whileTap={reduced ? undefined : { scale: 0.96 }}
+            >
+              Сбросить
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </motion.div>
     </search>
     {failed ? <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} />
       : !found ? <TierListsSkeleton />
-      : found.length ? <ul className="tierlist-grid">{found.map(tierlist => (
-        <li key={tierlist.id}>
-          <article className="tierlist-card card-surface" ref={measureCard}>
+      : found.length ? <motion.ul key={`${selectedGames.join(',')}|${player}`} className="tierlist-grid" {...filterGridReveal(reduced)}>{found.map((tierlist, index) => (
+        <motion.li key={tierlist.id} {...cardReveal(reduced, index, 2)}>
+          <motion.article
+            className="tierlist-card card-surface"
+            ref={measureCard}
+            initial="rest"
+            whileHover={reduced ? undefined : 'hover'}
+            whileTap={reduced ? undefined : 'tap'}
+            variants={tierlistCardVariants}
+            transition={CARD_SPRING}
+          >
             <div className="tierlist-card-head">
               <div className="tierlist-card-title-group">
                 <h2><Link to={tierlist.href || `/tierlists/${tierlist.id}`} title={tierlist.title}>{tierlist.title}</Link></h2>
@@ -364,14 +424,15 @@ export function TierListsPage() {
               )}
             </div>
             <TierListPreview tierlist={tierlist} />
-          </article>
-        </li>
-      ))}</ul>
-      : <div className="tierlist-message"><h2>{hasFilters ? 'Тирлисты не найдены' : 'Публичных тирлистов пока нет'}</h2>{hasFilters && <><p>Попробуйте другой запрос или снимите фильтры.</p><button type="button" onClick={reset}>Показать все</button></>}</div>}
+          </motion.article>
+        </motion.li>
+      ))}</motion.ul>
+      : <motion.div className="tierlist-message" {...emptyStateReveal(reduced)}><h2>{hasFilters ? 'Тирлисты не найдены' : 'Публичных тирлистов пока нет'}</h2>{hasFilters && <><p>Попробуйте другой запрос или снимите фильтры.</p><button type="button" onClick={reset}>Показать все</button></>}</motion.div>}
   </main>;
 }
 
 function TierCharacterCard({ entry, eager, priority }: { entry: TierListEntry; eager: boolean; priority: boolean }) {
+  const reduced = useReducedMotion();
   const character = entry.character;
   if (!character) return <li className="tier-character">
     <span className="tier-character-image" aria-hidden="true">{entry.characterId.slice(0, 1).toUpperCase()}</span>
@@ -382,9 +443,23 @@ function TierCharacterCard({ entry, eager, priority }: { entry: TierListEntry; e
   const game = characterGameName(character.game);
   return <li>
     <Popover.Root>
-      <Popover.Trigger className="tier-character">
+      <Popover.Trigger
+        className="tier-character"
+        render={
+          <motion.button
+            type="button"
+            initial="rest"
+            whileHover={reduced ? undefined : 'hover'}
+            whileTap={reduced ? undefined : 'tap'}
+            variants={tierCharVariants}
+            transition={CARD_SPRING}
+          />
+        }
+      >
         <span className="tier-character-image">
-          <SmoothImage src={character.image} alt="" loading={eager ? 'eager' : 'lazy'} priority={priority} />
+          <motion.span className="tier-character-image-media" variants={tierCharImageVariants} transition={MEDIA_SPRING}>
+            <SmoothImage src={character.image} alt="" loading={eager ? 'eager' : 'lazy'} priority={priority} />
+          </motion.span>
           {element && <CharacterElementIcon game={character.game} element={element} className="tier-character-element" />}
         </span>
         <span>{character.name}</span>
@@ -444,6 +519,8 @@ function TierBoardSkeleton() {
 }
 
 function TierListDetailPage({ id }: { id: string }) {
+  const reduced = useReducedMotion();
+  const { hoverProps: backHoverProps, nudgeAnimate: backNudgeAnimate } = useHoverNudge(reduced, -3);
   const [searchParams, setSearchParams] = useSearchParams();
   const [tierlist, setTierlist] = useState<TierList | null>();
   const [players, setPlayers] = useState<PlayerSummary[]>();
@@ -507,20 +584,32 @@ function TierListDetailPage({ id }: { id: string }) {
   const exportStatus = exportResult?.query === searchParams.toString() ? exportResult?.status : undefined;
 
   return <main id="main" className="tierlists-page tierlist-detail-page">
-    <Link className="tierlist-back button button-light" to="/tierlists">
-      <HugeiconsIcon icon={ArrowLeft01Icon} size={18} aria-hidden="true" />
+    <MotionLink
+      className="tierlist-back button button-light"
+      to="/tierlists"
+      data-motion-control=""
+      initial={reduced ? 'rest' : 'hidden'}
+      animate="rest"
+      whileTap={reduced ? undefined : 'tap'}
+      variants={backButtonVariants}
+      transition={backButtonTransition(reduced)}
+      {...backHoverProps}
+    >
+      <motion.span style={{ display: 'inline-flex' }} animate={backNudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
+        <HugeiconsIcon icon={ArrowLeft01Icon} size={18} aria-hidden="true" />
+      </motion.span>
       Все тирлисты
-    </Link>
+    </MotionLink>
     {failed ? <PageState kind="error" onRetry={() => { setFailed(false); setAttempt(value => value + 1); }} />
       : tierlist === undefined ? <TierBoardSkeleton />
       : tierlist === null ? <PageState kind="missing" destination={{ to: '/tierlists', label: 'К тирлистам' }} />
       : <article className="tierlist-detail-content">
         <header className="tierlist-detail-header">
-          {!!tierlist.games.length && <div className="tierlist-detail-meta">
+          {!!tierlist.games.length && <motion.div className="tierlist-detail-meta" {...detailHeroReveal(reduced, 0)}>
             {tierlist.games.map(game => <span key={game} className="tierlist-detail-badge"><GameMark name={game} />{game}</span>)}
-          </div>}
-          <h1>{tierlist.title}</h1>
-          <div className="tierlist-detail-meta">
+          </motion.div>}
+          <motion.h1 {...detailHeroReveal(reduced, 0.06)}>{tierlist.title}</motion.h1>
+          <motion.div className="tierlist-detail-meta" {...detailHeroReveal(reduced, 0.12)}>
             <Link to={tierlist.owner.href} className="tierlist-detail-badge tierlist-detail-author">
               {players === undefined
                 ? <Skeleton className="tierlist-meta-avatar" shape="circle" />
@@ -528,36 +617,38 @@ function TierListDetailPage({ id }: { id: string }) {
               {tierlist.owner.name}
             </Link>
             <time dateTime={tierlist.updatedAt}>{updatedDate.format(new Date(tierlist.updatedAt))}</time>
-          </div>
+          </motion.div>
         </header>
-        {tierlist.authorNote?.trim() && <section className="tierlist-author-note card-surface">
+        {tierlist.authorNote?.trim() && <motion.section className="tierlist-author-note card-surface" {...detailHeroReveal(reduced, 0.16)}>
           <h2>Пояснительная записка автора</h2>
           <p>{tierlist.authorNote.trim()}</p>
-        </section>}
-        <div className="tierlist-toolbar">
+        </motion.section>}
+        <motion.div className="tierlist-toolbar" {...toolbarReveal(reduced, 0.18)}>
           <search className="tierlist-search" aria-label="Поиск в тирлисте">
             <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden="true" />
             <input ref={searchInput} type="search" aria-label="Имя персонажа" placeholder="Имя персонажа" value={filters.query}
               onChange={event => update('q', event.target.value)} />
-            {filters.query && <button type="button" aria-label="Очистить поиск в тирлисте" onClick={() => {
-              update('q', '');
-              searchInput.current?.focus();
-            }}>
-              <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
-            </button>}
+            <AnimatePresence initial={false}>
+              {filters.query && <motion.button type="button" aria-label="Очистить поиск в тирлисте" {...clearButtonMotion(reduced)} onClick={() => {
+                update('q', '');
+                searchInput.current?.focus();
+              }}>
+                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
+              </motion.button>}
+            </AnimatePresence>
           </search>
           <TierListFilterMenu entries={tierlist.entries} gameCount={tierlist.games.length} params={searchParams} onChange={update} onReset={reset} />
-          <button className="button button-light tierlist-export" type="button" onClick={exportPng} disabled={exporting || !rows.length}>
+          <motion.button className="button button-light tierlist-export" type="button" data-motion-control="" {...tapMotion(reduced, exporting || !rows.length)} onClick={exportPng} disabled={exporting || !rows.length}>
             <HugeiconsIcon icon={Download01Icon} size={18} aria-hidden="true" />
             {exporting ? 'Готовим PNG…' : 'Скачать PNG'}
-          </button>
+          </motion.button>
           {exportStatus && <p className="tierlist-export-status" role="status">
             {exportStatus === 'success' ? 'PNG скачан' : 'Не удалось скачать PNG. Попробуйте ещё раз.'}
           </p>}
-        </div>
+        </motion.div>
         {rows.length ? <div className="tier-board">{rows.map((row, rowIndex) => {
           const description = tierlist.tierDescriptions?.[row.tier]?.trim();
-          return <section className="tier-row" data-tier={row.tier} key={row.tier}>
+          return <motion.section className="tier-row" data-tier={row.tier} key={row.tier} {...listRowReveal(reduced, rowIndex, 5)}>
             <header><h2>{row.tier}</h2></header>
             <div className="tier-row-content">
               {description && <p className="tier-description">{description}</p>}
@@ -565,11 +656,11 @@ function TierListDetailPage({ id }: { id: string }) {
                 <TierCharacterCard key={entry.characterId} entry={entry} eager={rowIndex < 2 && index < 12} priority={rowIndex === 0 && index === 0} />
               ))}</ul>
             </div>
-          </section>;
-        })}</div> : <div className="tierlist-detail-empty">
+          </motion.section>;
+        })}</div> : <motion.div className="tierlist-detail-empty" {...emptyStateReveal(reduced)}>
           <h2>{activeFilters ? 'По выбранным фильтрам никого не найдено' : 'Пока никто не расставлен'}</h2>
           {activeFilters && <button className="button tierlist-control" type="button" onClick={reset}>Сбросить фильтры</button>}
-        </div>}
+        </motion.div>}
       </article>}
   </main>;
 }
