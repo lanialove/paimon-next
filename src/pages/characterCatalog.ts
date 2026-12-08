@@ -19,7 +19,7 @@ export const AVAILABILITY_LABELS: Record<CharacterAvailability, string> = {
 
 export interface CharacterCatalogFilters {
   query: string;
-  game: string;
+  game: string | string[];
   availability: string;
   region: string;
   element: string | string[];
@@ -58,6 +58,9 @@ export function filterCanonicalCharacters(
   filters: CharacterCatalogFilters,
 ) {
   const term = filters.query.trim().toLocaleLowerCase('ru');
+  const selectedGames = Array.isArray(filters.game)
+    ? filters.game.filter(Boolean)
+    : filters.game ? [filters.game] : [];
   const selectedElements = Array.isArray(filters.element)
     ? filters.element.filter(Boolean)
     : filters.element ? [filters.element] : [];
@@ -65,7 +68,7 @@ export function filterCanonicalCharacters(
     if (term && ![character.name, characterGameName(character.game), character.region.name,
       character.element.name, ...character.affiliations.map(item => item.name)]
       .join(' ').toLocaleLowerCase('ru').includes(term)) return false;
-    if (filters.game && character.game !== filters.game) return false;
+    if (selectedGames.length && !selectedGames.includes(character.game)) return false;
     if (filters.availability && character.availability !== filters.availability) return false;
     if (filters.region && character.region.id !== filters.region) return false;
     if (selectedElements.length && !selectedElements.includes(character.element.id)) return false;

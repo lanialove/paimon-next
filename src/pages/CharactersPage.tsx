@@ -154,13 +154,17 @@ export function CharactersPage() {
   const input = useRef<HTMLInputElement>(null);
   const searchId = useId();
 
+  const selectedGames = useMemo(
+    () => searchParams.getAll('game').filter((value, index, all) => Boolean(value) && all.indexOf(value) === index),
+    [searchParams],
+  );
   const selectedElements = useMemo(
     () => searchParams.getAll('element').filter((value, index, all) => Boolean(value) && all.indexOf(value) === index),
     [searchParams],
   );
   const filters = {
     query: searchParams.get('q') ?? '',
-    game: searchParams.get('game') ?? '',
+    game: selectedGames,
     availability: searchParams.get('type') ?? '',
     region: searchParams.get('region') ?? '',
     element: selectedElements,
@@ -179,40 +183,42 @@ export function CharactersPage() {
   const games = useMemo(() => groupCanonicalCharacters(characters ?? []).map(section => section.game), [characters]);
   const sections = useMemo(() => found ? groupCanonicalCharacters(found) : [], [found]);
   const charactersForFilters = useMemo(
-    () => filters.game ? (characters ?? []).filter(character => character.game === filters.game) : (characters ?? []),
-    [characters, filters.game],
+    () => selectedGames.length ? (characters ?? []).filter(character => selectedGames.includes(character.game)) : (characters ?? []),
+    [characters, selectedGames],
   );
   const regions = useMemo(() => collectCharacterMetadata(charactersForFilters, 'region'), [charactersForFilters]);
   const elements = useMemo(() => collectCharacterMetadata(charactersForFilters, 'element'), [charactersForFilters]);
-  const hasFilters = Boolean(filters.query.trim() || filters.game || filters.availability || filters.region || selectedElements.length);
-  const hasActiveFilters = Boolean(filters.game || filters.availability || filters.region || selectedElements.length || onlyLinked);
+  const hasFilters = Boolean(filters.query.trim() || selectedGames.length || filters.availability || filters.region || selectedElements.length);
+  const hasResettableState = Boolean(hasFilters || onlyLinked || sortFilter !== 'name-asc');
+  const elementIconGame = selectedGames.length === 1 ? selectedGames[0] : '';
 
   const gameOptions = useMemo<CatalogPickerOption[]>(() => [
     { value: '', label: 'Все игры' },
-    ...games.map(game => {
+    ...games.map((game, index) => {
       const name = characterGameName(game);
-      return { value: game, label: name, leading: <GameMark name={name} /> };
+      return { value: game, label: name, leading: <GameMark name={name} />, dividerBefore: index === 0 };
     }),
   ], [games]);
 
   const availabilityOptions = useMemo<CatalogPickerOption[]>(() => [
     { value: '', label: 'Все типы' },
-    ...Object.entries(AVAILABILITY_LABELS).map(([value, label]) => ({ value, label })),
+    ...Object.entries(AVAILABILITY_LABELS).map(([value, label], index) => ({ value, label, dividerBefore: index === 0 })),
   ], []);
 
   const regionOptions = useMemo<CatalogPickerOption[]>(() => [
     { value: '', label: 'Все регионы' },
-    ...regions.map(item => ({ value: item.id, label: item.name })),
+    ...regions.map((item, index) => ({ value: item.id, label: item.name, dividerBefore: index === 0 })),
   ], [regions]);
 
   const elementOptions = useMemo<CatalogPickerOption[]>(() => [
     { value: '', label: 'Все стихии' },
-    ...elements.map(item => ({
+    ...elements.map((item, index) => ({
       value: item.id,
       label: item.name,
-      leading: <ElementOptionIcon game={filters.game} element={item} />,
+      leading: <ElementOptionIcon game={elementIconGame} element={item} />,
+      dividerBefore: index === 0,
     })),
-  ], [elements, filters.game]);
+  ], [elements, elementIconGame]);
 
   useEffect(() => {
     document.title = 'Персонажи — Paimon';
@@ -230,19 +236,38 @@ export function CharactersPage() {
     return () => { active = false; };
   }, [attempt]);
 
-  function update(key: 'q' | 'game' | 'type' | 'region' | 'linked' | 'sort', value: string) {
+  function update(key: 'q' | 'type' | 'region' | 'linked' | 'sort', value: string) {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value);
     else next.delete(key);
-    if (key === 'game' && value && characters) {
-      const gameChars = characters.filter(character => character.game === value);
-      const validRegions = new Set(collectCharacterMetadata(gameChars, 'region').map(item => item.id));
-      const validElements = new Set(collectCharacterMetadata(gameChars, 'element').map(item => item.id));
-      if (filters.region && !validRegions.has(filters.region)) next.delete('region');
-      const keptElements = selectedElements.filter(id => validElements.has(id));
-      next.delete('element');
-      for (const id of keptElements) next.append('element', id);
-    }
+    setSearchParams(next, { replace: true });
+  }
+
+  function pruneScopedParams(next: URLSearchParams, nextGames: string[]) {
+    if (!nextGames.length || !characters) return;
+    const gameChars = characters.filter(character => nextGames.includes(character.game));
+    const validRegions = new Set(collectCharacterMetadata(gameChars, 'region').map(item => item.id));
+    const validElements = new Set(collectCharacterMetadata(gameChars, 'element').map(item => item.id));
+    if (filters.region && !validRegions.has(filters.region)) next.delete('region');
+    const keptElements = selectedElements.filter(id => validElements.has(id));
+    next.delete('element');
+    for (const id of keptElements) next.append('element', id);
+  }
+
+  function toggleGame(value: string) {
+    const next = new URLSearchParams(searchParams);
+    const updated = selectedGames.includes(value)
+      ? selectedGames.filter(item => item !== value)
+      : [...selectedGames, value];
+    next.delete('game');
+    for (const item of updated) next.append('game', item);
+    pruneScopedParams(next, updated);
+    setSearchParams(next, { replace: true });
+  }
+
+  function clearGames() {
+    const next = new URLSearchParams(searchParams);
+    next.delete('game');
     setSearchParams(next, { replace: true });
   }
 
@@ -264,6 +289,13 @@ export function CharactersPage() {
       ? ['q', 'game', 'type', 'region', 'element']
       : ['game', 'type', 'region', 'element', 'linked'];
     for (const key of keys) next.delete(key);
+    setSearchParams(next, { replace: true });
+    input.current?.focus();
+  }
+
+  function resetAll() {
+    const next = new URLSearchParams(searchParams);
+    for (const key of ['q', 'game', 'type', 'region', 'element', 'linked', 'sort']) next.delete(key);
     setSearchParams(next, { replace: true });
     input.current?.focus();
   }
@@ -303,35 +335,78 @@ export function CharactersPage() {
             )}
           </div>
         </form>
-        <div className="canonical-filters" role="group" aria-label="Фильтры">
-          <CatalogPicker label="Игра" value={filters.game} options={gameOptions} icon={GameController01Icon}
-            disabled={!characters} onChange={game => update('game', game)} />
-          <CatalogPicker label="Тип" value={filters.availability} options={availabilityOptions} icon={Layers01Icon}
-            disabled={!characters} onChange={type => update('type', type)} />
-          <CatalogPicker label="Регион" value={filters.region} options={regionOptions} icon={Location01Icon}
-            searchable searchPlaceholder="Найти регион" emptyText="Регионы не найдены"
-            disabled={!characters} onChange={region => update('region', region)} />
-          <CatalogPicker label="Стихия" values={selectedElements} options={elementOptions} icon={FlashIcon}
-            disabled={!characters} onChange={() => toggleElement('')} onToggle={toggleElement} />
-          <button
-            type="button"
-            className="catalog-picker"
-            data-active={onlyLinked || undefined}
-            aria-pressed={onlyLinked}
-            disabled={!found}
-            onClick={() => update('linked', onlyLinked ? '' : '1')}
-          >
-            <HugeiconsIcon icon={UserStar01Icon} size={17} aria-hidden="true" />
-            <span>Только привязанные</span>
-          </button>
-          <CatalogPicker label="Сортировка" value={sortFilter} options={SORT_OPTIONS} icon={SortByDown01Icon} sort
-            disabled={!characters} onChange={sort => update('sort', sort === 'name-asc' ? '' : sort)} />
-          {hasActiveFilters && (
-            <button type="button" className="canonical-reset" onClick={() => resetFilters(false)}>
-              <HugeiconsIcon icon={FilterResetIcon} size={17} aria-hidden="true" />
-              <span>Сбросить фильтры</span>
+        <div className="canonical-filters" role="group" aria-label="Фильтры и сортировка">
+          <div className="canonical-filter-controls">
+            <CatalogPicker
+              label="Игра"
+              values={selectedGames}
+              options={gameOptions}
+              icon={GameController01Icon}
+              disabled={!characters}
+              onChange={clearGames}
+              onToggle={toggleGame}
+              onClear={clearGames}
+            />
+            <CatalogPicker
+              label="Тип"
+              value={filters.availability}
+              options={availabilityOptions}
+              icon={Layers01Icon}
+              disabled={!characters}
+              onChange={type => update('type', type)}
+              onClear={() => update('type', '')}
+            />
+            <CatalogPicker
+              label="Регион"
+              value={filters.region}
+              options={regionOptions}
+              icon={Location01Icon}
+              searchable
+              searchPlaceholder="Найти регион"
+              emptyText="Регионы не найдены"
+              disabled={!characters}
+              onChange={region => update('region', region)}
+              onClear={() => update('region', '')}
+            />
+            <CatalogPicker
+              label="Стихия"
+              values={selectedElements}
+              options={elementOptions}
+              icon={FlashIcon}
+              disabled={!characters}
+              onChange={() => toggleElement('')}
+              onToggle={toggleElement}
+              onClear={() => toggleElement('')}
+            />
+            <button
+              type="button"
+              className="catalog-picker"
+              data-active={onlyLinked || undefined}
+              aria-pressed={onlyLinked}
+              disabled={!found}
+              onClick={() => update('linked', onlyLinked ? '' : '1')}
+            >
+              <HugeiconsIcon icon={UserStar01Icon} size={17} aria-hidden="true" />
+              <span>Только привязанные</span>
             </button>
-          )}
+            {hasResettableState && (
+              <button type="button" className="canonical-reset" onClick={resetAll}>
+                <HugeiconsIcon icon={FilterResetIcon} size={17} aria-hidden="true" />
+                <span>Сбросить</span>
+              </button>
+            )}
+          </div>
+          <div className="canonical-sort-control">
+            <CatalogPicker
+              label="Сортировка"
+              value={sortFilter}
+              options={SORT_OPTIONS}
+              icon={SortByDown01Icon}
+              sort
+              disabled={!characters}
+              onChange={sort => update('sort', sort === 'name-asc' ? '' : sort)}
+            />
+          </div>
         </div>
       </search>
 
