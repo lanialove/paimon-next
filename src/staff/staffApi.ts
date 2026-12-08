@@ -49,11 +49,14 @@ export async function staffRequest<T>(path: string, options: {
   signal?: AbortSignal;
 } = {}): Promise<T> {
   const headers: Record<string, string> = {};
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  const formBody = options.body instanceof FormData;
+  if (options.body !== undefined && !formBody) headers['Content-Type'] = 'application/json';
   if (options.csrf) headers['X-CSRF-Token'] = options.csrf;
   const response = await fetch(`/api/staff${path}`, {
     method: options.method ?? 'GET', headers, credentials: 'same-origin',
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: formBody
+      ? options.body as FormData
+      : options.body === undefined ? undefined : JSON.stringify(options.body),
     signal: options.signal,
   });
   const data = await response.json().catch(() => ({}));
