@@ -38,6 +38,7 @@ describe('characterCatalog', () => {
     expect(filterCanonicalCharacters(items, filters).map(item => item.id)).toEqual(['capitano']);
     expect(filterCanonicalCharacters(items, { ...filters, query: '', availability: '', region: '', element: '' })).toHaveLength(2);
     expect(filterCanonicalCharacters(items, { query: 'робин', game: '', availability: '', region: '', element: '' }).map(item => item.id)).toEqual(['robin']);
+    expect(filterCanonicalCharacters(items, { query: '', game: '', availability: '', region: '', element: ['anemo', 'cryo'] }).map(item => item.id)).toEqual(['capitano', 'furina']);
   });
 
   it('shows all characters in alphabetical order by default and filters to linked ones on request', () => {

@@ -8,11 +8,13 @@ import {
   BookOpen01Icon,
   Calendar03Icon,
   Cancel01Icon,
+  FilterResetIcon,
   FlashIcon,
   GameController01Icon,
   Layers01Icon,
   Location01Icon,
   Search01Icon,
+  SparklesIcon,
   UserCircleIcon,
   UserStar01Icon,
 } from '@hugeicons/core-free-icons';
@@ -113,6 +115,25 @@ function CatalogSkeleton() {
   );
 }
 
+function defaultElementGame(elementId: string) {
+  if (elementId === 'imaginary' || elementId === 'physical' || elementId === 'quantum') return 'hsr';
+  return 'genshin';
+}
+
+function ElementOptionIcon({ game, element }: { game: string; element: { id: string; name: string } }) {
+  if (element.id === 'other') {
+    return <HugeiconsIcon icon={SparklesIcon} size={18} className="canonical-element-option-svg" aria-hidden="true" />;
+  }
+  return (
+    <CharacterElementIcon
+      game={game || defaultElementGame(element.id)}
+      element={element}
+      decorative
+      className="canonical-element-option-icon"
+    />
+  );
+}
+
 export function CharactersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { search } = useLocation();
@@ -123,12 +144,16 @@ export function CharactersPage() {
   const input = useRef<HTMLInputElement>(null);
   const searchId = useId();
 
+  const selectedElements = useMemo(
+    () => searchParams.getAll('element').filter((value, index, all) => Boolean(value) && all.indexOf(value) === index),
+    [searchParams],
+  );
   const filters = {
     query: searchParams.get('q') ?? '',
     game: searchParams.get('game') ?? '',
     availability: searchParams.get('type') ?? '',
     region: searchParams.get('region') ?? '',
-    element: searchParams.get('element') ?? '',
+    element: selectedElements,
   };
   const onlyLinked = searchParams.get('linked') === '1';
   const showAll = !onlyLinked;
@@ -142,10 +167,14 @@ export function CharactersPage() {
   );
   const games = useMemo(() => groupCanonicalCharacters(characters ?? []).map(section => section.game), [characters]);
   const sections = useMemo(() => found ? groupCanonicalCharacters(found) : [], [found]);
-  const regions = useMemo(() => collectCharacterMetadata(characters ?? [], 'region'), [characters]);
-  const elements = useMemo(() => collectCharacterMetadata(characters ?? [], 'element'), [characters]);
-  const hasFilters = Boolean(filters.query.trim() || filters.game || filters.availability || filters.region || filters.element);
-  const hasActiveFilters = Boolean(filters.game || filters.availability || filters.region || filters.element || onlyLinked);
+  const charactersForFilters = useMemo(
+    () => filters.game ? (characters ?? []).filter(character => character.game === filters.game) : (characters ?? []),
+    [characters, filters.game],
+  );
+  const regions = useMemo(() => collectCharacterMetadata(charactersForFilters, 'region'), [charactersForFilters]);
+  const elements = useMemo(() => collectCharacterMetadata(charactersForFilters, 'element'), [charactersForFilters]);
+  const hasFilters = Boolean(filters.query.trim() || filters.game || filters.availability || filters.region || selectedElements.length);
+  const hasActiveFilters = Boolean(filters.game || filters.availability || filters.region || selectedElements.length || onlyLinked);
 
   const gameOptions = useMemo<CatalogPickerOption[]>(() => [
     { value: '', label: 'Все игры' },
@@ -170,9 +199,7 @@ export function CharactersPage() {
     ...elements.map(item => ({
       value: item.id,
       label: item.name,
-      leading: filters.game
-        ? <CharacterElementIcon game={filters.game} element={item} decorative className="canonical-element-option-icon" />
-        : undefined,
+      leading: <ElementOptionIcon game={filters.game} element={item} />,
     })),
   ], [elements, filters.game]);
 
@@ -192,10 +219,31 @@ export function CharactersPage() {
     return () => { active = false; };
   }, [attempt]);
 
-  function update(key: 'q' | 'game' | 'type' | 'region' | 'element' | 'linked', value: string) {
+  function update(key: 'q' | 'game' | 'type' | 'region' | 'linked', value: string) {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value);
     else next.delete(key);
+    if (key === 'game' && value && characters) {
+      const gameChars = characters.filter(character => character.game === value);
+      const validRegions = new Set(collectCharacterMetadata(gameChars, 'region').map(item => item.id));
+      const validElements = new Set(collectCharacterMetadata(gameChars, 'element').map(item => item.id));
+      if (filters.region && !validRegions.has(filters.region)) next.delete('region');
+      const keptElements = selectedElements.filter(id => validElements.has(id));
+      next.delete('element');
+      for (const id of keptElements) next.append('element', id);
+    }
+    setSearchParams(next, { replace: true });
+  }
+
+  function toggleElement(value: string) {
+    const next = new URLSearchParams(searchParams);
+    next.delete('element');
+    if (value) {
+      const updated = selectedElements.includes(value)
+        ? selectedElements.filter(item => item !== value)
+        : [...selectedElements, value];
+      for (const item of updated) next.append('element', item);
+    }
     setSearchParams(next, { replace: true });
   }
 
@@ -211,44 +259,39 @@ export function CharactersPage() {
 
   return (
     <main id="main" className="characters-page canonical-catalog">
+      <h1 className="sr-only">Персонажи</h1>
       <search className="canonical-controls" aria-label="Поиск и фильтры персонажей">
-        <div className="canonical-intro">
-          <div>
-            <h1>Персонажи</h1>
-            <p>Общий каталог героев, их дни рождения и связи с игроками</p>
+        <form className="canonical-search-form" onSubmit={event => event.preventDefault()}>
+          <div className="canonical-search-field">
+            <HugeiconsIcon icon={Search01Icon} size={22} aria-hidden="true" />
+            <label htmlFor={searchId} className="sr-only">Поиск персонажей</label>
+            <input
+              id={searchId}
+              ref={input}
+              type="search"
+              name="q"
+              value={filters.query}
+              placeholder="Имя, игра или фракция"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="search"
+              onChange={event => update('q', event.target.value)}
+            />
+            {filters.query && (
+              <button
+                type="button"
+                aria-label="Очистить поиск персонажей"
+                onClick={() => {
+                  update('q', '');
+                  input.current?.focus();
+                }}
+              >
+                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
+              </button>
+            )}
           </div>
-          <form className="canonical-search-form" onSubmit={event => event.preventDefault()}>
-            <div className="canonical-search-field">
-              <HugeiconsIcon icon={Search01Icon} size={22} aria-hidden="true" />
-              <label htmlFor={searchId} className="sr-only">Поиск персонажей</label>
-              <input
-                id={searchId}
-                ref={input}
-                type="search"
-                name="q"
-                value={filters.query}
-                placeholder="Имя, игра или фракция"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                enterKeyHint="search"
-                onChange={event => update('q', event.target.value)}
-              />
-              {filters.query && (
-                <button
-                  type="button"
-                  aria-label="Очистить поиск персонажей"
-                  onClick={() => {
-                    update('q', '');
-                    input.current?.focus();
-                  }}
-                >
-                  <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          </form>
-        </div>
+        </form>
         <div className="canonical-filters" role="group" aria-label="Фильтры">
           <CatalogPicker label="Игра" value={filters.game} options={gameOptions} icon={GameController01Icon}
             disabled={!characters} onChange={game => update('game', game)} />
@@ -257,8 +300,8 @@ export function CharactersPage() {
           <CatalogPicker label="Регион" value={filters.region} options={regionOptions} icon={Location01Icon}
             searchable searchPlaceholder="Найти регион" emptyText="Регионы не найдены"
             disabled={!characters} onChange={region => update('region', region)} />
-          <CatalogPicker label="Стихия" value={filters.element} options={elementOptions} icon={FlashIcon}
-            disabled={!characters} onChange={element => update('element', element)} />
+          <CatalogPicker label="Стихия" values={selectedElements} options={elementOptions} icon={FlashIcon}
+            disabled={!characters} onChange={() => toggleElement('')} onToggle={toggleElement} />
           <button
             type="button"
             className="catalog-picker"
@@ -272,7 +315,8 @@ export function CharactersPage() {
           </button>
           {hasActiveFilters && (
             <button type="button" className="canonical-reset" onClick={() => resetFilters(false)}>
-              Сбросить фильтры
+              <HugeiconsIcon icon={FilterResetIcon} size={17} aria-hidden="true" />
+              <span>Сбросить фильтры</span>
             </button>
           )}
         </div>

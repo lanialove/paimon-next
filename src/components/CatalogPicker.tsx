@@ -13,6 +13,7 @@ export type CatalogPickerOption = {
 export function CatalogPicker({
   label,
   value,
+  values,
   options,
   icon,
   searchable = false,
@@ -21,9 +22,11 @@ export function CatalogPicker({
   disabled = false,
   sort = false,
   onChange,
+  onToggle,
 }: {
   label: string;
-  value: string;
+  value?: string;
+  values?: string[];
   options: CatalogPickerOption[];
   icon: IconSvgElement;
   searchable?: boolean;
@@ -32,21 +35,37 @@ export function CatalogPicker({
   disabled?: boolean;
   sort?: boolean;
   onChange: (value: string) => void;
+  onToggle?: (value: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const term = deferredQuery.trim().toLocaleLowerCase('ru');
-  const selection = value ? options.find(option => option.value === value)?.label ?? value : '';
+  const multiple = Array.isArray(values) && Boolean(onToggle);
+  const activeCount = multiple ? values.length : value ? 1 : 0;
+  const singleSelection = !multiple && value ? options.find(option => option.value === value)?.label ?? value : '';
+  const multiSelection = multiple
+    ? values.length === 1
+      ? options.find(option => option.value === values[0])?.label ?? values[0]
+      : values.length > 1
+        ? `${label} (${values.length})`
+        : ''
+    : '';
+  const selection = multiple ? multiSelection : singleSelection;
   const visibleOptions = useMemo(
     () => (term ? options.filter(option => option.label.toLocaleLowerCase('ru').includes(term)) : options),
     [options, term],
   );
 
+  function isSelected(optionValue: string) {
+    if (multiple) return optionValue === '' ? values.length === 0 : values.includes(optionValue);
+    return optionValue === (value ?? '');
+  }
+
   return (
     <Popover.Root onOpenChange={open => { if (open) setQuery(''); }}>
       <Popover.Trigger
         className="catalog-picker"
-        data-active={(!sort && Boolean(value)) || undefined}
+        data-active={(!sort && activeCount > 0) || undefined}
         disabled={disabled}
         aria-label={selection ? `${label}: ${selection}` : label}
       >
@@ -57,7 +76,7 @@ export function CatalogPicker({
       <Popover.Portal>
         <Popover.Positioner className="catalog-picker-position" sideOffset={8} align={sort ? 'end' : 'start'} collisionPadding={16}>
           <Popover.Popup className="catalog-picker-popup">
-            <Popover.Title className="catalog-picker-heading">{label}</Popover.Title>
+            <Popover.Title className="sr-only">{label}</Popover.Title>
             {searchable && (
               <div className="catalog-submenu-search">
                 <HugeiconsIcon icon={Search01Icon} size={17} aria-hidden="true" />
@@ -71,18 +90,36 @@ export function CatalogPicker({
               </div>
             )}
             <div className="catalog-picker-options">
-              {visibleOptions.map(option => (
-                <Popover.Close
-                  key={option.value}
-                  className="catalog-picker-option"
-                  aria-pressed={option.value === value}
-                  onClick={() => onChange(option.value)}
-                >
-                  {option.leading}
-                  <span>{option.label}</span>
-                  {option.value === value && <HugeiconsIcon icon={Tick02Icon} size={17} aria-hidden="true" />}
-                </Popover.Close>
-              ))}
+              {visibleOptions.map(option => {
+                const selected = isSelected(option.value);
+                if (multiple && option.value !== '') {
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className="catalog-picker-option"
+                      aria-pressed={selected}
+                      onClick={() => onToggle!(option.value)}
+                    >
+                      {option.leading}
+                      <span>{option.label}</span>
+                      {selected && <HugeiconsIcon icon={Tick02Icon} size={17} className="catalog-picker-check" aria-hidden="true" />}
+                    </button>
+                  );
+                }
+                return (
+                  <Popover.Close
+                    key={option.value}
+                    className="catalog-picker-option"
+                    aria-pressed={selected}
+                    onClick={() => onChange(!multiple && !sort && option.value && option.value === value ? '' : option.value)}
+                  >
+                    {option.leading}
+                    <span>{option.label}</span>
+                    {selected && <HugeiconsIcon icon={Tick02Icon} size={17} className="catalog-picker-check" aria-hidden="true" />}
+                  </Popover.Close>
+                );
+              })}
               {!visibleOptions.length && <p className="catalog-picker-empty">{emptyText}</p>}
             </div>
           </Popover.Popup>

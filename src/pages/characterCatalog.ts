@@ -22,7 +22,7 @@ export interface CharacterCatalogFilters {
   game: string;
   availability: string;
   region: string;
-  element: string;
+  element: string | string[];
 }
 
 const MONTHS_RU = [
@@ -58,6 +58,9 @@ export function filterCanonicalCharacters(
   filters: CharacterCatalogFilters,
 ) {
   const term = filters.query.trim().toLocaleLowerCase('ru');
+  const selectedElements = Array.isArray(filters.element)
+    ? filters.element.filter(Boolean)
+    : filters.element ? [filters.element] : [];
   return characters.filter(character => {
     if (term && ![character.name, characterGameName(character.game), character.region.name,
       character.element.name, ...character.affiliations.map(item => item.name)]
@@ -65,7 +68,7 @@ export function filterCanonicalCharacters(
     if (filters.game && character.game !== filters.game) return false;
     if (filters.availability && character.availability !== filters.availability) return false;
     if (filters.region && character.region.id !== filters.region) return false;
-    if (filters.element && character.element.id !== filters.element) return false;
+    if (selectedElements.length && !selectedElements.includes(character.element.id)) return false;
     return true;
   }).sort((left, right) => left.name.localeCompare(right.name, 'ru') || left.id.localeCompare(right.id));
 }
