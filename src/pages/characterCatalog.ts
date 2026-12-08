@@ -74,7 +74,7 @@ export function selectCanonicalCharacters(
   characters: CanonicalCharacter[],
   filters: CharacterCatalogFilters,
   linkedIds: ReadonlySet<string>,
-  showAll: boolean,
+  showAll = true,
 ) {
   return filterCanonicalCharacters(characters, filters)
     .filter(character => showAll || linkedIds.has(character.id))

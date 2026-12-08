@@ -28,6 +28,7 @@ import {
   characterBirthday,
   characterGameName,
   collectCharacterMetadata,
+  filterCanonicalCharacters,
   groupCanonicalCharacters,
   selectCanonicalCharacters,
   knownMetadata,
@@ -122,10 +123,15 @@ export function CharactersPage() {
     region: searchParams.get('region') ?? '',
     element: searchParams.get('element') ?? '',
   };
-  const showAll = searchParams.get('all') === '1';
+  const onlyLinked = searchParams.get('linked') === '1';
+  const showAll = !onlyLinked;
   const found = useMemo(
     () => characters && linkedIds ? selectCanonicalCharacters(characters, filters, linkedIds, showAll) : undefined,
     [characters, linkedIds, searchParams],
+  );
+  const fullCatalogMatches = useMemo(
+    () => characters && onlyLinked ? filterCanonicalCharacters(characters, filters).length : 0,
+    [characters, onlyLinked, searchParams],
   );
   const games = useMemo(() => groupCanonicalCharacters(characters ?? []).map(section => section.game), [characters]);
   const sections = useMemo(() => found ? groupCanonicalCharacters(found) : [], [found]);
@@ -149,7 +155,7 @@ export function CharactersPage() {
     return () => { active = false; };
   }, [attempt]);
 
-  function update(key: 'q' | 'game' | 'type' | 'region' | 'element' | 'all', value: string) {
+  function update(key: 'q' | 'game' | 'type' | 'region' | 'element' | 'linked', value: string) {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value);
     else next.delete(key);
@@ -186,8 +192,8 @@ export function CharactersPage() {
           </button>)}
         </div>
         <div className="canonical-filters" role="group" aria-label="Фильтры персонажей">
-          <button type="button" className="canonical-show-all" aria-pressed={showAll} disabled={!found} onClick={() => update('all', showAll ? '' : '1')}>
-            {showAll ? 'Только привязанные' : 'Показать всех персонажей'}
+          <button type="button" className="canonical-show-all" aria-pressed={onlyLinked} disabled={!found} onClick={() => update('linked', onlyLinked ? '' : '1')}>
+            Только привязанные
           </button>
           <label><span className="sr-only">Тип персонажа</span><select aria-label="Тип персонажа" value={filters.availability} disabled={!characters} onChange={event => update('type', event.target.value)}>
             <option value="">Все типы</option>{Object.entries(AVAILABILITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -204,7 +210,7 @@ export function CharactersPage() {
 
       <div className="canonical-results-bar">
         <p>{found ? charactersCount(found.length) : !failed && <Skeleton width="8rem" height="1.1rem" />}</p>
-        {found && <span>{showAll ? 'Полный каталог, привязанные первыми' : 'Привязаны к игрокам'}</span>}
+        {found && <span>{onlyLinked ? 'Только привязанные к игрокам' : 'Полный каталог, привязанные первыми'}</span>}
       </div>
 
       {failed ? <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} />
@@ -230,9 +236,18 @@ export function CharactersPage() {
               </li>;
             })}
           </ul>
-        </section>)}</div> : <div className="canonical-message"><h2>{hasFilters ? 'Персонажи не найдены' : 'Пока нет привязанных персонажей'}</h2><p>{hasFilters ? 'Попробуйте изменить запрос или снять фильтры.' : 'Можно открыть полный игровой каталог.'}</p>{hasFilters
-          ? <button type="button" onClick={reset}>Сбросить фильтры</button>
-          : !showAll && <button type="button" onClick={() => update('all', '1')}>Показать всех персонажей</button>}</div>}
+        </section>)}</div> : <div className="canonical-message">
+          <h2>{onlyLinked ? 'Нет привязанных персонажей' : 'Персонажи не найдены'}</h2>
+          <p>{onlyLinked
+            ? fullCatalogMatches > 0
+              ? `В полном каталоге есть ${charactersCount(fullCatalogMatches)}, но они пока не привязаны к игрокам.`
+              : hasFilters ? 'По этим фильтрам среди привязанных никого нет.' : 'Можно открыть полный игровой каталог.'
+            : 'Попробуйте изменить запрос или снять фильтры.'}</p>
+          <div className="canonical-message-actions">
+            {onlyLinked && <button type="button" onClick={() => update('linked', '')}>Показать всех персонажей</button>}
+            {hasFilters && <button type="button" onClick={reset}>Сбросить фильтры</button>}
+          </div>
+        </div>}
     </main>
   );
 }

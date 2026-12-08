@@ -222,9 +222,11 @@ a.canonical-card:is(:hover, :focus-visible) { transform: translateY(-3px); backg
 .canonical-message h1 { font-size: var(--text-2xl); }
 .canonical-message h2 { font-size: var(--text-xl); }
 .canonical-message p { margin: 0.75rem 0 0; }
+.canonical-message-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.25rem; }
 .canonical-message button,
-.canonical-message > a { display: inline-flex; align-items: center; margin-top: 1.25rem; padding: 0.6rem 1.25rem; }
-.canonical-message > a { min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--heading); }
+.canonical-message > a { display: inline-flex; align-items: center; padding: 0.6rem 1.25rem; }
+.canonical-message > a { margin-top: 1.25rem; min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--heading); }
+.canonical-message button:hover { background: var(--hover); }
 
 .character-detail-page { width: min(68rem, calc(100% - 2 * var(--gutter))); padding-top: calc(var(--nav-top) + var(--nav-height) + clamp(1rem, 3vw, 3rem)); }
 .character-back {
