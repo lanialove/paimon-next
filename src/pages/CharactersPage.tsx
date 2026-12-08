@@ -14,6 +14,7 @@ import {
   Layers01Icon,
   Location01Icon,
   Search01Icon,
+  SortByDown01Icon,
   SparklesIcon,
   UserCircleIcon,
   UserStar01Icon,
@@ -39,11 +40,20 @@ import {
   collectCharacterMetadata,
   filterCanonicalCharacters,
   groupCanonicalCharacters,
+  normalizeCharacterSort,
   selectCanonicalCharacters,
   knownMetadata,
+  type CharacterSort,
 } from './characterCatalog';
 import { GameMark } from './CalendarGameMark';
 import './characters.css';
+
+const SORT_OPTIONS: { value: CharacterSort; label: string }[] = [
+  { value: 'name-asc', label: 'По имени, А–Я' },
+  { value: 'name-desc', label: 'По имени, Я–А' },
+  { value: 'linked', label: 'Сначала привязанные' },
+  { value: 'rarity', label: 'По редкости' },
+];
 
 const plural = new Intl.PluralRules('ru');
 const characterNouns = { one: 'персонаж', few: 'персонажа', many: 'персонажей', other: 'персонажей' } as const;
@@ -157,8 +167,9 @@ export function CharactersPage() {
   };
   const onlyLinked = searchParams.get('linked') === '1';
   const showAll = !onlyLinked;
+  const sortFilter = normalizeCharacterSort(searchParams.get('sort'));
   const found = useMemo(
-    () => characters && linkedIds ? selectCanonicalCharacters(characters, filters, linkedIds, showAll) : undefined,
+    () => characters && linkedIds ? selectCanonicalCharacters(characters, filters, linkedIds, showAll, sortFilter) : undefined,
     [characters, linkedIds, searchParams],
   );
   const fullCatalogMatches = useMemo(
@@ -219,7 +230,7 @@ export function CharactersPage() {
     return () => { active = false; };
   }, [attempt]);
 
-  function update(key: 'q' | 'game' | 'type' | 'region' | 'linked', value: string) {
+  function update(key: 'q' | 'game' | 'type' | 'region' | 'linked' | 'sort', value: string) {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value);
     else next.delete(key);
@@ -313,6 +324,8 @@ export function CharactersPage() {
             <HugeiconsIcon icon={UserStar01Icon} size={17} aria-hidden="true" />
             <span>Только привязанные</span>
           </button>
+          <CatalogPicker label="Сортировка" value={sortFilter} options={SORT_OPTIONS} icon={SortByDown01Icon} sort
+            disabled={!characters} onChange={sort => update('sort', sort === 'name-asc' ? '' : sort)} />
           {hasActiveFilters && (
             <button type="button" className="canonical-reset" onClick={() => resetFilters(false)}>
               <HugeiconsIcon icon={FilterResetIcon} size={17} aria-hidden="true" />

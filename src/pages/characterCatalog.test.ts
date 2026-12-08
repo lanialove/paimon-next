@@ -6,6 +6,7 @@ import {
   collectCharacterMetadata,
   filterCanonicalCharacters,
   groupCanonicalCharacters,
+  normalizeCharacterSort,
   selectCanonicalCharacters,
   knownMetadata,
 } from './characterCatalog';
@@ -53,6 +54,15 @@ describe('characterCatalog', () => {
     expect(selectCanonicalCharacters(items, filters, linked).map(item => item.id)).toEqual(['unowned', 'linked-first', 'linked-late']);
     expect(selectCanonicalCharacters(items, filters, linked, false).map(item => item.id)).toEqual(['linked-first', 'linked-late']);
     expect(selectCanonicalCharacters(items, filters, linked, true).map(item => item.id)).toEqual(['unowned', 'linked-first', 'linked-late']);
+    expect(selectCanonicalCharacters(items, filters, linked, true, 'name-desc').map(item => item.id)).toEqual(['linked-late', 'linked-first', 'unowned']);
+    expect(selectCanonicalCharacters(items, filters, linked, true, 'linked').map(item => item.id)).toEqual(['linked-first', 'linked-late', 'unowned']);
+    expect(selectCanonicalCharacters([
+      character('four', { name: 'Ааа', rarity: 4 }),
+      character('five', { name: 'Ббб', rarity: 5 }),
+      character('none', { name: 'Ввв' }),
+    ], filters, linked, true, 'rarity').map(item => item.id)).toEqual(['five', 'four', 'none']);
+    expect(normalizeCharacterSort('unknown')).toBe('name-asc');
+    expect(normalizeCharacterSort('rarity')).toBe('rarity');
   });
 
   it('groups results in the calendar game order', () => {

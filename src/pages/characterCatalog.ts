@@ -73,14 +73,33 @@ export function filterCanonicalCharacters(
   }).sort((left, right) => left.name.localeCompare(right.name, 'ru') || left.id.localeCompare(right.id));
 }
 
+export type CharacterSort = 'name-asc' | 'name-desc' | 'linked' | 'rarity';
+
+export function normalizeCharacterSort(value: string | null): CharacterSort {
+  return value === 'name-desc' || value === 'linked' || value === 'rarity' ? value : 'name-asc';
+}
+
 export function selectCanonicalCharacters(
   characters: CanonicalCharacter[],
   filters: CharacterCatalogFilters,
   linkedIds: ReadonlySet<string>,
   showAll = true,
+  sort: CharacterSort = 'name-asc',
 ) {
-  return filterCanonicalCharacters(characters, filters)
+  const filtered = filterCanonicalCharacters(characters, filters)
     .filter(character => showAll || linkedIds.has(character.id));
+  if (sort === 'name-desc') {
+    return [...filtered].sort((left, right) => right.name.localeCompare(left.name, 'ru') || left.id.localeCompare(right.id));
+  }
+  if (sort === 'linked') {
+    return [...filtered].sort((left, right) => Number(linkedIds.has(right.id)) - Number(linkedIds.has(left.id)) ||
+      left.name.localeCompare(right.name, 'ru') || left.id.localeCompare(right.id));
+  }
+  if (sort === 'rarity') {
+    return [...filtered].sort((left, right) => (right.rarity ?? -1) - (left.rarity ?? -1) ||
+      left.name.localeCompare(right.name, 'ru') || left.id.localeCompare(right.id));
+  }
+  return filtered;
 }
 
 export function groupCanonicalCharacters(characters: CanonicalCharacter[]) {
