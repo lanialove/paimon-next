@@ -81,9 +81,9 @@ export function CatalogPicker({
 
   return (
     <Popover.Root onOpenChange={open => { if (open) setQuery(''); }}>
-      {showClear ? (
-        <span className="catalog-picker-group">
-          {trigger}
+      <span className="catalog-picker-group" data-clearable={showClear || undefined}>
+        {trigger}
+        {showClear && (
           <button
             type="button"
             className="catalog-picker-clear"
@@ -93,8 +93,8 @@ export function CatalogPicker({
           >
             <HugeiconsIcon icon={Cancel01Icon} size={14} aria-hidden="true" />
           </button>
-        </span>
-      ) : trigger}
+        )}
+      </span>
       <Popover.Portal>
         <Popover.Positioner className="catalog-picker-position" sideOffset={8} align={sort ? 'end' : 'start'} collisionPadding={16}>
           <Popover.Popup className="catalog-picker-popup">
