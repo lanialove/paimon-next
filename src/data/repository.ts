@@ -11,10 +11,12 @@ export const repository: PaimonRepository = {
   ...api,
   listBotCommands,
   async listCalendarEvents() {
-    const [events, birthdays] = await Promise.all([
-      import('./liveCalendar').then(module => module.listLiveCalendarEvents()), api.listCalendarBirthdays(),
+    const [events, birthdays, streams] = await Promise.all([
+      import('./liveCalendar').then(module => module.listLiveCalendarEvents()),
+      api.listCalendarBirthdays(),
+      api.listCalendarStreams().catch(() => []),
     ]);
-    return [...events, ...birthdays];
+    return [...events, ...birthdays, ...streams];
   },
   async getCalendarVersion(game, date, bannerVersion) {
     const { getCalendarVersion } = await import('./liveCalendar');

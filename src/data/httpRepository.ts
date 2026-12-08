@@ -50,6 +50,7 @@ export type PublicApiRepository = Pick<PaimonRepository,
   | 'getTierlist'
   | 'search'> & {
   listCalendarBirthdays(): Promise<CalendarEvent[]>;
+  listCalendarStreams(): Promise<CalendarEvent[]>;
 };
 
 type BirthdayKind = 'player_birthday' | 'character_birthday';
@@ -61,6 +62,14 @@ type ApiBirthday = Pick<CalendarEvent, 'id' | 'title' | 'start' | 'end'> & {
   characterSlug?: string | null;
   href?: string | null;
   image?: string | null;
+};
+
+type ApiStream = Pick<CalendarEvent, 'id' | 'title' | 'start' | 'end'> & {
+  kind: 'stream';
+  gameName?: string | null;
+  gameCode?: string | null;
+  description?: string | null;
+  href?: string | null;
 };
 
 const birthdayGames: Record<string, string> = {
@@ -442,6 +451,23 @@ export function createApiRepository(origin: string): PublicApiRepository {
     async search(query) {
       const result = await request<SearchResponse>(baseUrl, '/search?q=' + encodeURIComponent(query));
       return { query: result.query ?? query, groups: result.groups ?? {} };
+    },
+    async listCalendarStreams() {
+      const items = await request<ApiStream[]>(
+        baseUrl,
+        '/calendar/events?type=stream&date_from=2000-01-01&date_to=2100-12-31',
+        AbortSignal.timeout(4500),
+      );
+      return items.filter(item => item.kind === 'stream').map(item => ({
+        id: item.id,
+        kind: 'stream' as const,
+        title: item.title,
+        start: item.start,
+        end: item.end,
+        game: (item.gameCode ? birthdayGames[item.gameCode] : undefined) ?? item.gameName ?? undefined,
+        description: item.description ?? undefined,
+        href: item.href ?? undefined,
+      }));
     },
     async listCalendarBirthdays() {
       const kinds: BirthdayKind[] = ['player_birthday', 'character_birthday'];

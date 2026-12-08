@@ -202,6 +202,23 @@ describe('createApiRepository', () => {
     expect(birthdays.find(item => item.id === 'custom')?.href).toBe('/character-cards/8');
   });
 
+  it('loads manual streams with their game and source link', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response([{
+      id: 'game-4', kind: 'stream', title: 'Специальная программа',
+      start: '2026-12-18', end: '2026-12-18', gameCode: 'hsr',
+      description: 'Новости версии', href: 'https://www.youtube.com/watch?v=test',
+    }]));
+    vi.stubGlobal('fetch', fetchMock);
+    const api = createApiRepository('https://murrlestia.ru/api/v1');
+
+    await expect(api.listCalendarStreams()).resolves.toEqual([{
+      id: 'game-4', kind: 'stream', title: 'Специальная программа',
+      start: '2026-12-18', end: '2026-12-18', game: 'Honkai: Star Rail',
+      description: 'Новости версии', href: 'https://www.youtube.com/watch?v=test',
+    }]);
+    expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('type')).toBe('stream');
+  });
+
   it('uses the public search endpoint and preserves the backend links', async () => {
     const fetchMock = vi.fn().mockResolvedValue(response({ query: 'pa', groups: {
       players: [{ kind: 'player', id: '1', title: 'Player', href: '/users/1' }],

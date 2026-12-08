@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   changeStaffPassword, createStaffPreauth, staffLogin, type StaffSession,
@@ -23,10 +23,12 @@ export function StaffLogin({ onAuthenticated }: { onAuthenticated: () => Promise
   const [preauth, setPreauth] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const preauthRequest = useRef<ReturnType<typeof createStaffPreauth> | null>(null);
 
   useEffect(() => {
     let active = true;
-    createStaffPreauth().then(token => {
+    preauthRequest.current ??= createStaffPreauth();
+    preauthRequest.current.then(token => {
       if (active) setPreauth(token.preauthToken);
     }).catch((reason: unknown) => {
       if (active) setError(reason instanceof Error ? reason.message : 'Не удалось подготовить вход');
