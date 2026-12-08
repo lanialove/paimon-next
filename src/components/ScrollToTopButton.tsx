@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { AnchorIcon } from '@hugeicons/core-free-icons';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { CONTROL_SPRING, SITE_EASE } from './siteMotion';
 import './scroll-to-top.css';
 
 export function ScrollToTopButton() {
@@ -64,11 +65,12 @@ export function ScrollToTopButton() {
             aria-label="Наверх"
             title="Наверх"
             onClick={scrollToTop}
-            initial={reduced ? false : { opacity: 0, y: 12, scale: 0.92 }}
+            initial={reduced ? false : { opacity: 0, y: 14, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.92 }}
-            transition={reduced ? { duration: 0 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            whileTap={reduced ? undefined : { scale: 0.94 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.92 }}
+            transition={reduced ? { duration: 0 } : { duration: 0.28, ease: SITE_EASE }}
+            whileTap={reduced ? undefined : { scale: 0.94, transition: CONTROL_SPRING }}
+            data-motion-control=""
           >
             <HugeiconsIcon icon={AnchorIcon} size={20} aria-hidden="true" />
           </motion.button>

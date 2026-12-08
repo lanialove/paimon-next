@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   AlertCircleIcon,
@@ -11,6 +12,20 @@ import {
   Target02Icon,
   UserGroupIcon,
 } from '@hugeicons/core-free-icons';
+import {
+  CARD_SPRING,
+  CARD_VIEWPORT,
+  CONTROL_SPRING,
+  MEDIA_SPRING,
+  cardHoverVariants,
+  cardReveal,
+  detailPortraitReveal,
+  mediaZoomVariants,
+  sectionReveal,
+  tapMotion,
+  toolbarReveal,
+  useHoverNudge,
+} from '../components/siteMotion';
 import { repository } from '../data/repository';
 import type { CalendarBannerItem, CalendarEvent, CalendarVersion } from '../data/types';
 import { CALENDAR_REFRESH_MS } from '../data/liveCalendar';
@@ -23,6 +38,11 @@ import { formatCalendarDate, formatCalendarRange } from './calendarLayout';
 import { calendarBannerTitle, calendarListSections, calendarTiming, calendarVersionProgress, groupCalendarBanners, calendarActivityGroup, type CalendarSection } from './calendarListLayout';
 import './game-picker.css';
 import './calendar-list.css';
+
+const MotionLink = motion.create(Link);
+const calendarCardVariants = cardHoverVariants(-3);
+const birthdayCardVariants = cardHoverVariants(-2);
+const coverZoomVariants = mediaZoomVariants(1.04);
 
 const endDateTime = new Intl.DateTimeFormat('ru', { dateStyle: 'long', timeStyle: 'short' });
 
@@ -39,6 +59,8 @@ const sectionIcons = {
 export function CalendarVersionTile({ game, date, bannerVersion, events, onShowBanners }: {
   game: string; date: string; bannerVersion?: string; events: CalendarEvent[]; onShowBanners: () => void;
 }) {
+  const reduced = useReducedMotion();
+  const { hoverProps, nudgeAnimate } = useHoverNudge(reduced, 3);
   const key = `${date}:${bannerVersion ?? ''}`;
   const [state, setState] = useState<{ key: string; data: CalendarVersion | null }>();
   const [brokenCovers, setBrokenCovers] = useState<string[]>([]);
@@ -62,7 +84,7 @@ export function CalendarVersionTile({ game, date, bannerVersion, events, onShowB
   const percent = remaining === undefined ? undefined : Math.ceil(remaining * 100);
   const banners = events.filter(event => event.game === game && event.kind === 'banner' && event.end >= date && (!event.banner?.version || event.banner.version === version.version));
   const hasOverview = !!version.summary || !!version.sourceUrl || banners.length > 0 || (!!version.start && !!version.end);
-  return <section className="calendar-versions" aria-label="Текущая версия">
+  return <motion.section className="calendar-versions" aria-label="Текущая версия" {...detailPortraitReveal(reduced)}>
     <div ref={measureCard} className="calendar-version card-surface" data-has-art={!!cover || undefined}>
       {cover ? <span className="calendar-version-art" aria-hidden="true">
         <SmoothImage key={cover} src={cover} alt="" priority referrerPolicy="no-referrer" skeletonShape="inherit"
@@ -74,7 +96,7 @@ export function CalendarVersionTile({ game, date, bannerVersion, events, onShowB
             {version.title ? <span className="calendar-version-number"><span className="sr-only">Версия </span>{version.version}</span> : null}
             <strong className="calendar-version-title">{version.title ?? `Версия ${version.version}`}</strong>
           </span>
-          {hasOverview ? <button type="button" className="button button-light calendar-version-more" aria-haspopup="dialog" onClick={() => setOpenVersion(version.version)}><span>Подробнее</span><HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" /></button> : null}
+          {hasOverview ? <motion.button type="button" className="button button-light calendar-version-more" aria-haspopup="dialog" data-motion-control="" onClick={() => setOpenVersion(version.version)} {...hoverProps} {...tapMotion(reduced)}><span>Подробнее</span><motion.span style={{ display: 'inline-flex' }} animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true"><HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" /></motion.span></motion.button> : null}
         </span>
         {remaining !== undefined && version.end ? <span className="calendar-version-progress">
           <span className="calendar-version-track" role="progressbar"
@@ -85,20 +107,22 @@ export function CalendarVersionTile({ game, date, bannerVersion, events, onShowB
         </span> : null}
       </span>
     </div>
-    {openVersion === version.version && hasOverview ? <CalendarDetailDialog
-      title={version.title ?? `Версия ${version.version}`}
-      date={version.start && version.end ? formatCalendarRange(version.start, version.end) : undefined}
-      images={[cover, version.imageFallback]} onClose={() => setOpenVersion(undefined)}>
-      {version.summary && <p className="calendar-detail-description">{version.summary}</p>}
-      {(banners.length > 0 || version.sourceUrl) && <div className="calendar-detail-actions">
-        {banners.length > 0 && <button type="button" className="button button-light calendar-detail-cta" onClick={() => {
-          setOpenVersion(undefined);
-          onShowBanners();
-        }}>К баннерам <HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" /></button>}
-        {version.sourceUrl && <a className="calendar-detail-link calendar-detail-link--source" href={version.sourceUrl} target="_blank" rel="noreferrer" aria-label="Открыть подробности обновления на HoYoLAB">Hoyolab</a>}
-      </div>}
-    </CalendarDetailDialog> : null}
-  </section>;
+    <AnimatePresence>
+      {openVersion === version.version && hasOverview ? <CalendarDetailDialog
+        title={version.title ?? `Версия ${version.version}`}
+        date={version.start && version.end ? formatCalendarRange(version.start, version.end) : undefined}
+        images={[cover, version.imageFallback]} onClose={() => setOpenVersion(undefined)}>
+        {version.summary && <p className="calendar-detail-description">{version.summary}</p>}
+        {(banners.length > 0 || version.sourceUrl) && <div className="calendar-detail-actions">
+          {banners.length > 0 && <button type="button" className="button button-light calendar-detail-cta" onClick={() => {
+            setOpenVersion(undefined);
+            onShowBanners();
+          }}>К баннерам <HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" /></button>}
+          {version.sourceUrl && <a className="calendar-detail-link calendar-detail-link--source" href={version.sourceUrl} target="_blank" rel="noreferrer" aria-label="Открыть подробности обновления на HoYoLAB">Hoyolab</a>}
+        </div>}
+      </CalendarDetailDialog> : null}
+    </AnimatePresence>
+  </motion.section>;
 }
 
 function bannerGroupName(game?: string) {
@@ -112,22 +136,24 @@ export function CalendarGamePicker({ games, selectedGame, onSelect }: {
   selectedGame: string;
   onSelect: (game: string) => void;
 }) {
+  const reduced = useReducedMotion();
   if (!games.length) return null;
   return (
-    <div className="calendar-game-picker" role="group" aria-label="Выбор игры">
+    <motion.div className="calendar-game-picker" role="group" aria-label="Выбор игры" {...toolbarReveal(reduced, 0)}>
       {games.map(game => (
-        <button
+        <motion.button
           key={game}
           type="button"
           className={'calendar-game-choice' + (selectedGame === game ? ' is-selected' : '')}
           aria-pressed={selectedGame === game}
           onClick={() => onSelect(game)}
+          {...tapMotion(reduced)}
         >
           <GameMark name={game} />
           <span>{game}</span>
-        </button>
+        </motion.button>
       ))}
-    </div>
+    </motion.div>
   );
 }
 
@@ -164,6 +190,7 @@ function CalendarBannerGroup({ group, showTiming, openedId, openedItemId, onOpen
       && (!event.banner?.version || !candidate.event.banner?.version || event.banner.version === candidate.event.banner.version)) : undefined;
     if (weapon) assigned.add(weapon.item);
     return <CharacterBanner key={`${event.id}:${hero?.id ?? ''}`} event={event} hero={hero} single={single} singleHero={singleHero} weapon={weapon}
+      index={index}
       open={openedId === event.id && (!openedItemId || openedItemId === hero?.id)}
       weaponOpen={openedId === weapon?.event.id && !!weapon && (!openedItemId || openedItemId === weapon.item.id)} onOpen={onOpen} />;
   });
@@ -177,11 +204,23 @@ function CalendarBannerGroup({ group, showTiming, openedId, openedItemId, onOpen
   const lineups = [...previews, ...group.filter(entry => entry.section === 'other').map(entry => ({ ...entry, preview: undefined }))];
   return <div className="calendar-wish-group" data-single-hero={singleHero || undefined}>
     {cards.length > 0 && <div className="calendar-wish-heroes" data-three={cards.length === 3 || undefined}>{cards}</div>}
-    {lineups.length > 0 && <ul className="calendar-wish-others calendar-wish-equipment">{lineups.map(({ event, section, timing, preview }) =>
-      <li key={event.id}><CalendarCard event={event} section={section} timing={timing} preview={preview}
-        open={openedId === event.id && !openedItemId} onOpen={onOpen} hideTiming /></li>)}</ul>}
+    {lineups.length > 0 && <ul className="calendar-wish-others calendar-wish-equipment">{lineups.map(({ event, section, timing, preview }, index) =>
+      <CalendarCardItem key={event.id} event={event} section={section} timing={timing} preview={preview} index={index}
+        open={openedId === event.id && !openedItemId} onOpen={onOpen} hideTiming />)}</ul>}
     {showTiming && <div className="calendar-wish-timing"><CardTiming timing={first.timing} date={first.event.start} end={first.event.end} endsAt={first.event.endsAt} /></div>}
   </div>;
+}
+
+function CalendarCardItem({ event, section, timing, open, onOpen, preview, hideTiming = false, index = 0 }: {
+  event: CalendarEvent; section: CalendarSection; timing: ReturnType<typeof calendarTiming>;
+  open: boolean; onOpen: OpenCalendarEvent; preview?: CalendarBannerItem[]; hideTiming?: boolean; index?: number;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.li {...cardReveal(reduced, index, 2)}>
+      <CalendarCard event={event} section={section} timing={timing} preview={preview} open={open} onOpen={onOpen} hideTiming={hideTiming} />
+    </motion.li>
+  );
 }
 
 export function CalendarListSections({ sections, openedId, openedItemId, onOpen, portrait }: {
@@ -191,6 +230,7 @@ export function CalendarListSections({ sections, openedId, openedItemId, onOpen,
   onOpen: OpenCalendarEvent;
   portrait: (event: CalendarEvent) => string | undefined;
 }) {
+  const reduced = useReducedMotion();
   const banners = sections.filter(section => ['character', 'weapon', 'other'].includes(section.id))
     .flatMap(section => section.items.map(item => ({ ...item, section: section.id })));
   const game = banners[0]?.event.game;
@@ -204,14 +244,12 @@ export function CalendarListSections({ sections, openedId, openedItemId, onOpen,
   const challenges = activities.filter(item => calendarActivityGroup(item.event, item.section) === 'challenge');
   const streams = activities.filter(item => item.section === 'stream');
   const birthdays = activities.filter(item => item.section === 'birthday');
-  const render = (item: typeof banners[number]) => (
-    <li key={item.event.id}>
-      <CalendarCard event={item.event} section={item.section} timing={item.timing}
-        open={openedId === item.event.id} onOpen={onOpen} />
-    </li>
+  const render = (item: typeof banners[number], index: number) => (
+    <CalendarCardItem key={item.event.id} event={item.event} section={item.section} timing={item.timing} index={index}
+      open={openedId === item.event.id} onOpen={onOpen} />
   );
   return <>
-    {banners.length ? <section className="calendar-card-section" data-section="banners" id="calendar-banners" tabIndex={-1}><h2>{wishHeading}</h2>
+    {banners.length ? <motion.section className="calendar-card-section" data-section="banners" id="calendar-banners" tabIndex={-1} {...sectionReveal(reduced, 0, { viewport: CARD_VIEWPORT })}><h2>{wishHeading}</h2>
       {phases.map(phase => {
         const [first] = phase;
         const windows = zenless ? groupCalendarBanners(phase) : [phase];
@@ -222,30 +260,32 @@ export function CalendarListSections({ sections, openedId, openedItemId, onOpen,
           {sharedStart && <div className="calendar-wish-timing"><CardTiming timing={first.timing} date={first.event.start} end={first.event.end} endsAt={first.event.endsAt} /></div>}
         </div>;
       })}
-    </section> : null}
-    {events.length ? <section className="calendar-card-section" data-section="activities"><h2>Ивенты</h2><ul className="calendar-card-grid calendar-activity-grid">{events.map(render)}</ul></section> : null}
-    {challenges.length ? <section className="calendar-card-section" data-section="challenges"><h2>Эндгейм</h2><ul className="calendar-card-grid calendar-challenge-grid">{challenges.map(render)}</ul></section> : null}
-    {cardGame.length ? <section className="calendar-card-section" data-section="card-game"><h2>Священный призыв семерых</h2><ul className="calendar-card-grid calendar-tcg-grid">{cardGame.map(render)}</ul></section> : null}
-    {streams.length > 0 && <section className="calendar-card-section"><h2>Стримы</h2><ul className="calendar-card-grid calendar-activity-grid">{streams.map(render)}</ul></section>}
-    {birthdays.length > 0 && <section className="calendar-card-section"><h2>Ближайшие дни рождения</h2>
-      <ul className="calendar-birthdays">{birthdays.map(({ event }) => {
+    </motion.section> : null}
+    {events.length ? <motion.section className="calendar-card-section" data-section="activities" {...sectionReveal(reduced, 0, { viewport: CARD_VIEWPORT })}><h2>Ивенты</h2><ul className="calendar-card-grid calendar-activity-grid">{events.map(render)}</ul></motion.section> : null}
+    {challenges.length ? <motion.section className="calendar-card-section" data-section="challenges" {...sectionReveal(reduced, 0, { viewport: CARD_VIEWPORT })}><h2>Эндгейм</h2><ul className="calendar-card-grid calendar-challenge-grid">{challenges.map(render)}</ul></motion.section> : null}
+    {cardGame.length ? <motion.section className="calendar-card-section" data-section="card-game" {...sectionReveal(reduced, 0, { viewport: CARD_VIEWPORT })}><h2>Священный призыв семерых</h2><ul className="calendar-card-grid calendar-tcg-grid">{cardGame.map(render)}</ul></motion.section> : null}
+    {streams.length > 0 && <motion.section className="calendar-card-section" {...sectionReveal(reduced, 0, { viewport: CARD_VIEWPORT })}><h2>Стримы</h2><ul className="calendar-card-grid calendar-activity-grid">{streams.map(render)}</ul></motion.section>}
+    {birthdays.length > 0 && <motion.section className="calendar-card-section" {...sectionReveal(reduced, 0, { viewport: CARD_VIEWPORT })}><h2>Ближайшие дни рождения</h2>
+      <ul className="calendar-birthdays">{birthdays.map(({ event }, index) => {
         const avatar = portrait(event);
         const href = event.playerSlug ? '/users/' + event.playerSlug : event.href?.startsWith('/') ? event.href : undefined;
         const content = <>
           {avatar ? <SmoothImage framed frameClassName="calendar-birthday-avatar" skeletonShape="circle" src={avatar} alt="" /> : <HugeiconsIcon icon={BirthdayCakeIcon} size={32} />}
           <strong>{event.title}</strong><time dateTime={event.start}>{formatCalendarDate(event.start)}</time>
         </>;
-        return <li key={event.id}>{href
-          ? <Link to={href} className="calendar-birthday-row card-surface" ref={measureCard} aria-label={`${event.title}, открыть страницу`}>{content}</Link>
-          : <div className="calendar-birthday-row card-surface" ref={measureCard}>{content}</div>}</li>;
+        return <motion.li key={event.id} {...cardReveal(reduced, index, 3)}>{href
+          ? <MotionLink to={href} className="calendar-birthday-row card-surface" ref={measureCard} aria-label={`${event.title}, открыть страницу`}
+              initial="rest" whileHover={reduced ? undefined : 'hover'} whileTap={reduced ? undefined : 'tap'} variants={birthdayCardVariants} transition={CARD_SPRING}>{content}</MotionLink>
+          : <div className="calendar-birthday-row card-surface" ref={measureCard}>{content}</div>}</motion.li>;
       })}</ul>
-    </section>}
+    </motion.section>}
   </>;
 }
 
-function CharacterBanner({ event, hero, single, singleHero, weapon, open, weaponOpen, onOpen }: {
-  event: CalendarEvent; hero?: CalendarBannerItem; single: boolean; singleHero: boolean; weapon?: BannerEquipment; open: boolean; weaponOpen: boolean; onOpen: OpenCalendarEvent;
+function CharacterBanner({ event, hero, single, singleHero, weapon, index = 0, open, weaponOpen, onOpen }: {
+  event: CalendarEvent; hero?: CalendarBannerItem; single: boolean; singleHero: boolean; weapon?: BannerEquipment; index?: number; open: boolean; weaponOpen: boolean; onOpen: OpenCalendarEvent;
 }) {
+  const reduced = useReducedMotion();
   const [failed, setFailed] = useState<string[]>([]);
   const official = single ? event.banner?.artwork : undefined;
   const splash = [hero?.illustration, hero?.illustrationFallback];
@@ -255,26 +295,33 @@ function CharacterBanner({ event, hero, single, singleHero, weapon, open, weapon
   const backdrop = singleHero && art && art !== official ? { '--calendar-wish-backdrop': `url(${JSON.stringify(art)})` } as CSSProperties : undefined;
   const weaponLabel = weapon?.item.kind === 'light_cone' ? 'открыть прыжок световых конусов'
     : weapon?.item.kind === 'w_engine' ? 'открыть поиск амплификаторов' : 'открыть молитву оружия';
-  return <div ref={measureCard} className="calendar-wish-hero card-surface" data-game={event.game} data-weapon={!!weapon || undefined}>
-    <button type="button" className="calendar-wish-character"
-      style={backdrop} aria-haspopup="dialog" aria-expanded={open} onClick={e => onOpen(event, e.currentTarget, single ? undefined : hero?.id)}>
-      {art && <SmoothImage key={art} src={art} alt="" className={art === official ? 'calendar-wish-official' : 'calendar-wish-render'}
-        loading="eager" priority={genshin} referrerPolicy="no-referrer" onError={() => setFailed(previous => [...previous, art])} />}
+  return <motion.div ref={measureCard} className="calendar-wish-hero card-surface" data-game={event.game} data-weapon={!!weapon || undefined}
+    {...cardReveal(reduced, index, 2)}>
+    <motion.button type="button" className="calendar-wish-character"
+      style={backdrop} aria-haspopup="dialog" aria-expanded={open}
+      initial="rest" whileHover={reduced ? undefined : 'hover'} whileTap={reduced ? undefined : 'tap'}
+      onClick={e => onOpen(event, e.currentTarget, single ? undefined : hero?.id)}>
+      {art && <motion.span className="calendar-wish-art-wrap" variants={coverZoomVariants} transition={MEDIA_SPRING} aria-hidden="true">
+        <SmoothImage key={art} src={art} alt="" className={art === official ? 'calendar-wish-official' : 'calendar-wish-render'}
+          loading="eager" priority={genshin} referrerPolicy="no-referrer" onError={() => setFailed(previous => [...previous, art])} />
+      </motion.span>}
       <span className="calendar-wish-character-name">{hero?.name ?? calendarBannerTitle(event)}</span>
-    </button>
-    {weapon && <button type="button" className="calendar-wish-weapon" aria-label={`${weapon.item.name}, ${weaponLabel}`}
-      aria-haspopup="dialog" aria-expanded={weaponOpen} onClick={e => onOpen(weapon.event, e.currentTarget, weapon.item.id)}>
+    </motion.button>
+    {weapon && <motion.button type="button" className="calendar-wish-weapon" aria-label={`${weapon.item.name}, ${weaponLabel}`}
+      aria-haspopup="dialog" aria-expanded={weaponOpen} {...tapMotion(reduced)}
+      onClick={e => onOpen(weapon.event, e.currentTarget, weapon.item.id)}>
       <CalendarBannerImage framed frameClassName="calendar-wish-weapon-image" skeletonShape="circle"
         sources={[weapon.item.image, weapon.item.imageFallback]} alt="" />
       <span className="calendar-wish-weapon-name">{weapon.item.name}</span>
-    </button>}
-  </div>;
+    </motion.button>}
+  </motion.div>;
 }
 
 function CalendarCard({ event, section, timing, open, onOpen, preview, hideTiming = false }: {
   event: CalendarEvent; section: CalendarSection; timing: ReturnType<typeof calendarTiming>;
   open: boolean; onOpen: OpenCalendarEvent; preview?: CalendarBannerItem[]; hideTiming?: boolean;
 }) {
+  const reduced = useReducedMotion();
   const [brokenCover, setBrokenCover] = useState<string>();
   const banner = event.banner;
   const title = calendarBannerTitle(event);
@@ -284,28 +331,33 @@ function CalendarCard({ event, section, timing, open, onOpen, preview, hideTimin
     const cast = section === 'weapon'
       ? (preview ?? weaponPreview(event))
       : (heroes.length ? heroes : banner.featured);
-    return <button type="button" className="calendar-lineup card-surface" data-lineup={section} ref={measureCard}
-      aria-haspopup="dialog" aria-expanded={open} onClick={e => onOpen(event, e.currentTarget)}>
+    return <motion.button type="button" className="calendar-lineup card-surface" data-lineup={section} ref={measureCard}
+      aria-haspopup="dialog" aria-expanded={open}
+      initial="rest" whileHover={reduced ? undefined : 'hover'} whileTap={reduced ? undefined : 'tap'}
+      variants={calendarCardVariants} transition={CARD_SPRING}
+      onClick={e => onOpen(event, e.currentTarget)}>
       <strong>{title}</strong>
       <span className="calendar-lineup-cast">{cast.map(item => <span className="calendar-lineup-member" key={item.kind + item.id}>
         <LineupArtwork item={illustrated.get(item.id) ?? item} />
         <span>{item.name}</span>
       </span>)}</span>
-    </button>;
+    </motion.button>;
   }
   const cover = event.image;
   const showCover = !!cover && cover !== brokenCover;
-  return <div ref={measureCard} className="calendar-card card-surface" data-section={section} data-layout={showCover ? 'showcase' : 'compact'}>
+  return <motion.div ref={measureCard} className="calendar-card card-surface" data-section={section} data-layout={showCover ? 'showcase' : 'compact'}
+    initial="rest" whileHover={reduced ? undefined : 'hover'} whileTap={reduced ? undefined : 'tap'}
+    variants={calendarCardVariants} transition={CARD_SPRING}>
     <button className="calendar-card-main" type="button" aria-haspopup="dialog" aria-expanded={open} onClick={e => onOpen(event, e.currentTarget)}>
-      <span className="calendar-card-art" aria-hidden="true">
+      <motion.span className="calendar-card-art" aria-hidden="true" variants={showCover ? coverZoomVariants : undefined} transition={MEDIA_SPRING}>
         {showCover ? <SmoothImage className="calendar-card-cover" src={cover} alt="" loading="lazy" referrerPolicy="no-referrer" skeletonShape="inherit" onError={() => setBrokenCover(cover)} />
           : <HugeiconsIcon className="calendar-card-placeholder" icon={sectionIcons[section]} size={24} />}
-      </span>
+      </motion.span>
       <span className="calendar-card-copy"><span className="calendar-card-bottom"><strong>{title}</strong>
         {hideTiming ? null : <CardTiming timing={timing} date={event.start} end={event.end} endsAt={event.endsAt} />}
       </span></span>
     </button>
-  </div>;
+  </motion.div>;
 }
 
 function LineupArtwork({ item }: { item: CalendarBannerItem }) {

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { SITE_EASE } from './siteMotion';
 import './modal-dialog.css';
 
 type ModalDialogProps = {
@@ -14,8 +15,6 @@ type ModalDialogProps = {
   onClose: () => void;
   children: ReactNode;
 };
-
-const ease = [0.22, 1, 0.36, 1] as const;
 
 export function ModalDialog({
   size = 'regular', labelledBy, descriptionId, label, above, overlay, className = '', surfaceRef, onClose, children,
@@ -47,8 +46,8 @@ export function ModalDialog({
     aria-label={labelledBy ? undefined : label ?? 'Диалог'}
     initial={reduced ? false : { opacity: 0 }}
     animate={{ opacity: 1 }}
-    exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: { duration: 0.16, ease } }}
-    transition={{ duration: reduced ? 0 : 0.24, ease }}
+    exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: { duration: 0.22, ease: SITE_EASE } }}
+    transition={{ duration: reduced ? 0 : 0.3, ease: SITE_EASE }}
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}
     onPointerDown={event => { backdropPress.current = event.target === event.currentTarget; }}
     onClick={event => {
@@ -63,10 +62,10 @@ export function ModalDialog({
       <motion.section
         ref={surfaceRef}
         className={`modal-dialog__surface surface-panel ${className}`.trim()}
-        initial={reduced ? false : { scale: 0.97, y: 10 }}
+        initial={reduced ? false : { scale: 0.97, y: 12 }}
         animate={{ scale: 1, y: 0 }}
-        exit={reduced ? { scale: 1, y: 0 } : { scale: 0.985, y: 6 }}
-        transition={{ duration: reduced ? 0 : 0.24, ease }}
+        exit={reduced ? { scale: 1, y: 0 } : { scale: 0.985, y: 8 }}
+        transition={{ duration: reduced ? 0 : 0.3, ease: SITE_EASE }}
       >
         {children}
         {overlay}

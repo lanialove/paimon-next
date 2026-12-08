@@ -7,6 +7,16 @@ import { MediaGridSkeleton } from '../components/MediaGridSkeleton';
 import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
+import {
+  CARD_SPRING,
+  CONTROL_SPRING,
+  MEDIA_SPRING,
+  SITE_EASE,
+  cardHoverVariants,
+  mediaZoomVariants,
+  tapMotion,
+  useHoverNudge,
+} from '../components/siteMotion';
 import { repository } from '../data/repository';
 import type { CalendarEvent, MediaItem, NewsDetails, NewsItem } from '../data/types';
 import hero1280 from '../assets/hero-1280.webp';
@@ -22,16 +32,24 @@ import './home.css';
 const MediaGrid = lazy(() => import('../components/MediaGrid').then(m => ({ default: m.MediaGrid })));
 const CalendarEventDialog = lazy(() => import('./CalendarDetailDialog').then(m => ({ default: m.CalendarEventDialog })));
 
+const MotionLink = motion.create(Link);
+const homeEventVariants = cardHoverVariants(-3);
+const homeEventMediaVariants = mediaZoomVariants(1.04);
+const heroButtonVariants = {
+  rest: { y: 0, scale: 1 },
+  hover: { y: -4, scale: 1 },
+  tap: { y: 1, scale: 0.955 },
+};
+
 const heroSources = [`${hero1280} 1280w`, `${hero1920} 1920w`, `${hero2560} 2560w`, `${hero3840} 3840w`].join(', ');
-const revealEase = [.22, 1, .36, 1] as const;
 const titleReveal = { opacity: 1, y: 0, filter: 'blur(0px)' };
-const contentViewport = { once: true, amount: .18, margin: '0px 0px -32px 0px' } as const;
+const contentViewport = { once: true, amount: .14, margin: '0px 0px -24px 0px' } as const;
 
 function revealOnScroll(reduced: boolean | null, delay = 0, blur = false) {
   return {
     initial: reduced ? false as const : { opacity: 0, y: 18, ...(blur && { filter: 'blur(5px)' }) },
     whileInView: reduced ? undefined : { opacity: 1, y: 0, ...(blur && { filter: 'blur(0px)' }) },
-    transition: { type: 'tween' as const, duration: .62, delay, ease: revealEase },
+    transition: reduced ? { duration: 0 } : { type: 'tween' as const, duration: .62, delay, ease: SITE_EASE },
     viewport: contentViewport,
   };
 }
@@ -45,6 +63,7 @@ function ShootingStar({ side, delay }: { side: 'left' | 'right'; delay: number }
 
 function HomeHero({ openSearch }: { openSearch: () => void }) {
   const reduced = useReducedMotion();
+  const [searchHovered, setSearchHovered] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
   const visible = useInView(heroRef, { amount: .2 });
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
@@ -59,9 +78,9 @@ function HomeHero({ openSearch }: { openSearch: () => void }) {
     <div className="hero-copy">
       <h1 id="hero-title">
         <motion.span className="hero-title-line" initial={reduced ? false : { opacity: .72, y: 8 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'tween', duration: .6, ease: revealEase }}>Летопись нашего</motion.span>{' '}
+          transition={{ type: 'tween', duration: .6, ease: SITE_EASE }}>Летопись нашего</motion.span>{' '}
         <motion.em initial={reduced ? false : { opacity: 0, y: 14, filter: 'blur(10px)' }} animate={titleReveal}
-          transition={{ type: 'tween', duration: .94, delay: .49, ease: revealEase }}>
+          transition={{ type: 'tween', duration: .94, delay: .49, ease: SITE_EASE }}>
           Тейвата
           <motion.span className="hero-underline" aria-hidden="true"
             initial={reduced ? false : { clipPath: 'inset(-6px 100% -6px -6px)', filter: 'blur(5px)' }}
@@ -70,10 +89,32 @@ function HomeHero({ openSearch }: { openSearch: () => void }) {
         </motion.em>
       </h1>
       <motion.div className="hero-actions" initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'tween', duration: .58, delay: .64, ease: revealEase }}>
-        <span className="hero-action"><Link to="/media" className="button button-light" onPointerEnter={() => prefetchRoute('/media')} onFocus={() => prefetchRoute('/media')}>Галерея</Link></span>
-        <span className="hero-action"><Link to="/users" className="button button-light" onPointerEnter={() => prefetchRoute('/users')} onFocus={() => prefetchRoute('/users')}>Игроки</Link></span>
-        <span className="hero-action"><button type="button" className="button button-glass icon-button" aria-label="Поиск" onPointerEnter={prefetchSearch} onFocus={prefetchSearch} onClick={openSearch}><HugeiconsIcon icon={Search01Icon} size={20} /></button></span>
+        transition={{ type: 'tween', duration: .58, delay: .64, ease: SITE_EASE }}>
+        <span className="hero-action">
+          <MotionLink to="/media" className="button button-light" data-motion-control=""
+            initial="rest" whileHover={reduced ? undefined : 'hover'} whileTap={reduced ? undefined : 'tap'}
+            variants={heroButtonVariants} transition={CARD_SPRING}
+            onPointerEnter={() => prefetchRoute('/media')} onFocus={() => prefetchRoute('/media')}>Галерея</MotionLink>
+        </span>
+        <span className="hero-action">
+          <MotionLink to="/users" className="button button-light" data-motion-control=""
+            initial="rest" whileHover={reduced ? undefined : 'hover'} whileTap={reduced ? undefined : 'tap'}
+            variants={heroButtonVariants} transition={CARD_SPRING}
+            onPointerEnter={() => prefetchRoute('/users')} onFocus={() => prefetchRoute('/users')}>Игроки</MotionLink>
+        </span>
+        <span className="hero-action">
+          <motion.button type="button" className="button button-glass icon-button" aria-label="Поиск" data-motion-control=""
+            initial="rest" whileHover={reduced ? undefined : 'hover'} whileTap={reduced ? undefined : 'tap'}
+            variants={heroButtonVariants} transition={CARD_SPRING}
+            onHoverStart={() => !reduced && setSearchHovered(true)} onHoverEnd={() => setSearchHovered(false)}
+            onPointerEnter={prefetchSearch} onFocus={prefetchSearch} onClick={openSearch}>
+            <motion.span style={{ display: 'inline-flex' }}
+              animate={{ rotate: searchHovered && !reduced ? -12 : 0, scale: searchHovered && !reduced ? 1.12 : 1 }}
+              transition={CONTROL_SPRING} aria-hidden="true">
+              <HugeiconsIcon icon={Search01Icon} size={20} />
+            </motion.span>
+          </motion.button>
+        </span>
       </motion.div>
     </div>
     <a className="hero-scroll" href="#hello">
@@ -88,7 +129,14 @@ function HomeHero({ openSearch }: { openSearch: () => void }) {
 }
 
 function HomeSectionLink({ to, children }: { to: string; children: string }) {
-  return <Link className="text-link home-section-link" to={to}>{children}<HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden="true" /></Link>;
+  const reduced = useReducedMotion();
+  const { hoverProps, nudgeAnimate } = useHoverNudge(reduced, 3);
+  return <MotionLink className="text-link home-section-link" to={to} {...hoverProps}>
+    {children}
+    <motion.span style={{ display: 'inline-flex' }} animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
+      <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden="true" />
+    </motion.span>
+  </MotionLink>;
 }
 
 const games = ['Genshin Impact', 'Honkai: Star Rail', 'Zenless Zone Zero', 'Petit Planet'] as const;
@@ -142,13 +190,17 @@ function HomeEvents() {
   const visible = upcomingHomeEvents(events ?? [], game);
   return <section ref={root} className="content-section section home-events" aria-labelledby="events-title" aria-busy={near && !failed && events === null}>
     <motion.div className="section-heading home-reveal" {...revealOnScroll(reduced)}><div><p className="section-kicker">Игровой календарь</p><h2 id="events-title">События</h2></div><HomeSectionLink to={'/calendar?view=list&game=' + encodeURIComponent(game)}>В календарь</HomeSectionLink></motion.div>
-    <motion.div className="home-game-picker home-reveal" role="group" aria-label="Выбрать игру" {...revealOnScroll(reduced, .08)}>{games.map(name => <button key={name} type="button" aria-pressed={game === name} onClick={() => setGame(name)}>{name}</button>)}</motion.div>
+    <motion.div className="home-game-picker home-reveal" role="group" aria-label="Выбрать игру" {...revealOnScroll(reduced, .08)}>{games.map(name => <motion.button key={name} type="button" aria-pressed={game === name} onClick={() => setGame(name)} {...tapMotion(reduced)}>{name}</motion.button>)}</motion.div>
     {failed ? <p className="load-error" role="status">Не удалось загрузить события. <button onClick={() => setRetry(value => value + 1)}>Попробовать снова</button></p> :
       events === null ? <div className="home-event-grid" aria-label="Загружаем события">{games.map(name => <div className="home-event-card" key={name}><Skeleton fill /></div>)}</div> :
-      visible.length ? <div className="home-event-grid">{visible.map((event, index) => <motion.button type="button" className="home-event-card card-surface home-reveal" ref={measureCard} key={event.id} onClick={() => setDetail(event)} {...revealOnScroll(reduced, index * .07)}>
-        {event.image && <SmoothImage src={event.image} alt="" loading="lazy" />}
-        <span className="home-event-shade" /><span className="home-event-copy"><small>{calendarKindLabel[event.kind]}　{formatCalendarRange(event.start, event.end)}</small><strong>{event.title}</strong></span>
-      </motion.button>)}</div> : <p className="home-empty">Пока нет активных и ближайших событий.</p>}
+      visible.length ? <div className="home-event-grid">{visible.map((event, index) => <motion.div key={event.id} className="home-reveal" {...revealOnScroll(reduced, (index % 3) * .07)}>
+        <motion.button type="button" className="home-event-card card-surface" ref={measureCard} onClick={() => setDetail(event)}
+          initial="rest" whileHover={reduced ? undefined : 'hover'} whileTap={reduced ? undefined : 'tap'}
+          variants={homeEventVariants} transition={CARD_SPRING}>
+          {event.image && <motion.span className="home-event-media" variants={homeEventMediaVariants} transition={MEDIA_SPRING} aria-hidden="true"><SmoothImage src={event.image} alt="" loading="lazy" /></motion.span>}
+          <span className="home-event-shade" /><span className="home-event-copy"><small>{calendarKindLabel[event.kind]}　{formatCalendarRange(event.start, event.end)}</small><strong>{event.title}</strong></span>
+        </motion.button>
+      </motion.div>)}</div> : <p className="home-empty">Пока нет активных и ближайших событий.</p>}
     <AnimatePresence>{detail && <Suspense fallback={null}><CalendarEventDialog event={detail} profile={null} onClose={() => setDetail(undefined)} /></Suspense>}</AnimatePresence>
   </section>;
 }
@@ -213,8 +265,8 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
       {newsFailed ? <p className="load-error" role="status">Не удалось загрузить новости. <button onClick={() => setNewsRetry(value => value + 1)}>Попробовать снова</button></p> : news === null ? <div className="home-news-grid home-admin-news-grid">
         <span className="sr-only">Загружаем новости</span><NewsCardSkeleton /><NewsCardSkeleton /><NewsCardSkeleton />
       </div> : <>
-        {adminNews.length > 0 && <div className="home-news-grid home-admin-news-grid">{adminNews.map((post, index) => <motion.div key={post.id} className="home-reveal" {...revealOnScroll(reduced, index * .08)}><NewsCard post={post} index={index + 10} heading="h3" /></motion.div>)}</div>}
-        {gameNews.length > 0 && <div className="home-news-grid home-game-news-grid">{gameNews.map((post, index) => <motion.div key={post.id} className="home-reveal" {...revealOnScroll(reduced, index * .08)}><NewsCard post={post} index={index + 10} heading="h3" /></motion.div>)}</div>}
+        {adminNews.length > 0 && <div className="home-news-grid home-admin-news-grid">{adminNews.map((post, index) => <motion.div key={post.id} className="home-reveal" {...revealOnScroll(reduced, (index % 3) * .07)}><NewsCard post={post} index={index + 10} heading="h3" /></motion.div>)}</div>}
+        {gameNews.length > 0 && <div className="home-news-grid home-game-news-grid">{gameNews.map((post, index) => <motion.div key={post.id} className="home-reveal" {...revealOnScroll(reduced, (index % 5) * .06)}><NewsCard post={post} index={index + 10} heading="h3" /></motion.div>)}</div>}
         {!news.length && <p className="home-empty">Пока нет новостей.</p>}
       </>}
     </section>

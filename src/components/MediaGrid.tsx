@@ -10,10 +10,14 @@ import { artworkRow, layoutGallery, visibleGalleryPositions } from './galleryLay
 import { MediaPreview, type MediaMeasure } from './MediaPreview';
 import { Skeleton } from './Skeleton';
 import { SmoothImage } from './SmoothImage';
+import { MEDIA_SPRING, SITE_EASE, mediaZoomVariants } from './siteMotion';
 import { getVideoSource, hasDistinctPosterUrl } from './videoPreview';
 import '../pages/gallery.css';
 
 const VideoPlayer = lazy(() => import('./VideoPlayer').then(m => ({ default: m.VideoPlayer })));
+const MotionLink = motion.create(Link);
+const tileMediaVariants = mediaZoomVariants(1.03);
+const tileTapVariants = { tap: { scale: 0.985 } };
 
 
 function Reaction({ item, saved }: { item: MediaItem; saved?: boolean }) {
@@ -36,12 +40,22 @@ function Reaction({ item, saved }: { item: MediaItem; saved?: boolean }) {
   </Toggle>;
 }
 
-function Artwork({ item, search, eager, onMeasure }: { item: MediaItem; search: string; eager?: boolean; onMeasure: MediaMeasure }) {
+function Artwork({ item, search, eager, reduced, onMeasure }: { item: MediaItem; search: string; eager?: boolean; reduced: boolean | null; onMeasure: MediaMeasure }) {
   const prefix = item.kind === 'video' ? 'Открыть видео: ' : 'Открыть: ';
   return <article className="art-tile" data-art-id={item.id}>
-    <Link to={'/media/' + item.id + search} aria-label={prefix + item.alt}>
-      <MediaPreview item={item} eager={eager} onMeasure={onMeasure} />
-    </Link>
+    <MotionLink
+      to={'/media/' + item.id + search}
+      aria-label={prefix + item.alt}
+      initial="rest"
+      whileHover={reduced ? undefined : 'hover'}
+      whileTap={reduced ? undefined : 'tap'}
+      variants={tileTapVariants}
+      transition={MEDIA_SPRING}
+    >
+      <motion.div className="art-tile-media" variants={tileMediaVariants} transition={MEDIA_SPRING}>
+        <MediaPreview item={item} eager={eager} onMeasure={onMeasure} />
+      </motion.div>
+    </MotionLink>
   </article>;
 }
 
@@ -52,8 +66,8 @@ function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem;
 
   return <motion.article className="selected-art" data-art-id={item.id} aria-label={item.alt} tabIndex={-1}
     style={{ '--image-ratio': (item.width ?? 1200) / (item.height ?? 900) } as CSSProperties}
-    initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : 12 }} animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: reduced ? 0 : 0.32, ease: 'easeOut' }}>
+    initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : 14 }} animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: reduced ? 0 : 0.48, ease: SITE_EASE }}>
     {item.kind === 'video' && videoSrc
       ? <div className="selected-video-wrap">
           <Suspense fallback={<Skeleton fill shape="art" />}>
@@ -70,9 +84,9 @@ function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem;
         </div>
       : <div className="selected-image-wrap"><Link className="selected-image" to={'/media' + search} aria-label="Свернуть материал" title="Свернуть материал">
           <motion.div
-            initial={{ scale: reduced ? 1 : 0.94 }}
+            initial={{ scale: reduced ? 1 : 0.95 }}
             animate={{ scale: 1 }}
-            transition={{ duration: reduced ? 0 : 0.4, ease: 'easeOut' }}
+            transition={{ duration: reduced ? 0 : 0.52, ease: SITE_EASE }}
           >
             <SmoothImage
               src={item.image}
@@ -174,7 +188,7 @@ function useMasonry(items: MediaItem[], selectedId?: string) {
         const nearby = sameColumn && Math.abs(dy) <= 180;
         const fromY = nearby ? dy : Math.sign(dy || 1) * 16;
         animations.current.push(animate(child, { y: [fromY, 0], opacity: [nearby ? 1 : 0.55, 1] },
-          { duration: 0.36, ease: [0.22, 1, 0.36, 1] }));
+          { duration: 0.48, ease: SITE_EASE }));
       }
     }
     let frame = 0;
@@ -202,6 +216,7 @@ function StaticMediaGrid({
   eagerCount?: number;
   onView?: () => void;
 }) {
+  const reduced = useReducedMotion();
   const [dimensions, setDimensions] = useState<Record<string, { width: number; height: number }>>({});
   const onMeasure = useCallback<MediaMeasure>((id, width, height) => {
     if (!width || !height) return;
@@ -217,7 +232,7 @@ function StaticMediaGrid({
   return <div ref={root} onClickCapture={rememberPositions} className={'art-wall' + (selected ? ' expanded' : '')}>
     {measuredSelected && <SelectedArtwork item={measuredSelected} key={measuredSelected.id} search={search} onView={onView} onMeasure={onMeasure} />}
     {tiles.map((item, index) => (
-      <Artwork item={item} search={search} eager={index < eagerCount} key={item.id} onMeasure={onMeasure} />
+      <Artwork item={item} search={search} eager={index < eagerCount} reduced={reduced} key={item.id} onMeasure={onMeasure} />
     ))}
   </div>;
 }
@@ -334,13 +349,13 @@ function VirtualMediaGrid({ items, selected, search = '', eagerCount = 8, onView
         const after = layout.positions.find(position => position.id === tile.dataset.artId);
         if (!before || !after) continue;
         if (tile.dataset.artId === oldId) {
-          animations.current.push(animate(tile, { opacity: [0.55, 1] }, { duration: 0.36, ease: 'easeOut' }));
+          animations.current.push(animate(tile, { opacity: [0.55, 1] }, { duration: 0.48, ease: SITE_EASE }));
           continue;
         }
         const dy = before.y - after.y;
         const nearby = Math.abs(before.x - after.x) < 2 && Math.abs(dy) <= 180;
         animations.current.push(animate(tile, { y: [nearby ? dy : Math.sign(dy || 1) * 16, 0], opacity: [nearby ? 1 : 0.55, 1] },
-          { duration: 0.36, ease: [0.22, 1, 0.36, 1] }));
+          { duration: 0.48, ease: SITE_EASE }));
       }
     }
     anchor.current = null;
@@ -400,7 +415,7 @@ function VirtualMediaGrid({ items, selected, search = '', eagerCount = 8, onView
       return <div key={item.id} style={style}>
         {item.id === measuredSelected?.id
           ? <SelectedArtwork item={item} search={search} onView={onView} onMeasure={onMeasure} />
-          : <Artwork item={item} search={search} eager={position.index < eagerCount} onMeasure={onMeasure} />}
+          : <Artwork item={item} search={search} eager={position.index < eagerCount} reduced={reduced} onMeasure={onMeasure} />}
       </div>;
     })}
   </div>;

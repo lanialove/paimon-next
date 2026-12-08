@@ -21,6 +21,15 @@ import { GameMark } from './CalendarGameMark';
 import { CalendarConstellation } from './CalendarConstellation';
 import { CalendarGamePicker, CalendarListSections, CalendarVersionTile } from './CalendarList';
 import { Skeleton } from '../components/Skeleton';
+import {
+  CONTROL_SPRING,
+  NAV_SPRING,
+  SITE_DURATION,
+  SITE_EASE,
+  emptyStateReveal,
+  filterGridReveal,
+  popoverMotion,
+} from '../components/siteMotion';
 import { activeBannerVersion, calendarBannerTitle, calendarListSections, readCalendarViewCookie, writeCalendarViewCookie } from './calendarListLayout';
 import {
   addDays,
@@ -321,19 +330,21 @@ export function CalendarPage() {
               <CalendarGamePicker games={games} selectedGame={selectedListGame} onSelect={chooseListGame} />
             </div>
           </div>
-          {selectedListGame ? <CalendarVersionTile key={selectedListGame} game={selectedListGame}
+          {selectedListGame ? <CalendarVersionTile key={`version:${selectedListGame}`} game={selectedListGame}
             date={today} bannerVersion={bannerVersion} events={events} onShowBanners={() => {
               if (selectedTypes.length && !selectedTypes.includes('banner')) write('type', '');
               setJumpToBanners(true);
             }} /> : null}
-          <CalendarListSections
-            sections={sections}
-            openedId={detailId}
-            openedItemId={detailSelection?.itemId}
-            onOpen={openDetail}
-            portrait={event => portraitOf(event, players)}
-          />
-          {!sections.length ? <div className="calendar-empty"><p>{matchingEvents ? 'Сейчас нет активных или будущих событий.' : 'Для этой игры событий нет.'}</p></div> : null}
+          <motion.div key={`sections:${selectedListGame}`} {...filterGridReveal(reduced)}>
+            <CalendarListSections
+              sections={sections}
+              openedId={detailId}
+              openedItemId={detailSelection?.itemId}
+              onOpen={openDetail}
+              portrait={event => portraitOf(event, players)}
+            />
+          </motion.div>
+          {!sections.length ? <motion.div className="calendar-empty" {...emptyStateReveal(reduced)}><p>{matchingEvents ? 'Сейчас нет активных или будущих событий.' : 'Для этой игры событий нет.'}</p></motion.div> : null}
         </section>
       ) : null}
       {layout && view === 'timeline' ? (
@@ -398,10 +409,7 @@ export function CalendarPage() {
               className="calendar-menu surface-panel"
               role="dialog"
               aria-label="Фильтры календаря"
-              initial={reduced ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? undefined : { opacity: 0, y: 6 }}
-              transition={reduced ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              {...popoverMotion(reduced, 8)}
             >
               {menuView === 'root' ? (
                 <>
@@ -462,7 +470,7 @@ export function CalendarPage() {
             </motion.div>
           ) : null}
         </AnimatePresence>
-        <motion.div layout={!reduced} transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 450, damping: 38 }} className="calendar-pill">
+        <motion.div layout={!reduced} transition={reduced ? { duration: 0 } : CONTROL_SPRING} className="calendar-pill">
           <AnimatePresence initial={false}>
             {view === 'timeline' && away ? (
               <motion.button
@@ -473,7 +481,7 @@ export function CalendarPage() {
                 initial={reduced ? false : { opacity: 0, width: 0 }}
                 animate={{ opacity: 1, width: 'auto' }}
                 exit={reduced ? undefined : { opacity: 0, width: 0 }}
-                transition={reduced ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                transition={reduced ? { duration: 0 } : { duration: SITE_DURATION.popover, ease: SITE_EASE }}
                 aria-label="Вернуться к сегодняшнему дню"
                 onClick={() => move(today)}
               >
@@ -483,7 +491,7 @@ export function CalendarPage() {
           </AnimatePresence>
           <motion.div layout={!reduced} className="calendar-view-switch island" role="group" aria-label="Вид календаря">
             {(['list', 'timeline'] as const).map(option => <button key={option} type="button" aria-pressed={view === option} onClick={() => chooseView(option)}>
-              {view === option && <motion.span className="calendar-view-highlight" layoutId={reduced ? undefined : 'calendar-view-highlight'} transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 38 }} aria-hidden="true" />}
+              {view === option && <motion.span className="calendar-view-highlight" layoutId={reduced ? undefined : 'calendar-view-highlight'} transition={reduced ? { duration: 0 } : NAV_SPRING} aria-hidden="true" />}
               <span>{option === 'list' ? 'Список' : 'Шкала'}</span>
             </button>)}
           </motion.div>
@@ -503,20 +511,22 @@ export function CalendarPage() {
                 <HugeiconsIcon icon={Calendar03Icon} size={18} aria-hidden="true" />
                 <span>{formatCalendarDate(anchor)}</span>
               </button>
-              {pickerOpen && bounds ? (
-                <DatePicker
-                  month={pickerMonth}
-                  anchor={anchor}
-                  today={today}
-                  start="1900-01-01"
-                  end="2100-12-31"
-                  onMonth={setPickerMonth}
-                  onPick={value => {
-                    move(value);
-                    setPickerOpen(false);
-                  }}
-                />
-              ) : null}
+              <AnimatePresence>
+                {pickerOpen && bounds ? (
+                  <DatePicker
+                    month={pickerMonth}
+                    anchor={anchor}
+                    today={today}
+                    start="1900-01-01"
+                    end="2100-12-31"
+                    onMonth={setPickerMonth}
+                    onPick={value => {
+                      move(value);
+                      setPickerOpen(false);
+                    }}
+                  />
+                ) : null}
+              </AnimatePresence>
               <button
                 type="button"
                 ref={filterButton}
@@ -612,6 +622,7 @@ function DatePicker({ month, anchor, today, start, end, onMonth, onPick }: {
   onMonth: (month: string) => void;
   onPick: (date: string) => void;
 }) {
+  const reduced = useReducedMotion();
   const [year, monthIndex] = month.split('-').map(Number);
   const first = `${month}-01`;
   const lead = (new Date(Date.UTC(year, monthIndex - 1, 1)).getUTCDay() + 6) % 7;
@@ -622,7 +633,7 @@ function DatePicker({ month, anchor, today, start, end, onMonth, onPick }: {
   const canPrevious = previous >= start.slice(0, 7);
   const canNext = next <= end.slice(0, 7);
   return (
-    <div className="calendar-picker surface-panel" role="dialog" aria-label="Выбор даты">
+    <motion.div className="calendar-picker surface-panel" role="dialog" aria-label="Выбор даты" {...popoverMotion(reduced, 8)}>
       <div className="calendar-picker-head">
         <button type="button" aria-label="Предыдущий месяц" disabled={!canPrevious} onClick={() => onMonth(previous)}>
           <HugeiconsIcon icon={ArrowLeft01Icon} size={16} aria-hidden="true" />
@@ -652,7 +663,7 @@ function DatePicker({ month, anchor, today, start, end, onMonth, onPick }: {
           );
         })}
       </div>
-    </div>
+    </motion.div>
   );
 }
 

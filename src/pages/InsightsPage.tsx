@@ -29,6 +29,13 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { Skeleton } from '../components/Skeleton';
+import {
+  CONTROL_SPRING,
+  SITE_EASE,
+  emptyStateReveal,
+  popoverMotion,
+  tapMotion,
+} from '../components/siteMotion';
 import { InsightGraph, type InsightGraphHandle } from './InsightGraph';
 import { loadInsights } from './loadInsights';
 import {
@@ -370,7 +377,8 @@ export function InsightsPage() {
   const totalMessages = current?.insights.messages;
   const totalAuthors = current?.insights.authors;
   const totalWords = current?.insights.words;
-  const panelTransition = reduced ? { duration: 0 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const };
+  const panelTransition = reduced ? { duration: 0 } : { duration: 0.28, ease: SITE_EASE };
+  const dockPopover = popoverMotion(reduced, 8);
 
   return (
     <main id="main" className="insights-page">
@@ -383,10 +391,10 @@ export function InsightsPage() {
       ) : current && (
         <>
           {nodes.length === 0 ? (
-            <div className="insights-state surface-panel">
+            <motion.div className="insights-state surface-panel" {...emptyStateReveal(reduced)}>
               <h2>За этот период слов пока нет</h2>
               <p>Выберите другой период на нижней панели.</p>
-            </div>
+            </motion.div>
           ) : (
             <InsightGraph
               ref={graphRef}
@@ -647,10 +655,7 @@ export function InsightsPage() {
                   className="insights-popover insights-search-popover surface-panel"
                   role="region"
                   aria-label="Поиск слова на карте"
-                  initial={reduced ? false : { opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
-                  transition={panelTransition}
+                  {...dockPopover}
                 >
                   <div className="insights-search-box">
                     <HugeiconsIcon icon={Search01Icon} size={17} className="insights-search-icon" aria-hidden="true" />
@@ -728,10 +733,7 @@ export function InsightsPage() {
                   ref={popoverRef}
                   id={periodPopoverId}
                   className="insights-popover insights-menu-popover surface-panel"
-                  initial={reduced ? false : { opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
-                  transition={panelTransition}
+                  {...dockPopover}
                 >
                   <div className="insights-popover-caption">Период статистики</div>
                   <div
@@ -767,10 +769,7 @@ export function InsightsPage() {
                   ref={popoverRef}
                   id={clustersPopoverId}
                   className="insights-popover insights-menu-popover surface-panel"
-                  initial={reduced ? false : { opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
-                  transition={panelTransition}
+                  {...dockPopover}
                 >
                   <div className="insights-popover-caption">Темы переписки</div>
                   <div
@@ -822,10 +821,7 @@ export function InsightsPage() {
                   className="insights-popover insights-info-popover surface-panel"
                   role="region"
                   aria-label="О данных карты"
-                  initial={reduced ? false : { opacity: 0, y: 8, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
-                  transition={panelTransition}
+                  {...dockPopover}
                 >
                   <div className="insights-info-head">
                     <h3>О данных карты</h3>
@@ -899,7 +895,7 @@ export function InsightsPage() {
 
             <div className="insights-dock-row">
               <div className="insights-pill island">
-                <button
+                <motion.button
                   ref={searchTriggerRef}
                   type="button"
                   className={'insights-dock-btn' + (openPopover === 'search' ? ' is-open' : '')}
@@ -907,12 +903,13 @@ export function InsightsPage() {
                   aria-expanded={openPopover === 'search'}
                   aria-controls={searchPopoverId}
                   onClick={() => setOpenPopover(prev => (prev === 'search' ? null : 'search'))}
+                  {...tapMotion(reduced)}
                 >
                   <HugeiconsIcon icon={Search01Icon} size={18} aria-hidden="true" />
                   <span className="insights-btn-text">Поиск</span>
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
                   ref={periodTriggerRef}
                   type="button"
                   className={'insights-dock-btn insights-dock-period' + (openPopover === 'period' ? ' is-open' : '')}
@@ -928,13 +925,21 @@ export function InsightsPage() {
                       setOpenPopover('period');
                     }
                   }}
+                  {...tapMotion(reduced)}
                 >
                   <HugeiconsIcon icon={Calendar03Icon} size={18} aria-hidden="true" />
                   <span>{periodCompact(period)}</span>
-                  <HugeiconsIcon icon={ArrowUp01Icon} size={14} className="insights-chevron" aria-hidden="true" />
-                </button>
+                  <motion.span
+                    className="insights-chevron"
+                    animate={{ rotate: openPopover === 'period' ? 180 : 0 }}
+                    transition={reduced ? { duration: 0 } : CONTROL_SPRING}
+                    aria-hidden="true"
+                  >
+                    <HugeiconsIcon icon={ArrowUp01Icon} size={14} aria-hidden="true" />
+                  </motion.span>
+                </motion.button>
 
-                <button
+                <motion.button
                   ref={clustersTriggerRef}
                   type="button"
                   className={
@@ -954,23 +959,25 @@ export function InsightsPage() {
                       setOpenPopover('clusters');
                     }
                   }}
+                  {...tapMotion(reduced)}
                 >
                   <HugeiconsIcon icon={Layers01Icon} size={18} aria-hidden="true" />
                   <span className="insights-btn-text">Темы</span>
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
                   type="button"
                   className="insights-dock-icon"
                   aria-label="Случайное слово"
                   title="Случайное слово"
                   disabled={!nodes.length}
                   onClick={pickRandomWord}
+                  {...tapMotion(reduced, !nodes.length)}
                 >
                   <HugeiconsIcon icon={ShuffleIcon} size={18} aria-hidden="true" />
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
                   ref={infoTriggerRef}
                   type="button"
                   className={'insights-dock-icon' + (openPopover === 'info' ? ' is-open' : '')}
@@ -979,22 +986,23 @@ export function InsightsPage() {
                   aria-expanded={openPopover === 'info'}
                   aria-controls={infoPopoverId}
                   onClick={() => setOpenPopover(prev => (prev === 'info' ? null : 'info'))}
+                  {...tapMotion(reduced)}
                 >
                   <HugeiconsIcon icon={InformationCircleIcon} size={18} aria-hidden="true" />
-                </button>
+                </motion.button>
               </div>
 
               {nodes.length > 0 && (
                 <div className="insights-zoom island" role="group" aria-label="Масштаб карты">
-                  <button type="button" aria-label="Увеличить" title="Увеличить" onClick={() => graphRef.current?.zoomIn()}>
+                  <motion.button type="button" aria-label="Увеличить" title="Увеличить" onClick={() => graphRef.current?.zoomIn()} {...tapMotion(reduced)}>
                     <HugeiconsIcon icon={PlusSignIcon} size={18} aria-hidden="true" />
-                  </button>
-                  <button type="button" aria-label="Уменьшить" title="Уменьшить" onClick={() => graphRef.current?.zoomOut()}>
+                  </motion.button>
+                  <motion.button type="button" aria-label="Уменьшить" title="Уменьшить" onClick={() => graphRef.current?.zoomOut()} {...tapMotion(reduced)}>
                     <HugeiconsIcon icon={MinusSignIcon} size={18} aria-hidden="true" />
-                  </button>
-                  <button type="button" aria-label="Показать всю карту" title="Показать всю карту" onClick={() => graphRef.current?.resetView()}>
+                  </motion.button>
+                  <motion.button type="button" aria-label="Показать всю карту" title="Показать всю карту" onClick={() => graphRef.current?.resetView()} {...tapMotion(reduced)}>
                     <HugeiconsIcon icon={FocusPointIcon} size={18} aria-hidden="true" />
-                  </button>
+                  </motion.button>
                 </div>
               )}
             </div>

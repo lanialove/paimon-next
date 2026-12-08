@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon, Download01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
+import { SITE_EASE } from './siteMotion';
 import './status-pill.css';
 
 export type StatusPillNotice = {
@@ -50,8 +51,8 @@ export function StatusPill({ notice, placement }: { notice: StatusPillNotice | n
         aria-atomic="true"
         initial={reduced ? false : { opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 10, transition: { duration: 0.16, ease: [0.22, 1, 0.36, 1] } }}
-        transition={{ duration: reduced ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
+        exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 10, transition: { duration: 0.22, ease: SITE_EASE } }}
+        transition={{ duration: reduced ? 0 : 0.34, ease: SITE_EASE }}
       >
         <HugeiconsIcon className="status-pill__icon" icon={icon} size={18} aria-hidden="true" />
         <span>{visibleNotice.message}</span>

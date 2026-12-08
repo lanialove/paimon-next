@@ -25,9 +25,15 @@
   aspect-ratio: 16 / 9;
 }
 
+.community-news-cover-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
 .news-image-backdrop { position:absolute; inset:-12px; background-size:cover; background-position:center; filter:blur(12px) brightness(.7); }
 
-.community-news-cover > img { position:relative; display: block; width: 100%; height: 100%; object-fit: contain; }
+.community-news-cover-media > img { position:relative; display: block; width: 100%; height: 100%; object-fit: contain; }
 
 .community-news-cover-mark {
   position: absolute;

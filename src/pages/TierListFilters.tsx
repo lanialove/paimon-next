@@ -1,11 +1,13 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Popover } from '@base-ui/react/popover';
+import { motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import {
   ArrowLeft01Icon, ArrowRight01Icon, FilterIcon, Flag01Icon, FlashIcon, GameController01Icon,
   Layers01Icon, Location01Icon, StarIcon, Tick02Icon, UserIcon,
 } from '@hugeicons/core-free-icons';
 import { CharacterElementIcon } from '../components/CharacterElementIcon';
+import { SITE_EASE, tapMotion } from '../components/siteMotion';
 import type { TierListEntry } from '../data/types';
 import { GameMark } from './CalendarGameMark';
 import { AVAILABILITY_LABELS, characterGameName } from './characterCatalog';
@@ -42,6 +44,7 @@ export function TierListFilterMenu({ entries, gameCount, params, onChange, onRes
   onChange: (key: string, value: string) => void;
   onReset: () => void;
 }) {
+  const reduced = useReducedMotion();
   const [category, setCategory] = useState<FilterCategory>();
   const returnTo = useRef<string>(undefined);
   const game = params.get('game') ?? '';
@@ -51,8 +54,14 @@ export function TierListFilterMenu({ entries, gameCount, params, onChange, onRes
   const value = category ? params.get(category.key) ?? '' : '';
 
   return <Popover.Root onOpenChange={open => { if (open) setCategory(undefined); }}>
-    <Popover.Trigger className="button tierlist-control tierlist-filter-trigger" data-active={active || undefined}
-      aria-label={active ? 'Фильтры применены' : 'Фильтры'} title="Фильтры">
+    <Popover.Trigger
+      className="button tierlist-control tierlist-filter-trigger"
+      data-active={active || undefined}
+      data-motion-control=""
+      aria-label={active ? 'Фильтры применены' : 'Фильтры'}
+      title="Фильтры"
+      render={<motion.button type="button" {...tapMotion(reduced)} />}
+    >
       <HugeiconsIcon icon={FilterIcon} size={18} aria-hidden="true" />
     </Popover.Trigger>
     <Popover.Portal>
@@ -71,7 +80,13 @@ export function TierListFilterMenu({ entries, gameCount, params, onChange, onRes
               Все фильтры
             </button>
           )}
-          <div className="tierlist-filter-options" key={category?.key ?? 'categories'}>
+          <motion.div
+            className="tierlist-filter-options"
+            key={category?.key ?? 'categories'}
+            initial={reduced ? false : { opacity: 0, x: category ? 8 : -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={reduced ? { duration: 0 } : { duration: 0.24, ease: SITE_EASE }}
+          >
             {category ? [{ id: '', name: category.all, icon: null }, ...category.options].map(option => (
               <Popover.Close className="tierlist-filter-option" key={option.id} aria-pressed={value === option.id}
                 onClick={() => onChange(category.key, option.id)}>
@@ -91,7 +106,7 @@ export function TierListFilterMenu({ entries, gameCount, params, onChange, onRes
                 <HugeiconsIcon className="tierlist-menu-end" icon={ArrowRight01Icon} size={16} aria-hidden="true" />
               </button>
             ))}
-          </div>
+          </motion.div>
         </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>
