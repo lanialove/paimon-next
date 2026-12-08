@@ -28,10 +28,10 @@ import {
   collectGames,
   collectRoles,
   filterAndSortPlayers,
+  filterPlayersByGames,
   getTitleTier,
   groupPlayers,
   normalizePlayerSort,
-  playerCatalogLine,
   type PlayerSort,
 } from './playersCatalog';
 import './players.css';
@@ -122,37 +122,59 @@ function PlayerPortrait({ name, src, eager = false, priority = false, className 
   );
 }
 
+function titleTierIcon(role?: string) {
+  const tier = getTitleTier(role);
+  if (tier === 'archon') return Crown02Icon;
+  if (tier === 'elder') return StarAward01Icon;
+  return Compass01Icon;
+}
+
 function PlayerTitle({ role }: { role: string }) {
   const tier = getTitleTier(role);
-  const icon = tier === 'archon' ? Crown02Icon : tier === 'elder' ? StarAward01Icon : Compass01Icon;
 
   return (
     <span className={'player-title player-title-' + tier}>
-      <HugeiconsIcon icon={icon} size={15} className="player-title-icon" aria-hidden="true" />
+      <HugeiconsIcon icon={titleTierIcon(role)} size={15} className="player-title-icon" aria-hidden="true" />
       <span>{role}</span>
     </span>
   );
 }
 
-const PlayerCatalogCard = memo(function PlayerCatalogCard({ player, query, characterFilter, gameFilter, catalogSearch, eager, priority }: {
+const PlayerCatalogCard = memo(function PlayerCatalogCard({
+  player,
+  query,
+  characterFilter,
+  selectedGames,
+  catalogSearch,
+  eager,
+  priority,
+}: {
   player: PlayerSummary;
   query: string;
   characterFilter: string;
-  gameFilter: string;
+  selectedGames: readonly string[];
   catalogSearch: string;
   eager: boolean;
   priority: boolean;
 }) {
-  const line = playerCatalogLine(player, query);
-  const selectedCharacter = player.characters.find(entry => entry.name === characterFilter);
   const term = query.trim().replace(/^@/, '').toLocaleLowerCase('ru');
-  const matchingGame = term ? player.games?.find(name => name.toLocaleLowerCase('ru').includes(term)) : undefined;
-  const character = selectedCharacter ?? (!gameFilter && !matchingGame
-    ? player.characters.find(entry => entry.name === line.character) ?? player.characters[0]
-    : undefined);
-  const game = gameFilter || matchingGame || player.games?.[0];
-  const extra = player.characters.length - 1;
+  const selectedCharacter = characterFilter && characterFilter !== 'with' && characterFilter !== 'without'
+    ? player.characters.find(entry => entry.name === characterFilter)
+    : undefined;
+  const matchedCharacter = term
+    ? player.characters.find(entry => entry.name.toLocaleLowerCase('ru').includes(term))
+    : undefined;
+  const character = selectedCharacter
+    ?? matchedCharacter
+    ?? player.characters.find(entry => entry.primary)
+    ?? player.characters[0];
+  const characterMatched = Boolean(selectedCharacter || matchedCharacter);
+  const extraCharacters = player.characters.length - 1;
+  const games = player.games ?? [];
+  const visibleGames = games.slice(0, 4);
+  const extraGames = games.length - visibleGames.length;
   const titleTier = player.role ? getTitleTier(player.role) : undefined;
+  const hasFooter = Boolean(character || visibleGames.length > 0);
 
   return (
     <Link
@@ -170,24 +192,48 @@ const PlayerCatalogCard = memo(function PlayerCatalogCard({ player, query, chara
         <PlayerPortrait name={player.name} src={player.avatar} eager={eager} priority={priority} />
         <span className="player-catalog-copy">
           <strong>{player.name}</strong>
-          {player.role && <span className="player-catalog-title" data-tier={titleTier}>{player.role}</span>}
+          {player.role && (
+            <span className="player-catalog-role" data-tier={titleTier}>
+              <HugeiconsIcon icon={titleTierIcon(player.role)} size={13} className="player-catalog-role-icon" aria-hidden="true" />
+              <span>{player.role}</span>
+            </span>
+          )}
         </span>
-        <HugeiconsIcon icon={ArrowRight01Icon} size={19} className="player-catalog-arrow" aria-hidden="true" />
       </span>
-      {(character || game) && (
-        <span className="player-catalog-context">
-          {character ? (
-            <>
+      {hasFooter && (
+        <span className="player-catalog-foot">
+          {character && (
+            <span className="player-catalog-char" data-matched={characterMatched || undefined}>
               <PlayerPortrait name={character.name} src={character.portrait} className="player-catalog-mini" eager={eager} />
               <span className="sr-only">Персонаж </span>
-              <span>{character.name}</span>
-              {extra > 0 && <span className="player-catalog-more" aria-label={'Ещё персонажей: ' + extra}>+{extra}</span>}
-            </>
-          ) : game && (
-            <>
-              <GameAvatar name={game} eager={eager} />
-              <span>{game}</span>
-            </>
+              <span className="player-catalog-char-name">{character.name}</span>
+              {extraCharacters > 0 && (
+                <span className="player-catalog-more" aria-label={'Ещё персонажей: ' + extraCharacters}>
+                  +{extraCharacters}
+                </span>
+              )}
+            </span>
+          )}
+          {visibleGames.length > 0 && (
+            <span className="player-catalog-games" aria-label={'Игры: ' + games.join(', ')}>
+              {visibleGames.map(game => {
+                const matched = selectedGames.includes(game)
+                  || Boolean(term && game.toLocaleLowerCase('ru').includes(term));
+                return (
+                  <span
+                    key={game}
+                    className="player-catalog-game"
+                    title={game}
+                    data-matched={matched || undefined}
+                  >
+                    <GameAvatar name={game} eager={eager} />
+                  </span>
+                );
+              })}
+              {extraGames > 0 && (
+                <span className="player-catalog-more" aria-label={'Ещё игр: ' + extraGames}>+{extraGames}</span>
+              )}
+            </span>
           )}
         </span>
       )}
@@ -209,42 +255,57 @@ export function PlayersPage() {
   const query = searchParams.get('q') ?? '';
   const deferredQuery = useDeferredValue(query);
   const roleFilter = searchParams.get('role') ?? '';
-  const gameFilter = searchParams.get('game') ?? '';
+  const selectedGames = useMemo(
+    () => searchParams.getAll('game').filter((value, index, all) => Boolean(value) && all.indexOf(value) === index),
+    [searchParams],
+  );
   const charFilter = searchParams.get('char') ?? searchParams.get('chars') ?? '';
   const sortFilter = normalizePlayerSort(searchParams.get('sort'));
-  const hasActiveFilters = Boolean(roleFilter || gameFilter || charFilter);
+  const hasActiveFilters = Boolean(roleFilter || selectedGames.length > 0 || charFilter);
   const hasQueryOrFilters = Boolean(query.trim()) || hasActiveFilters;
+  const hasResettableState = hasQueryOrFilters || sortFilter !== 'name-asc';
 
-  const roleOptions = useMemo(() => [
-    ...ROLE_OPTIONS,
-    ...collectRoles(players ?? []).map(role => ({ value: role, label: role })),
-  ], [players]);
-  const gameOptions = useMemo(() => [
+  const playersForFilters = useMemo(
+    () => filterPlayersByGames(players ?? [], selectedGames),
+    [players, selectedGames],
+  );
+  const roleOptions = useMemo<CatalogOption[]>(() => {
+    const roles = collectRoles(playersForFilters);
+    return [
+      ...ROLE_OPTIONS,
+      ...roles.map((role, index) => ({ value: role, label: role, dividerBefore: index === 0 })),
+    ];
+  }, [playersForFilters]);
+  const gameOptions = useMemo<CatalogOption[]>(() => [
     { value: '', label: 'Все игры' },
     ...collectGames(players ?? []).map(game => ({ value: game, label: game, leading: <GameAvatar name={game} eager /> })),
   ], [players]);
-  const characterOptions = useMemo(() => [
-    ...CHARACTER_OPTIONS,
-    ...collectCharacters(players ?? []).map(character => ({
-      value: character.name,
-      label: character.name,
-      leading: <PlayerPortrait className="player-picker-avatar" name={character.name} src={character.portrait} />,
-    })),
-  ], [players]);
+  const characterOptions = useMemo<CatalogOption[]>(() => {
+    const characters = collectCharacters(playersForFilters);
+    return [
+      ...CHARACTER_OPTIONS,
+      ...characters.map((character, index) => ({
+        value: character.name,
+        label: character.name,
+        leading: <PlayerPortrait className="player-picker-avatar" name={character.name} src={character.portrait} />,
+        dividerBefore: index === 0,
+      })),
+    ];
+  }, [playersForFilters]);
 
   const catalogFilters = useMemo(() => ({
-    query: deferredQuery, role: roleFilter, game: gameFilter, character: charFilter, sort: sortFilter,
-  }), [deferredQuery, roleFilter, gameFilter, charFilter, sortFilter]);
+    query: deferredQuery, role: roleFilter, games: selectedGames, character: charFilter, sort: sortFilter,
+  }), [deferredQuery, roleFilter, selectedGames, charFilter, sortFilter]);
 
   const found = useMemo(
     () => (players ? filterAndSortPlayers(players, catalogFilters) : undefined),
     [players, catalogFilters],
   );
   const sections = useMemo(
-    () => found && !deferredQuery.trim() ? groupPlayers(found, catalogFilters) : [],
-    [found, catalogFilters, deferredQuery],
+    () => (found ? groupPlayers(found, catalogFilters) : []),
+    [found, catalogFilters],
   );
-  const groups = sortFilter === 'role' && !deferredQuery.trim() ? sections : [{ title: '', players: found ?? [] }];
+  const groups = sections.length ? sections : [{ title: '', players: found ?? [] }];
 
   useEffect(() => {
     document.title = 'Игроки — Paimon';
@@ -285,14 +346,55 @@ export function PlayersPage() {
     return () => window.clearTimeout(timer);
   }, [found]);
 
-  function updateParams(updates: Partial<Record<'q' | 'role' | 'game' | 'char' | 'sort', string>>) {
+  function updateParams(updates: Partial<{ q: string; role: string; game: string[]; char: string; sort: string }>) {
     const next = new URLSearchParams(searchParams);
     if ('char' in updates) next.delete('chars');
-    for (const [key, value] of Object.entries(updates)) {
+    if (updates.game !== undefined) {
+      next.delete('game');
+      for (const value of updates.game) {
+        if (value) next.append('game', value);
+      }
+    }
+    for (const key of ['q', 'role', 'char', 'sort'] as const) {
+      if (!(key in updates)) continue;
+      const value = updates[key];
       if (value) next.set(key, value);
       else next.delete(key);
     }
     setSearchParams(next, { replace: true });
+  }
+
+  function toggleGame(value: string) {
+    const next = new URLSearchParams(searchParams);
+    const nextGames = selectedGames.includes(value)
+      ? selectedGames.filter(item => item !== value)
+      : [...selectedGames, value];
+    next.delete('game');
+    for (const game of nextGames) next.append('game', game);
+
+    if (players) {
+      const nextPool = filterPlayersByGames(players, nextGames);
+      if (charFilter && charFilter !== 'with' && charFilter !== 'without') {
+        const validCharacters = new Set(collectCharacters(nextPool).map(character => character.name));
+        if (!validCharacters.has(charFilter)) {
+          next.delete('char');
+          next.delete('chars');
+        }
+      }
+      if (roleFilter && roleFilter !== 'special' && roleFilter !== 'none') {
+        const validRoles = new Set(collectRoles(nextPool));
+        if (!validRoles.has(roleFilter)) {
+          next.delete('role');
+        }
+      }
+    }
+
+    setSearchParams(next, { replace: true });
+  }
+
+  function resetAll() {
+    updateParams({ q: '', role: '', game: [], char: '', sort: '' });
+    input.current?.focus();
   }
 
   return (
@@ -331,24 +433,60 @@ export function PlayersPage() {
             )}
           </div>
         </form>
-        <div className="players-filters" aria-label="Фильтры" role="group">
-          <CatalogPicker label="Титул" value={roleFilter} options={roleOptions} icon={Crown02Icon} disabled={!players}
-            onChange={role => updateParams({ role })} />
-          <CatalogPicker label="Персонаж" value={charFilter} options={characterOptions} icon={UserStar01Icon} disabled={!players} searchable
-            searchPlaceholder="Найти персонажа" emptyText="Персонажи не найдены" onChange={char => updateParams({ char })} />
-          <CatalogPicker label="Игра" value={gameFilter} options={gameOptions} icon={GameController01Icon} disabled={!players}
-            onChange={game => updateParams({ game })} />
-          <CatalogPicker label="Сортировка" value={sortFilter} options={SORT_OPTIONS} icon={SortByDown01Icon} sort disabled={!players}
-            onChange={sort => updateParams({ sort: sort === 'name-asc' ? '' : sort })} />
-          {hasActiveFilters && (
-            <button type="button" className="players-reset" onClick={() => {
-              updateParams({ role: '', game: '', char: '' });
-              input.current?.focus();
-            }}>
-              <HugeiconsIcon icon={FilterResetIcon} size={17} aria-hidden="true" />
-              <span>Сбросить фильтры</span>
-            </button>
-          )}
+        <div className="players-filters" aria-label="Фильтры и сортировка" role="group">
+          <div className="players-filter-controls">
+            <CatalogPicker
+              label="Титул"
+              value={roleFilter}
+              options={roleOptions}
+              icon={Crown02Icon}
+              disabled={!players}
+              searchable={roleOptions.length > 8}
+              searchPlaceholder="Найти титул"
+              emptyText="Титулы не найдены"
+              onChange={role => updateParams({ role })}
+              onClear={() => updateParams({ role: '' })}
+            />
+            <CatalogPicker
+              label="Персонаж"
+              value={charFilter}
+              options={characterOptions}
+              icon={UserStar01Icon}
+              disabled={!players}
+              searchable
+              searchPlaceholder="Найти персонажа"
+              emptyText="Персонажи не найдены"
+              onChange={char => updateParams({ char })}
+              onClear={() => updateParams({ char: '' })}
+            />
+            <CatalogPicker
+              label="Игра"
+              values={selectedGames}
+              options={gameOptions}
+              icon={GameController01Icon}
+              disabled={!players}
+              onChange={() => updateParams({ game: [] })}
+              onToggle={toggleGame}
+              onClear={() => updateParams({ game: [] })}
+            />
+            {hasResettableState && (
+              <button type="button" className="players-reset" onClick={resetAll}>
+                <HugeiconsIcon icon={FilterResetIcon} size={17} aria-hidden="true" />
+                <span>Сбросить</span>
+              </button>
+            )}
+          </div>
+          <div className="players-sort-control">
+            <CatalogPicker
+              label="Сортировка"
+              value={sortFilter}
+              options={SORT_OPTIONS}
+              icon={SortByDown01Icon}
+              sort
+              disabled={!players}
+              onChange={sort => updateParams({ sort: sort === 'name-asc' ? '' : sort })}
+            />
+          </div>
         </div>
       </search>
 
@@ -367,8 +505,15 @@ export function PlayersPage() {
               <ul className="players-list">
                 {group.players.map((player, index) => (
                   <li key={player.slug}>
-                    <PlayerCatalogCard player={player} query={deferredQuery} characterFilter={charFilter} gameFilter={gameFilter}
-                      catalogSearch={search} eager={groupIndex === 0 && index < 6} priority={groupIndex === 0 && index === 0} />
+                    <PlayerCatalogCard
+                      player={player}
+                      query={deferredQuery}
+                      characterFilter={charFilter}
+                      selectedGames={selectedGames}
+                      catalogSearch={search}
+                      eager={groupIndex === 0 && index < 6}
+                      priority={groupIndex === 0 && index === 0}
+                    />
                   </li>
                 ))}
               </ul>
@@ -379,10 +524,7 @@ export function PlayersPage() {
               {hasQueryOrFilters && (
                 <>
                   <p>Попробуйте другое имя или снимите фильтры.</p>
-                  <button type="button" className="players-empty-reset" onClick={() => {
-                    updateParams({ q: '', role: '', game: '', char: '' });
-                    input.current?.focus();
-                  }}>Показать всех</button>
+                  <button type="button" className="players-empty-reset" onClick={resetAll}>Показать всех</button>
                 </>
               )}
             </div>
@@ -541,13 +683,19 @@ function PlayersDirectorySkeleton() {
               <span className="player-catalog-identity">
                 <span className="player-portrait"><Skeleton fill shape="circle" /></span>
                 <span className="player-catalog-copy">
-                  <Skeleton width="72%" height="1.1rem" />
-                  <Skeleton width="48%" height="0.75rem" />
+                  <Skeleton width="72%" height="1.15rem" />
+                  <Skeleton width="52%" height="1.35rem" shape="pill" />
                 </span>
               </span>
-              <span className="player-catalog-context">
-                <Skeleton width="26px" height="26px" shape="circle" />
-                <Skeleton width="41%" height="0.85rem" />
+              <span className="player-catalog-foot">
+                <span className="player-catalog-char">
+                  <Skeleton width="24px" height="24px" shape="circle" />
+                  <Skeleton width="5.2rem" height="0.85rem" />
+                </span>
+                <span className="player-catalog-games">
+                  <Skeleton width="22px" height="22px" shape="circle" />
+                  <Skeleton width="22px" height="22px" shape="circle" />
+                </span>
               </span>
             </div>
           </li>
@@ -589,6 +737,7 @@ function PlayerPage({ slug }: { slug: string }) {
   const { state } = useLocation();
   const [profile, setProfile] = useState<PlayerProfile | null>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const catalogSearch = typeof state?.catalogSearch === 'string' && state.catalogSearch.startsWith('?')
     ? state.catalogSearch : '';
 
@@ -600,7 +749,7 @@ function PlayerPage({ slug }: { slug: string }) {
       if (active) setFailed(true);
     });
     return () => { active = false; };
-  }, [slug]);
+  }, [slug, attempt]);
 
   useEffect(() => {
     document.title = (profile?.name ?? (profile === null ? 'Игрок не найден' : 'Игрок')) + ' — Paimon';
@@ -612,7 +761,7 @@ function PlayerPage({ slug }: { slug: string }) {
         <HugeiconsIcon icon={ArrowLeft02Icon} size={19} aria-hidden="true" />Игроки
       </Link>
       {failed ? (
-        <PageState kind="error" />
+        <PageState kind="error" onRetry={() => { setFailed(false); setAttempt(value => value + 1); }} />
       ) : profile === undefined ? (
         <PlayerProfileSkeleton />
       ) : profile === null ? (

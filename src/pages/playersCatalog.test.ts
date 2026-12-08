@@ -6,6 +6,7 @@ import {
   collectGames,
   collectRoles,
   filterAndSortPlayers,
+  filterPlayersByGames,
   getTitleTier,
   groupPlayers,
   playerCatalogLine,
@@ -70,6 +71,18 @@ it('filters players by search query, title, game, specific character, and sort o
   });
   expect(byGame.map(player => player.name)).toEqual(['Вега', 'Нова', 'Эхо']);
 
+  const byMultipleGames = filterAndSortPlayers(players, {
+    query: '',
+    role: '',
+    games: ['Honkai: Star Rail', 'Wuthering Waves'],
+    character: '',
+    sort: 'name-asc',
+  });
+  expect(byMultipleGames.map(player => player.name)).toEqual(['Вега', 'Нова', 'Эхо']);
+  expect(filterPlayersByGames(players, ['Genshin Impact']).map(player => player.slug)).toEqual([
+    'vega', 'nova', 'north',
+  ]);
+
   const specialWithChars = filterAndSortPlayers(players, {
     query: '',
     role: 'special',
@@ -124,9 +137,8 @@ it('sorts names with cyrillic before latin, ё after е, and slug as the tie bre
   expect(filterAndSortPlayers(players, { ...filters, sort: 'name-desc' }).map(player => player.slug)).toEqual([
     'anna', 'yana', 'mira-b', 'mira-a', 'zhanna', 'yolka', 'elena', 'eva',
   ]);
-  expect(groupPlayers(filterAndSortPlayers(players, filters), filters).map(group => group.title)).toEqual([
-    'Е', 'Ё', 'Ж', 'М', 'Я', 'A',
-  ]);
+  const sorted = filterAndSortPlayers(players, filters);
+  expect(groupPlayers(sorted, filters)).toEqual([{ title: '', players: sorted }]);
 });
 
 it('groups titles and sorts equal character counts by name, then slug', () => {
@@ -183,7 +195,7 @@ it('finds a player by character name and names that character in the row', () =>
   })).toEqual([{ title: '', players: found }]);
 });
 
-it('keeps letter sections only for the hundred mixed synthetic profiles', () => {
+it('keeps a single flat group for non-role sorts across a hundred synthetic profiles', () => {
   const cyrillic = ['Аня', 'Борис', 'Вера', 'Ева', 'Ева', 'Ёлка', 'Жанна', 'Илья', 'Мира', 'Мира', 'Яна'];
   const latin = ['Anna', 'Boris', 'Mira'];
   const players: PlayerSummary[] = [];
@@ -204,12 +216,7 @@ it('keeps letter sections only for the hundred mixed synthetic profiles', () => 
   expect(players).toHaveLength(100);
   const filters = { query: '', role: '', game: '', character: '', sort: 'name-asc' as const };
   const sorted = filterAndSortPlayers(players, filters);
-  const groups = groupPlayers(sorted, filters).filter(group => group.title);
-  expect(groups.every(group => group.players.length > 0 && group.title.length === 1)).toBe(true);
-  const titles = groups.map(group => group.title);
-  expect(titles.indexOf('Е')).toBeLessThan(titles.indexOf('Ё'));
-  expect(titles.indexOf('Я')).toBeLessThan(titles.indexOf('A'));
-  expect(titles).toEqual([...new Set(titles)]);
+  expect(groupPlayers(sorted, filters)).toEqual([{ title: '', players: sorted }]);
   const duplicates = sorted.filter(player => player.name === 'Мира').map(player => player.slug);
   expect(duplicates).toEqual([...duplicates].sort((left, right) => left.localeCompare(right, 'en')));
   const byCharacter = filterAndSortPlayers(players, { ...filters, sort: 'characters' });

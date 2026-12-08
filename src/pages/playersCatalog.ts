@@ -6,7 +6,8 @@ export type PlayerSort = 'name-asc' | 'name-desc' | 'role' | 'characters';
 export interface PlayersCatalogFilters {
   query: string;
   role: string;
-  game: string;
+  game?: string;
+  games?: string[];
   character: string;
   sort: PlayerSort;
 }
@@ -115,26 +116,21 @@ export interface PlayerCatalogGroup {
   players: PlayerSummary[];
 }
 
+export function filterPlayersByGames(players: PlayerSummary[], games: readonly string[]): PlayerSummary[] {
+  if (games.length === 0) return players;
+  return players.filter(player => (player.games ?? []).some(game => games.includes(game)));
+}
+
 const ROLE_GROUP_TITLES = ['Архонты', 'Старшие титулы', 'Другие титулы', 'Без титула'] as const;
 
 export function groupPlayers(players: PlayerSummary[], filters: PlayersCatalogFilters): PlayerCatalogGroup[] {
-  if (filters.query.trim() || filters.sort === 'characters') {
-    return [{ title: '', players }];
-  }
-  if (filters.sort === 'role') {
+  if (filters.sort === 'role' && !filters.query.trim()) {
     return ROLE_GROUP_TITLES.map((title, rank) => ({
       title,
       players: players.filter(player => getTitleRank(player.role) === rank),
     })).filter(group => group.players.length > 0);
   }
-  const groups: PlayerCatalogGroup[] = [];
-  for (const player of players) {
-    const title = sectionLetter(player.name) ?? '';
-    const current = groups[groups.length - 1];
-    if (current && current.title === title) current.players.push(player);
-    else groups.push({ title, players: [player] });
-  }
-  return groups;
+  return [{ title: '', players }];
 }
 
 export function playerCatalogLine(
@@ -159,6 +155,7 @@ export function filterAndSortPlayers(
   filters: PlayersCatalogFilters,
 ): PlayerSummary[] {
   const term = filters.query.trim().replace(/^@/, '').toLocaleLowerCase('ru');
+  const activeGames = filters.games?.length ? filters.games : filters.game ? [filters.game] : [];
 
   const filtered = players.filter(player => {
     if (term) {
@@ -181,7 +178,7 @@ export function filterAndSortPlayers(
       if (player.role !== filters.role) return false;
     }
 
-    if (filters.game && !(player.games ?? []).includes(filters.game)) {
+    if (activeGames.length > 0 && !(player.games ?? []).some(game => activeGames.includes(game))) {
       return false;
     }
 

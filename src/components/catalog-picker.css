@@ -40,6 +40,57 @@
   cursor: default;
 }
 
+.catalog-picker-group {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  corner-shape: round;
+  background: var(--accent-soft);
+  color: var(--accent-bright);
+}
+
+.catalog-picker-group .catalog-picker {
+  flex: 1;
+  min-width: 0;
+  padding-inline-end: 0.45rem;
+  background: transparent;
+  color: inherit;
+}
+
+.catalog-picker-group .catalog-picker:is(:hover, [data-popup-open]) {
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
+}
+
+.catalog-picker-clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 44px;
+  padding: 0 0.25rem 0 0;
+  border: 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: transparent;
+  color: inherit;
+}
+
+.catalog-picker-clear:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
+}
+
+.catalog-picker-clear:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.catalog-picker-divider {
+  margin: 0.25rem 0.5rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
 .catalog-picker-position {
   z-index: var(--z-popover);
   outline: none;
@@ -149,7 +200,8 @@
 
 @media (max-width: 480px) {
   .catalog-picker { padding-inline: 0.65rem; }
-  .catalog-picker > svg:first-child { display: none; }
+  .catalog-picker:not([data-sort]) > svg:first-child { display: none; }
+  .catalog-picker-group .catalog-picker { padding-inline: 0.65rem 0.4rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -165,7 +217,8 @@
   }
 
   .catalog-picker-option[aria-pressed='true'],
-  .catalog-picker[data-active] {
+  .catalog-picker[data-active],
+  .catalog-picker-group {
     border-color: Highlight;
     background: Highlight;
     color: HighlightText;
