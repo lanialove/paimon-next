@@ -43,7 +43,7 @@ export class StaffApiError extends Error {
 }
 
 export async function staffRequest<T>(path: string, options: {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   csrf?: string;
   signal?: AbortSignal;

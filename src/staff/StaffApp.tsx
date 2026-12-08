@@ -3,7 +3,7 @@ import { MotionConfig } from 'motion/react';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  DashboardSquare01Icon, Image02Icon, Logout03Icon, News01Icon, SquareArrowLeft01Icon,
+  DashboardSquare01Icon, Image02Icon, Logout03Icon, News01Icon, RankingIcon, SquareArrowLeft01Icon,
   UserCircleIcon, UserGroupIcon,
 } from '@hugeicons/core-free-icons';
 import { BrandLink } from '../components/BrandLink';
@@ -14,6 +14,8 @@ import { AccountsPage } from './AccountsPage';
 import { DashboardPage } from './DashboardPage';
 import { StaffMediaPage } from './MediaAdminPage';
 import { StaffNewsEditor, StaffNewsPage } from './NewsAdminPage';
+import { StaffTierlistCatalogEditor, StaffTierlistCatalogJson, StaffTierlistCatalogPage } from './TierlistCatalogAdminPage';
+import { StaffTierlistEditor, StaffTierlistsPage } from './TierlistsAdminPage';
 import { StaffLogin, StaffSecurity } from './StaffAuth';
 import {
   getStaffSession, staffLogout, STAFF_ROLE_LABELS, type StaffSession,
@@ -41,10 +43,10 @@ function StaffShell({ session, onLogout, children }: {
     <a className="skip-link" href="#main">К содержимому</a>
     <aside className="staff-sidebar">
       <div className="staff-sidebar-brand"><BrandLink showName name="Murrlestia" /><span>Staff</span></div>
-      <nav className="staff-navigation" aria-label="Панель команды"><span className="staff-nav-caption">Рабочая область</span><NavLink to="/" end><HugeiconsIcon icon={DashboardSquare01Icon} size={19} />Обзор</NavLink><NavLink to="/news"><HugeiconsIcon icon={News01Icon} size={19} />Новости</NavLink><NavLink to="/media"><HugeiconsIcon icon={Image02Icon} size={19} />Медиа</NavLink><NavLink to="/account/security"><HugeiconsIcon icon={UserCircleIcon} size={19} />Мой аккаунт</NavLink>{owner && <NavLink to="/accounts"><HugeiconsIcon icon={UserGroupIcon} size={19} />Рабочие аккаунты</NavLink>}</nav>
+      <nav className="staff-navigation" aria-label="Панель команды"><span className="staff-nav-caption">Рабочая область</span><NavLink to="/" end><HugeiconsIcon icon={DashboardSquare01Icon} size={19} />Обзор</NavLink><NavLink to="/news"><HugeiconsIcon icon={News01Icon} size={19} />Новости</NavLink><NavLink to="/media"><HugeiconsIcon icon={Image02Icon} size={19} />Медиа</NavLink><NavLink to="/tierlists"><HugeiconsIcon icon={RankingIcon} size={19} />Тирлисты</NavLink><NavLink to="/account/security"><HugeiconsIcon icon={UserCircleIcon} size={19} />Мой аккаунт</NavLink>{owner && <NavLink to="/accounts"><HugeiconsIcon icon={UserGroupIcon} size={19} />Рабочие аккаунты</NavLink>}</nav>
       <div className="staff-sidebar-bottom">{publicSite && <a className="staff-public-link" href={publicSite}><HugeiconsIcon icon={SquareArrowLeft01Icon} size={18} />Публичный сайт</a>}<div className="staff-user-card"><span className="staff-user-avatar">{session.account.displayName.slice(0, 1).toUpperCase() || 'M'}</span><div><strong>{session.account.displayName}</strong><span>{STAFF_ROLE_LABELS[session.account.role]}</span></div><button type="button" aria-label="Выйти" onClick={onLogout}><HugeiconsIcon icon={Logout03Icon} size={18} /></button></div></div>
     </aside>
-    <header className="staff-mobile-header"><div className="staff-sidebar-brand"><BrandLink showName name="Murrlestia" /><span>Staff</span></div><NavLink to="/" end><HugeiconsIcon icon={DashboardSquare01Icon} size={18} />Обзор</NavLink><NavLink className="staff-mobile-tool" to="/news" aria-label="Новости"><HugeiconsIcon icon={News01Icon} size={18} /></NavLink><NavLink className="staff-mobile-tool" to="/media" aria-label="Медиа"><HugeiconsIcon icon={Image02Icon} size={18} /></NavLink>{owner && <NavLink className="staff-mobile-accounts" to="/accounts" aria-label="Рабочие аккаунты"><HugeiconsIcon icon={UserGroupIcon} size={18} /></NavLink>}<button type="button" aria-label="Выйти" onClick={onLogout}><HugeiconsIcon icon={Logout03Icon} size={19} /></button></header>
+    <header className="staff-mobile-header"><div className="staff-sidebar-brand"><BrandLink showName name="Murrlestia" /><span>Staff</span></div><NavLink to="/" end><HugeiconsIcon icon={DashboardSquare01Icon} size={18} />Обзор</NavLink><NavLink className="staff-mobile-tool" to="/news" aria-label="Новости"><HugeiconsIcon icon={News01Icon} size={18} /></NavLink><NavLink className="staff-mobile-tool" to="/media" aria-label="Медиа"><HugeiconsIcon icon={Image02Icon} size={18} /></NavLink><NavLink className="staff-mobile-tool" to="/tierlists" aria-label="Тирлисты"><HugeiconsIcon icon={RankingIcon} size={18} /></NavLink>{owner && <NavLink className="staff-mobile-accounts" to="/accounts" aria-label="Рабочие аккаунты"><HugeiconsIcon icon={UserGroupIcon} size={18} /></NavLink>}<button type="button" aria-label="Выйти" onClick={onLogout}><HugeiconsIcon icon={Logout03Icon} size={19} /></button></header>
     <main id="main" className="staff-main">{children}</main>
   </div>;
 }
@@ -68,7 +70,9 @@ export function StaffApp() {
         : location.pathname.startsWith('/news')
           ? 'Murrlestia Staff — новости'
           : location.pathname === '/media'
-            ? 'Murrlestia Staff — медиа' : 'Murrlestia Staff — обзор сообщества';
+            ? 'Murrlestia Staff — медиа'
+            : location.pathname.startsWith('/tierlist')
+              ? 'Murrlestia Staff — тирлисты' : 'Murrlestia Staff — обзор сообщества';
   }, [location.pathname]);
   const expired = useCallback(() => setSession({ authenticated: false }), []);
   const logout = useCallback(() => {
@@ -88,6 +92,12 @@ export function StaffApp() {
     <Route path="/news/new" element={<StaffNewsEditor csrf={session.csrfToken} onSessionExpired={expired} />} />
     <Route path="/news/:id/edit" element={<StaffNewsEditor csrf={session.csrfToken} onSessionExpired={expired} />} />
     <Route path="/media" element={<StaffMediaPage csrf={session.csrfToken} onSessionExpired={expired} />} />
+    <Route path="/tierlists" element={<StaffTierlistsPage csrf={session.csrfToken} onSessionExpired={expired} />} />
+    <Route path="/tierlists/:id/edit" element={<StaffTierlistEditor csrf={session.csrfToken} onSessionExpired={expired} />} />
+    <Route path="/tierlist-catalog" element={<StaffTierlistCatalogPage csrf={session.csrfToken} onSessionExpired={expired} />} />
+    <Route path="/tierlist-catalog/new" element={<StaffTierlistCatalogEditor csrf={session.csrfToken} onSessionExpired={expired} />} />
+    <Route path="/tierlist-catalog/json" element={<StaffTierlistCatalogJson csrf={session.csrfToken} onSessionExpired={expired} />} />
+    <Route path="/tierlist-catalog/:id/edit" element={<StaffTierlistCatalogEditor csrf={session.csrfToken} onSessionExpired={expired} />} />
     <Route path="/account/security" element={<StaffSecurity session={session} onSaved={setSession} />} />
     {session.account.role === 'OWNER' && <Route path="/accounts" element={<AccountsPage session={session} onSessionExpired={expired} />} />}
     <Route path="*" element={<PageState kind="missing" destination={{ to: '/', label: 'К обзору' }} />} />
