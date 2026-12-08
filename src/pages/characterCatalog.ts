@@ -22,7 +22,7 @@ export interface CharacterCatalogFilters {
   game: string;
   availability: string;
   region: string;
-  element: string;
+  element: string | string[];
 }
 
 const MONTHS_RU = [
@@ -58,6 +58,9 @@ export function filterCanonicalCharacters(
   filters: CharacterCatalogFilters,
 ) {
   const term = filters.query.trim().toLocaleLowerCase('ru');
+  const selectedElements = Array.isArray(filters.element)
+    ? filters.element.filter(Boolean)
+    : filters.element ? [filters.element] : [];
   return characters.filter(character => {
     if (term && ![character.name, characterGameName(character.game), character.region.name,
       character.element.name, ...character.affiliations.map(item => item.name)]
@@ -65,21 +68,38 @@ export function filterCanonicalCharacters(
     if (filters.game && character.game !== filters.game) return false;
     if (filters.availability && character.availability !== filters.availability) return false;
     if (filters.region && character.region.id !== filters.region) return false;
-    if (filters.element && character.element.id !== filters.element) return false;
+    if (selectedElements.length && !selectedElements.includes(character.element.id)) return false;
     return true;
   }).sort((left, right) => left.name.localeCompare(right.name, 'ru') || left.id.localeCompare(right.id));
+}
+
+export type CharacterSort = 'name-asc' | 'name-desc' | 'linked' | 'rarity';
+
+export function normalizeCharacterSort(value: string | null): CharacterSort {
+  return value === 'name-desc' || value === 'linked' || value === 'rarity' ? value : 'name-asc';
 }
 
 export function selectCanonicalCharacters(
   characters: CanonicalCharacter[],
   filters: CharacterCatalogFilters,
   linkedIds: ReadonlySet<string>,
-  showAll: boolean,
+  showAll = true,
+  sort: CharacterSort = 'name-asc',
 ) {
-  return filterCanonicalCharacters(characters, filters)
-    .filter(character => showAll || linkedIds.has(character.id))
-    .sort((left, right) => Number(linkedIds.has(right.id)) - Number(linkedIds.has(left.id)) ||
+  const filtered = filterCanonicalCharacters(characters, filters)
+    .filter(character => showAll || linkedIds.has(character.id));
+  if (sort === 'name-desc') {
+    return [...filtered].sort((left, right) => right.name.localeCompare(left.name, 'ru') || left.id.localeCompare(right.id));
+  }
+  if (sort === 'linked') {
+    return [...filtered].sort((left, right) => Number(linkedIds.has(right.id)) - Number(linkedIds.has(left.id)) ||
       left.name.localeCompare(right.name, 'ru') || left.id.localeCompare(right.id));
+  }
+  if (sort === 'rarity') {
+    return [...filtered].sort((left, right) => (right.rarity ?? -1) - (left.rarity ?? -1) ||
+      left.name.localeCompare(right.name, 'ru') || left.id.localeCompare(right.id));
+  }
+  return filtered;
 }
 
 export function groupCanonicalCharacters(characters: CanonicalCharacter[]) {

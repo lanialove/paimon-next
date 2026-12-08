@@ -8,8 +8,16 @@ import {
   BookOpen01Icon,
   Calendar03Icon,
   Cancel01Icon,
+  FilterResetIcon,
+  FlashIcon,
+  GameController01Icon,
+  Layers01Icon,
+  Location01Icon,
   Search01Icon,
+  SortByDown01Icon,
+  SparklesIcon,
   UserCircleIcon,
+  UserStar01Icon,
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
 import type {
@@ -19,6 +27,8 @@ import type {
   MediaItem,
   PlayerCharacterCard,
 } from '../data/types';
+import { CatalogPicker, type CatalogPickerOption } from '../components/CatalogPicker';
+import { CharacterElementIcon } from '../components/CharacterElementIcon';
 import { MediaPreview } from '../components/MediaPreview';
 import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
@@ -28,12 +38,22 @@ import {
   characterBirthday,
   characterGameName,
   collectCharacterMetadata,
+  filterCanonicalCharacters,
   groupCanonicalCharacters,
+  normalizeCharacterSort,
   selectCanonicalCharacters,
   knownMetadata,
+  type CharacterSort,
 } from './characterCatalog';
 import { GameMark } from './CalendarGameMark';
 import './characters.css';
+
+const SORT_OPTIONS: { value: CharacterSort; label: string }[] = [
+  { value: 'name-asc', label: 'По имени, А–Я' },
+  { value: 'name-desc', label: 'По имени, Я–А' },
+  { value: 'linked', label: 'Сначала привязанные' },
+  { value: 'rarity', label: 'По редкости' },
+];
 
 const plural = new Intl.PluralRules('ru');
 const characterNouns = { one: 'персонаж', few: 'персонажа', many: 'персонажей', other: 'персонажей' } as const;
@@ -105,6 +125,25 @@ function CatalogSkeleton() {
   );
 }
 
+function defaultElementGame(elementId: string) {
+  if (elementId === 'imaginary' || elementId === 'physical' || elementId === 'quantum') return 'hsr';
+  return 'genshin';
+}
+
+function ElementOptionIcon({ game, element }: { game: string; element: { id: string; name: string } }) {
+  if (element.id === 'other') {
+    return <HugeiconsIcon icon={SparklesIcon} size={18} className="canonical-element-option-svg" aria-hidden="true" />;
+  }
+  return (
+    <CharacterElementIcon
+      game={game || defaultElementGame(element.id)}
+      element={element}
+      decorative
+      className="canonical-element-option-icon"
+    />
+  );
+}
+
 export function CharactersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { search } = useLocation();
@@ -115,23 +154,65 @@ export function CharactersPage() {
   const input = useRef<HTMLInputElement>(null);
   const searchId = useId();
 
+  const selectedElements = useMemo(
+    () => searchParams.getAll('element').filter((value, index, all) => Boolean(value) && all.indexOf(value) === index),
+    [searchParams],
+  );
   const filters = {
     query: searchParams.get('q') ?? '',
     game: searchParams.get('game') ?? '',
     availability: searchParams.get('type') ?? '',
     region: searchParams.get('region') ?? '',
-    element: searchParams.get('element') ?? '',
+    element: selectedElements,
   };
-  const showAll = searchParams.get('all') === '1';
+  const onlyLinked = searchParams.get('linked') === '1';
+  const showAll = !onlyLinked;
+  const sortFilter = normalizeCharacterSort(searchParams.get('sort'));
   const found = useMemo(
-    () => characters && linkedIds ? selectCanonicalCharacters(characters, filters, linkedIds, showAll) : undefined,
+    () => characters && linkedIds ? selectCanonicalCharacters(characters, filters, linkedIds, showAll, sortFilter) : undefined,
     [characters, linkedIds, searchParams],
+  );
+  const fullCatalogMatches = useMemo(
+    () => characters && onlyLinked ? filterCanonicalCharacters(characters, filters).length : 0,
+    [characters, onlyLinked, searchParams],
   );
   const games = useMemo(() => groupCanonicalCharacters(characters ?? []).map(section => section.game), [characters]);
   const sections = useMemo(() => found ? groupCanonicalCharacters(found) : [], [found]);
-  const regions = useMemo(() => collectCharacterMetadata(characters ?? [], 'region'), [characters]);
-  const elements = useMemo(() => collectCharacterMetadata(characters ?? [], 'element'), [characters]);
-  const hasFilters = Boolean(filters.query.trim() || filters.game || filters.availability || filters.region || filters.element);
+  const charactersForFilters = useMemo(
+    () => filters.game ? (characters ?? []).filter(character => character.game === filters.game) : (characters ?? []),
+    [characters, filters.game],
+  );
+  const regions = useMemo(() => collectCharacterMetadata(charactersForFilters, 'region'), [charactersForFilters]);
+  const elements = useMemo(() => collectCharacterMetadata(charactersForFilters, 'element'), [charactersForFilters]);
+  const hasFilters = Boolean(filters.query.trim() || filters.game || filters.availability || filters.region || selectedElements.length);
+  const hasActiveFilters = Boolean(filters.game || filters.availability || filters.region || selectedElements.length || onlyLinked);
+
+  const gameOptions = useMemo<CatalogPickerOption[]>(() => [
+    { value: '', label: 'Все игры' },
+    ...games.map(game => {
+      const name = characterGameName(game);
+      return { value: game, label: name, leading: <GameMark name={name} /> };
+    }),
+  ], [games]);
+
+  const availabilityOptions = useMemo<CatalogPickerOption[]>(() => [
+    { value: '', label: 'Все типы' },
+    ...Object.entries(AVAILABILITY_LABELS).map(([value, label]) => ({ value, label })),
+  ], []);
+
+  const regionOptions = useMemo<CatalogPickerOption[]>(() => [
+    { value: '', label: 'Все регионы' },
+    ...regions.map(item => ({ value: item.id, label: item.name })),
+  ], [regions]);
+
+  const elementOptions = useMemo<CatalogPickerOption[]>(() => [
+    { value: '', label: 'Все стихии' },
+    ...elements.map(item => ({
+      value: item.id,
+      label: item.name,
+      leading: <ElementOptionIcon game={filters.game} element={item} />,
+    })),
+  ], [elements, filters.game]);
 
   useEffect(() => {
     document.title = 'Персонажи — Paimon';
@@ -149,68 +230,117 @@ export function CharactersPage() {
     return () => { active = false; };
   }, [attempt]);
 
-  function update(key: 'q' | 'game' | 'type' | 'region' | 'element' | 'all', value: string) {
+  function update(key: 'q' | 'game' | 'type' | 'region' | 'linked' | 'sort', value: string) {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value);
     else next.delete(key);
+    if (key === 'game' && value && characters) {
+      const gameChars = characters.filter(character => character.game === value);
+      const validRegions = new Set(collectCharacterMetadata(gameChars, 'region').map(item => item.id));
+      const validElements = new Set(collectCharacterMetadata(gameChars, 'element').map(item => item.id));
+      if (filters.region && !validRegions.has(filters.region)) next.delete('region');
+      const keptElements = selectedElements.filter(id => validElements.has(id));
+      next.delete('element');
+      for (const id of keptElements) next.append('element', id);
+    }
     setSearchParams(next, { replace: true });
   }
 
-  function reset() {
+  function toggleElement(value: string) {
     const next = new URLSearchParams(searchParams);
-    for (const key of ['q', 'game', 'type', 'region', 'element']) next.delete(key);
+    next.delete('element');
+    if (value) {
+      const updated = selectedElements.includes(value)
+        ? selectedElements.filter(item => item !== value)
+        : [...selectedElements, value];
+      for (const item of updated) next.append('element', item);
+    }
+    setSearchParams(next, { replace: true });
+  }
+
+  function resetFilters(includeQuery = false) {
+    const next = new URLSearchParams(searchParams);
+    const keys = includeQuery
+      ? ['q', 'game', 'type', 'region', 'element']
+      : ['game', 'type', 'region', 'element', 'linked'];
+    for (const key of keys) next.delete(key);
     setSearchParams(next, { replace: true });
     input.current?.focus();
   }
 
   return (
     <main id="main" className="characters-page canonical-catalog">
+      <h1 className="sr-only">Персонажи</h1>
       <search className="canonical-controls" aria-label="Поиск и фильтры персонажей">
-        <div className="canonical-intro">
-          <div><h1>Персонажи</h1><p>Общий каталог героев, их дни рождения и связи с игроками</p></div>
+        <form className="canonical-search-form" onSubmit={event => event.preventDefault()}>
           <div className="canonical-search-field">
-            <HugeiconsIcon icon={Search01Icon} size={21} aria-hidden="true" />
+            <HugeiconsIcon icon={Search01Icon} size={22} aria-hidden="true" />
             <label htmlFor={searchId} className="sr-only">Поиск персонажей</label>
-            <input id={searchId} ref={input} type="search" value={filters.query} placeholder="Имя, игра или фракция"
-              autoComplete="off" spellCheck={false} onChange={event => update('q', event.target.value)} />
-            {filters.query && <button type="button" aria-label="Очистить поиск персонажей" onClick={() => update('q', '')}>
-              <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
-            </button>}
+            <input
+              id={searchId}
+              ref={input}
+              type="search"
+              name="q"
+              value={filters.query}
+              placeholder="Имя, игра или фракция"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="search"
+              onChange={event => update('q', event.target.value)}
+            />
+            {filters.query && (
+              <button
+                type="button"
+                aria-label="Очистить поиск персонажей"
+                onClick={() => {
+                  update('q', '');
+                  input.current?.focus();
+                }}
+              >
+                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
+              </button>
+            )}
           </div>
-        </div>
-        <div className="canonical-game-picker" role="group" aria-label="Раздел по игре">
-          <button type="button" className={'calendar-game-choice' + (!filters.game ? ' is-selected' : '')} aria-pressed={!filters.game} disabled={!found} onClick={() => update('game', '')}>Все игры</button>
-          {games.map(game => <button key={game} type="button" className={'calendar-game-choice' + (filters.game === game ? ' is-selected' : '')}
-            aria-pressed={filters.game === game} disabled={!found} onClick={() => update('game', game)}>
-            <GameMark name={characterGameName(game)} /><span>{characterGameName(game)}</span>
-          </button>)}
-        </div>
-        <div className="canonical-filters" role="group" aria-label="Фильтры персонажей">
-          <button type="button" className="canonical-show-all" aria-pressed={showAll} disabled={!found} onClick={() => update('all', showAll ? '' : '1')}>
-            {showAll ? 'Только привязанные' : 'Показать всех персонажей'}
+        </form>
+        <div className="canonical-filters" role="group" aria-label="Фильтры">
+          <CatalogPicker label="Игра" value={filters.game} options={gameOptions} icon={GameController01Icon}
+            disabled={!characters} onChange={game => update('game', game)} />
+          <CatalogPicker label="Тип" value={filters.availability} options={availabilityOptions} icon={Layers01Icon}
+            disabled={!characters} onChange={type => update('type', type)} />
+          <CatalogPicker label="Регион" value={filters.region} options={regionOptions} icon={Location01Icon}
+            searchable searchPlaceholder="Найти регион" emptyText="Регионы не найдены"
+            disabled={!characters} onChange={region => update('region', region)} />
+          <CatalogPicker label="Стихия" values={selectedElements} options={elementOptions} icon={FlashIcon}
+            disabled={!characters} onChange={() => toggleElement('')} onToggle={toggleElement} />
+          <button
+            type="button"
+            className="catalog-picker"
+            data-active={onlyLinked || undefined}
+            aria-pressed={onlyLinked}
+            disabled={!found}
+            onClick={() => update('linked', onlyLinked ? '' : '1')}
+          >
+            <HugeiconsIcon icon={UserStar01Icon} size={17} aria-hidden="true" />
+            <span>Только привязанные</span>
           </button>
-          <label><span className="sr-only">Тип персонажа</span><select aria-label="Тип персонажа" value={filters.availability} disabled={!characters} onChange={event => update('type', event.target.value)}>
-            <option value="">Все типы</option>{Object.entries(AVAILABILITY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select></label>
-          <label><span className="sr-only">Регион</span><select aria-label="Регион" value={filters.region} disabled={!characters} onChange={event => update('region', event.target.value)}>
-            <option value="">Все регионы</option>{regions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select></label>
-          <label><span className="sr-only">Стихия</span><select aria-label="Стихия" value={filters.element} disabled={!characters} onChange={event => update('element', event.target.value)}>
-            <option value="">Все стихии</option>{elements.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select></label>
-          {hasFilters && <button type="button" className="canonical-reset" onClick={reset}>Сбросить</button>}
+          <CatalogPicker label="Сортировка" value={sortFilter} options={SORT_OPTIONS} icon={SortByDown01Icon} sort
+            disabled={!characters} onChange={sort => update('sort', sort === 'name-asc' ? '' : sort)} />
+          {hasActiveFilters && (
+            <button type="button" className="canonical-reset" onClick={() => resetFilters(false)}>
+              <HugeiconsIcon icon={FilterResetIcon} size={17} aria-hidden="true" />
+              <span>Сбросить фильтры</span>
+            </button>
+          )}
         </div>
       </search>
 
-      <div className="canonical-results-bar">
-        <p>{found ? charactersCount(found.length) : !failed && <Skeleton width="8rem" height="1.1rem" />}</p>
-        {found && <span>{showAll ? 'Полный каталог, привязанные первыми' : 'Привязаны к игрокам'}</span>}
-      </div>
+      <hr className="canonical-divider" aria-hidden="true" />
 
       {failed ? <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} />
         : !found ? <CatalogSkeleton />
         : found.length ? <div className="canonical-sections">{sections.map(section => <section key={section.game} aria-labelledby={'canonical-game-' + section.game}>
-          <header className="canonical-game-heading"><GameMark name={characterGameName(section.game)} /><h2 id={'canonical-game-' + section.game}>{characterGameName(section.game)}</h2><span>{charactersCount(section.characters.length)}</span></header>
+          <header className="canonical-game-heading"><GameMark name={characterGameName(section.game)} /><h2 id={'canonical-game-' + section.game}>{characterGameName(section.game)}</h2></header>
           <ul className="canonical-grid">
             {section.characters.map((character, index) => {
               const birthday = characterBirthday(character);
@@ -230,9 +360,18 @@ export function CharactersPage() {
               </li>;
             })}
           </ul>
-        </section>)}</div> : <div className="canonical-message"><h2>{hasFilters ? 'Персонажи не найдены' : 'Пока нет привязанных персонажей'}</h2><p>{hasFilters ? 'Попробуйте изменить запрос или снять фильтры.' : 'Можно открыть полный игровой каталог.'}</p>{hasFilters
-          ? <button type="button" onClick={reset}>Сбросить фильтры</button>
-          : !showAll && <button type="button" onClick={() => update('all', '1')}>Показать всех персонажей</button>}</div>}
+        </section>)}</div> : <div className="canonical-message">
+          <h2>{onlyLinked ? 'Нет привязанных персонажей' : 'Персонажи не найдены'}</h2>
+          <p>{onlyLinked
+            ? fullCatalogMatches > 0
+              ? `В полном каталоге есть ${charactersCount(fullCatalogMatches)}, но они пока не привязаны к игрокам.`
+              : hasFilters ? 'По этим фильтрам среди привязанных никого нет.' : 'Можно открыть полный игровой каталог.'
+            : 'Попробуйте изменить запрос или снять фильтры.'}</p>
+          <div className="canonical-message-actions">
+            {onlyLinked && <button type="button" onClick={() => update('linked', '')}>Показать всех персонажей</button>}
+            {hasFilters && <button type="button" onClick={() => resetFilters(true)}>Сбросить фильтры</button>}
+          </div>
+        </div>}
     </main>
   );
 }

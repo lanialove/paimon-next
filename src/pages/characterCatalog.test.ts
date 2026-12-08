@@ -6,6 +6,7 @@ import {
   collectCharacterMetadata,
   filterCanonicalCharacters,
   groupCanonicalCharacters,
+  normalizeCharacterSort,
   selectCanonicalCharacters,
   knownMetadata,
 } from './characterCatalog';
@@ -38,9 +39,10 @@ describe('characterCatalog', () => {
     expect(filterCanonicalCharacters(items, filters).map(item => item.id)).toEqual(['capitano']);
     expect(filterCanonicalCharacters(items, { ...filters, query: '', availability: '', region: '', element: '' })).toHaveLength(2);
     expect(filterCanonicalCharacters(items, { query: 'робин', game: '', availability: '', region: '', element: '' }).map(item => item.id)).toEqual(['robin']);
+    expect(filterCanonicalCharacters(items, { query: '', game: '', availability: '', region: '', element: ['anemo', 'cryo'] }).map(item => item.id)).toEqual(['capitano', 'furina']);
   });
 
-  it('shows linked characters by default and puts them first in the full catalog', () => {
+  it('shows all characters in alphabetical order by default and filters to linked ones on request', () => {
     const items = [
       character('unowned', { name: 'Ааа' }),
       character('linked-late', { name: 'Яяя', game: 'hsr' }),
@@ -49,8 +51,18 @@ describe('characterCatalog', () => {
     const filters = { query: '', game: '', availability: '', region: '', element: '' };
     const linked = new Set(['linked-late', 'linked-first']);
 
+    expect(selectCanonicalCharacters(items, filters, linked).map(item => item.id)).toEqual(['unowned', 'linked-first', 'linked-late']);
     expect(selectCanonicalCharacters(items, filters, linked, false).map(item => item.id)).toEqual(['linked-first', 'linked-late']);
-    expect(selectCanonicalCharacters(items, filters, linked, true).map(item => item.id)).toEqual(['linked-first', 'linked-late', 'unowned']);
+    expect(selectCanonicalCharacters(items, filters, linked, true).map(item => item.id)).toEqual(['unowned', 'linked-first', 'linked-late']);
+    expect(selectCanonicalCharacters(items, filters, linked, true, 'name-desc').map(item => item.id)).toEqual(['linked-late', 'linked-first', 'unowned']);
+    expect(selectCanonicalCharacters(items, filters, linked, true, 'linked').map(item => item.id)).toEqual(['linked-first', 'linked-late', 'unowned']);
+    expect(selectCanonicalCharacters([
+      character('four', { name: 'Ааа', rarity: 4 }),
+      character('five', { name: 'Ббб', rarity: 5 }),
+      character('none', { name: 'Ввв' }),
+    ], filters, linked, true, 'rarity').map(item => item.id)).toEqual(['five', 'four', 'none']);
+    expect(normalizeCharacterSort('unknown')).toBe('name-asc');
+    expect(normalizeCharacterSort('rarity')).toBe('rarity');
   });
 
   it('groups results in the calendar game order', () => {

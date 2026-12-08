@@ -2,24 +2,23 @@ import { PageState } from '../components/PageState';
 import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
-import { Popover } from '@base-ui/react/popover';
-import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  ArrowDown01Icon,
   ArrowLeft02Icon,
   ArrowRight01Icon,
   Cancel01Icon,
   Compass01Icon,
   Crown02Icon,
+  FilterResetIcon,
   GameController01Icon,
   Search01Icon,
   StarAward01Icon,
-  Tick02Icon,
   SortByDown01Icon,
   UserStar01Icon,
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
 import type { PlayerProfile, PlayerSummary } from '../data/types';
+import { CatalogPicker, type CatalogPickerOption as CatalogOption } from '../components/CatalogPicker';
 import { MediaPreview } from '../components/MediaPreview';
 import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
@@ -65,8 +64,6 @@ function GameAvatar({ name, eager = false }: { name: string; eager?: boolean }) 
   );
 }
 
-type CatalogOption = { value: string; label: string; leading?: ReactNode };
-
 const ROLE_OPTIONS: CatalogOption[] = [
   { value: '', label: 'Любой титул' },
   { value: 'special', label: 'Особые титулы' },
@@ -97,75 +94,6 @@ function peopleCount(count: number) {
 
 function rememberCatalogPlace(search: string, slug: string) {
   sessionStorage.setItem(CATALOG_SCROLL_KEY, JSON.stringify({ search, slug, y: window.scrollY }));
-}
-
-function CatalogPicker({ label, value, options, icon, searchable = false, disabled = false, sort = false, onChange }: {
-  label: string;
-  value: string;
-  options: CatalogOption[];
-  icon: IconSvgElement;
-  searchable?: boolean;
-  disabled?: boolean;
-  sort?: boolean;
-  onChange: (value: string) => void;
-}) {
-  const [query, setQuery] = useState('');
-  const deferredQuery = useDeferredValue(query);
-  const term = deferredQuery.trim().toLocaleLowerCase('ru');
-  const selection = value ? options.find(option => option.value === value)?.label ?? value : '';
-  const visibleOptions = useMemo(
-    () => (term ? options.filter(option => option.label.toLocaleLowerCase('ru').includes(term)) : options),
-    [options, term],
-  );
-
-  return (
-    <Popover.Root onOpenChange={open => { if (open) setQuery(''); }}>
-      <Popover.Trigger
-        className="players-picker"
-        data-active={(!sort && Boolean(value)) || undefined}
-        disabled={disabled}
-        aria-label={selection ? label + ': ' + selection : label}
-      >
-        <HugeiconsIcon icon={icon} size={17} aria-hidden="true" />
-        <span>{selection || label}</span>
-        <HugeiconsIcon icon={ArrowDown01Icon} size={15} className="players-picker-chevron" aria-hidden="true" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner className="players-picker-position" sideOffset={8} align={sort ? 'end' : 'start'} collisionPadding={16}>
-          <Popover.Popup className="players-picker-popup">
-            <Popover.Title className="players-picker-heading">{label}</Popover.Title>
-            {searchable && (
-              <div className="players-submenu-search">
-                <HugeiconsIcon icon={Search01Icon} size={17} aria-hidden="true" />
-                <input
-                  type="search"
-                  aria-label="Найти персонажа"
-                  placeholder="Найти персонажа"
-                  value={query}
-                  onChange={event => setQuery(event.target.value)}
-                />
-              </div>
-            )}
-            <div className="players-picker-options">
-              {visibleOptions.map(option => (
-                <Popover.Close
-                  key={option.value}
-                  className="players-picker-option"
-                  aria-pressed={option.value === value}
-                  onClick={() => onChange(option.value)}
-                >
-                  {option.leading}
-                  <span>{option.label}</span>
-                  {option.value === value && <HugeiconsIcon icon={Tick02Icon} size={17} aria-hidden="true" />}
-                </Popover.Close>
-              ))}
-              {!visibleOptions.length && <p className="players-picker-empty">Персонажи не найдены</p>}
-            </div>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
-  );
 }
 
 function PlayerPortrait({ name, src, eager = false, priority = false, className = '' }: {
@@ -270,7 +198,6 @@ const PlayerCatalogCard = memo(function PlayerCatalogCard({ player, query, chara
 export function PlayersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { search } = useLocation();
-  const reduced = useReducedMotion();
   const [players, setPlayers] = useState<PlayerSummary[]>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -313,13 +240,11 @@ export function PlayersPage() {
     () => (players ? filterAndSortPlayers(players, catalogFilters) : undefined),
     [players, catalogFilters],
   );
-  const alphabetical = sortFilter === 'name-asc' || sortFilter === 'name-desc';
   const sections = useMemo(
     () => found && !deferredQuery.trim() ? groupPlayers(found, catalogFilters) : [],
     [found, catalogFilters, deferredQuery],
   );
   const groups = sortFilter === 'role' && !deferredQuery.trim() ? sections : [{ title: '', players: found ?? [] }];
-  const letters = alphabetical && sections.length > 1 ? sections.filter(section => section.title) : [];
 
   useEffect(() => {
     document.title = 'Игроки — Paimon';
@@ -372,86 +297,62 @@ export function PlayersPage() {
 
   return (
     <main id="main" className="players-page players-catalog">
+      <h1 className="sr-only">Игроки</h1>
       <search className="players-search-area" aria-label="Поиск и фильтры каталога игроков">
-        <div className="players-intro">
-          <div>
-            <h1>Игроки</h1>
-            <p>Участники сообщества и их персонажи</p>
+        <form className="players-search-form" onSubmit={event => event.preventDefault()}>
+          <div className="players-search-field">
+            <HugeiconsIcon icon={Search01Icon} size={22} aria-hidden="true" />
+            <label htmlFor={searchId} className="sr-only">Поиск игроков</label>
+            <input
+              id={searchId}
+              ref={input}
+              type="search"
+              name="q"
+              placeholder="Имя, персонаж, игра или титул"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="search"
+              value={query}
+              onChange={event => updateParams({ q: event.target.value })}
+            />
+            {query && (
+              <button
+                type="button"
+                className="players-search-clear"
+                aria-label="Очистить поиск игроков"
+                onClick={() => {
+                  updateParams({ q: '' });
+                  input.current?.focus();
+                }}
+              >
+                <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
+              </button>
+            )}
           </div>
-          <form className="players-search-form" onSubmit={event => event.preventDefault()}>
-            <div className="players-search-field">
-              <HugeiconsIcon icon={Search01Icon} size={22} aria-hidden="true" />
-              <label htmlFor={searchId} className="sr-only">Поиск игроков</label>
-              <input
-                id={searchId}
-                ref={input}
-                type="search"
-                name="q"
-                placeholder="Имя, персонаж, игра или титул"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                enterKeyHint="search"
-                value={query}
-                onChange={event => updateParams({ q: event.target.value })}
-              />
-              {query && (
-                <button
-                  type="button"
-                  className="players-search-clear"
-                  aria-label="Очистить поиск игроков"
-                  onClick={() => {
-                    updateParams({ q: '' });
-                    input.current?.focus();
-                  }}
-                >
-                  <HugeiconsIcon icon={Cancel01Icon} size={18} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-          </form>
-        </div>
+        </form>
         <div className="players-filters" aria-label="Фильтры" role="group">
           <CatalogPicker label="Титул" value={roleFilter} options={roleOptions} icon={Crown02Icon} disabled={!players}
             onChange={role => updateParams({ role })} />
           <CatalogPicker label="Персонаж" value={charFilter} options={characterOptions} icon={UserStar01Icon} disabled={!players} searchable
-            onChange={char => updateParams({ char })} />
+            searchPlaceholder="Найти персонажа" emptyText="Персонажи не найдены" onChange={char => updateParams({ char })} />
           <CatalogPicker label="Игра" value={gameFilter} options={gameOptions} icon={GameController01Icon} disabled={!players}
             onChange={game => updateParams({ game })} />
+          <CatalogPicker label="Сортировка" value={sortFilter} options={SORT_OPTIONS} icon={SortByDown01Icon} sort disabled={!players}
+            onChange={sort => updateParams({ sort: sort === 'name-asc' ? '' : sort })} />
           {hasActiveFilters && (
             <button type="button" className="players-reset" onClick={() => {
               updateParams({ role: '', game: '', char: '' });
               input.current?.focus();
             }}>
-              Сбросить фильтры
+              <HugeiconsIcon icon={FilterResetIcon} size={17} aria-hidden="true" />
+              <span>Сбросить фильтры</span>
             </button>
           )}
         </div>
       </search>
 
-      <div className="players-results-bar">
-        <p className="players-count">
-          {found ? peopleCount(found.length) : !failed && <Skeleton width="6rem" height="1.125rem" />}
-        </p>
-        <div className="players-results-controls">
-          {letters.length > 0 && (
-            <label className="players-jump">
-              <span className="sr-only">Перейти к букве</span>
-              <select value="" onChange={event => {
-                const card = document.getElementById('players-profile-' + event.target.value);
-                card?.focus({ preventScroll: true });
-                card?.scrollIntoView({ block: 'start', behavior: reduced ? 'instant' : 'smooth' });
-              }}>
-                <option value="" disabled>Буква</option>
-                {letters.map(section => <option key={section.title} value={section.players[0].slug}>{section.title}</option>)}
-              </select>
-              <HugeiconsIcon icon={ArrowDown01Icon} size={14} aria-hidden="true" />
-            </label>
-          )}
-          <CatalogPicker label="Сортировка" value={sortFilter} options={SORT_OPTIONS} icon={SortByDown01Icon} sort disabled={!players}
-            onChange={sort => updateParams({ sort: sort === 'name-asc' ? '' : sort })} />
-        </div>
-      </div>
+      <hr className="players-divider" aria-hidden="true" />
 
       {failed ? (
         <PageState kind="error" heading="h2" onRetry={() => { setFailed(false); setAttempt(value => value + 1); }} />
