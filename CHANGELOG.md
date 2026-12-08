@@ -2,6 +2,7 @@
 
 ## В работе
 
+- Зафиксирован production deploy новостей и медиа-модерации staff после MR #89/#61.
 - В Murrlestia Staff добавлены CRUD новостей с обложками и Markdown, синхронизация HoYoverse и адаптивная модерация медиа для роли `CONTENT`.
 - Зафиксированы production-публикация `0.8.0`, независимый `OWNER` `annimir` и проверенный вход на `staff.murrlestia.ru`.
 
