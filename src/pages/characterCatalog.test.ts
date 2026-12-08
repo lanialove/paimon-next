@@ -40,7 +40,7 @@ describe('characterCatalog', () => {
     expect(filterCanonicalCharacters(items, { query: 'робин', game: '', availability: '', region: '', element: '' }).map(item => item.id)).toEqual(['robin']);
   });
 
-  it('shows all characters by default with linked ones first and supports linked-only filtering', () => {
+  it('shows all characters in alphabetical order by default and filters to linked ones on request', () => {
     const items = [
       character('unowned', { name: 'Ааа' }),
       character('linked-late', { name: 'Яяя', game: 'hsr' }),
@@ -49,9 +49,9 @@ describe('characterCatalog', () => {
     const filters = { query: '', game: '', availability: '', region: '', element: '' };
     const linked = new Set(['linked-late', 'linked-first']);
 
-    expect(selectCanonicalCharacters(items, filters, linked).map(item => item.id)).toEqual(['linked-first', 'linked-late', 'unowned']);
+    expect(selectCanonicalCharacters(items, filters, linked).map(item => item.id)).toEqual(['unowned', 'linked-first', 'linked-late']);
     expect(selectCanonicalCharacters(items, filters, linked, false).map(item => item.id)).toEqual(['linked-first', 'linked-late']);
-    expect(selectCanonicalCharacters(items, filters, linked, true).map(item => item.id)).toEqual(['linked-first', 'linked-late', 'unowned']);
+    expect(selectCanonicalCharacters(items, filters, linked, true).map(item => item.id)).toEqual(['unowned', 'linked-first', 'linked-late']);
   });
 
   it('groups results in the calendar game order', () => {

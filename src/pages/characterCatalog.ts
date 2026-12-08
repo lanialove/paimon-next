@@ -77,9 +77,7 @@ export function selectCanonicalCharacters(
   showAll = true,
 ) {
   return filterCanonicalCharacters(characters, filters)
-    .filter(character => showAll || linkedIds.has(character.id))
-    .sort((left, right) => Number(linkedIds.has(right.id)) - Number(linkedIds.has(left.id)) ||
-      left.name.localeCompare(right.name, 'ru') || left.id.localeCompare(right.id));
+    .filter(character => showAll || linkedIds.has(character.id));
 }
 
 export function groupCanonicalCharacters(characters: CanonicalCharacter[]) {
