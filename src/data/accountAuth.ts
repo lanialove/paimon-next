@@ -20,6 +20,7 @@ export async function authRequest<T>(path: string, options: {
   method?: 'GET' | 'POST';
   body?: unknown;
   csrf?: string;
+  signal?: AbortSignal;
 } = {}): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -29,6 +30,7 @@ export async function authRequest<T>(path: string, options: {
     headers,
     credentials: 'same-origin',
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    signal: options.signal,
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {

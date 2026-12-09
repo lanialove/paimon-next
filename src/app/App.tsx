@@ -20,6 +20,7 @@ import {
   loadNewsPage,
   loadPlayersPage,
   loadTierListsPage,
+  loadWishesPage,
 } from './prefetch';
 
 const GalleryPage = lazy(() => loadGalleryPage().then(m => ({ default: m.GalleryPage })));
@@ -38,6 +39,7 @@ const NewsPage = lazy(() => loadNewsPage().then(m => ({ default: m.NewsPage })))
 const NewsArticlePage = lazy(() => loadNewsPage().then(m => ({ default: m.NewsArticlePage })));
 const HelpPage = lazy(() => loadHelpPage().then(m => ({ default: m.HelpPage })));
 const AccountPage = lazy(() => import('../pages/AccountPage').then(m => ({ default: m.AccountPage })));
+const WishesPage = lazy(() => loadWishesPage().then(m => ({ default: m.WishesPage })));
 
 class PageBoundary extends Component<{ children: ReactNode; pathname: string }, { failed: boolean }> {
   state = { failed: false };
@@ -106,6 +108,7 @@ export function App() {
         <Route path="/lore" element={<LorePage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/help" element={<HelpPage openSiteSearch={openSearch} />} />
+        <Route path="/wishes" element={<WishesPage />} />
         <Route path="/commands" element={<CommandsPage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/account/recovery/reset" element={<AccountPage />} />

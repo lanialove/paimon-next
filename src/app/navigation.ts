@@ -36,7 +36,7 @@ const navGroups: NavGroup[] = [
   ] },
   { label: 'Активности', entries: [
     { label: 'Тирлисты', href: '/tierlists', description: 'Рейтинги игроков', icon: ListFilter, internal: true },
-    { label: 'Молитвы', href: '/wishes', description: 'Ваши молитвы', icon: Sparkles },
+    { label: 'Молитвы', href: '/wishes', description: 'Ваши молитвы', icon: Sparkles, internal: true },
   ] },
 ];
 export const groups = navGroups.map(group => ({

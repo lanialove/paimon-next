@@ -21,6 +21,8 @@ it('handles a single empty bucket without division by zero', () => {
   const chart = buildUsageChart([{ timestamp: '2026-12-01T00:00:00Z', total: 0, photo: 0, video: 0, videoLink: 0 }]);
 
   expect(chart.maximum).toBe(1);
+  expect(chart.gridValues).toEqual([1, 0]);
+  expect(new Set(chart.gridValues).size).toBe(chart.gridValues.length);
   expect(chart.lines[0].path).toBe('M44.0,262.0');
   expect(chart.areaPath).toContain('Z');
 });

@@ -27,7 +27,7 @@ function emptyNews(): StaffNews {
 }
 
 function NewsSkeleton() {
-  return <div className="staff-content-page" aria-busy="true"><div className="staff-page-heading"><div><Skeleton width="18rem" height="3rem" /><Skeleton width="25rem" height="1rem" /></div></div><div className="staff-panel staff-news-list">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} height="5rem" />)}</div></div>;
+  return <div className="staff-content-page" aria-busy="true"><div className="staff-page-heading"><div><Skeleton width="min(18rem, 100%)" height="3rem" /><Skeleton width="min(25rem, 100%)" height="1rem" /></div></div><div className="staff-panel staff-news-list">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} height="5rem" />)}</div></div>;
 }
 
 export function StaffNewsPage({ csrf, onSessionExpired }: ContentPageProps) {

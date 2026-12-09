@@ -15,7 +15,7 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
 });
 
 function MediaSkeleton() {
-  return <div className="staff-content-page" aria-busy="true"><div className="staff-page-heading"><div><Skeleton width="16rem" height="3rem" /><Skeleton width="28rem" height="1rem" /></div></div><div className="staff-media-grid">{Array.from({ length: 8 }, (_, index) => <Skeleton key={index} height="22rem" />)}</div></div>;
+  return <div className="staff-content-page" aria-busy="true"><div className="staff-page-heading"><div><Skeleton width="min(16rem, 100%)" height="3rem" /><Skeleton width="min(28rem, 100%)" height="1rem" /></div></div><div className="staff-media-grid">{Array.from({ length: 8 }, (_, index) => <Skeleton key={index} height="22rem" />)}</div></div>;
 }
 
 export function StaffMediaPage({ csrf, onSessionExpired }: { csrf: string; onSessionExpired: () => void }) {

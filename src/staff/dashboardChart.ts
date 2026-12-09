@@ -31,7 +31,7 @@ export function buildUsageChart(buckets: StaffUsageBucket[], width = 920, height
   const labelStep = Math.max(1, Math.ceil(buckets.length / 6));
   return {
     width, height, padding, maximum, lines, areaPath,
-    gridValues: [maximum, Math.round(maximum / 2), 0],
+    gridValues: [...new Set([maximum, Math.round(maximum / 2), 0])],
     labels: buckets.flatMap((bucket, index) => (
       index % labelStep === 0 || index === buckets.length - 1
         ? [{ timestamp: bucket.timestamp, ...point(0, index) }]
