@@ -3,6 +3,9 @@
 /dist/
 /dist-staff/
 /coverage/
+/playwright-report/
+/test-results/
+/blob-report/
 /.vite/
 *.tsbuildinfo
 *.log

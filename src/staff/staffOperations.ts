@@ -80,6 +80,13 @@ export type StaffOwner = { id: number; tag: string | null };
 export type StaffCatalogOption = { id: string; name: string; gameCode: string | null; gameName: string | null; image: string };
 export type StaffPosition = { id: number; name: string };
 export type StaffCharacterOptions = { owners: StaffOwner[]; catalog: StaffCatalogOption[]; positions: StaffPosition[] };
+export type StaffCharacterPage = {
+  characters: StaffCharacterSummary[];
+  total: number;
+  page: number;
+  pages: number;
+  pageSize: number;
+};
 
 export function getStaffPlayers(signal?: AbortSignal) {
   return staffRequest<{ players: StaffPlayerSummary[]; games: StaffGame[] }>('/players', { signal });
@@ -101,8 +108,14 @@ export function addStaffPlayerTitle(id: number, name: string, csrf: string) {
 export function deleteStaffPlayerTitle(id: number, titleId: number, csrf: string) {
   return staffRequest<{ deleted: true }>(`/players/${id}/titles/${titleId}`, { method: 'DELETE', csrf });
 }
-export function getStaffCharacters(signal?: AbortSignal) {
-  return staffRequest<{ characters: StaffCharacterSummary[] } & StaffCharacterOptions>('/characters', { signal });
+export function getStaffCharacters(search = '', signal?: AbortSignal) {
+  return staffRequest<StaffCharacterPage>(`/characters${search ? `?${search}` : ''}`, { signal });
+}
+export function getStaffCharacterOptions() {
+  return staffRequest<StaffCharacterOptions>('/characters/options');
+}
+export function searchStaffCatalogOptions(query: string, signal?: AbortSignal) {
+  return staffRequest<{ options: StaffCatalogOption[] }>(`/characters/catalog-options?q=${encodeURIComponent(query)}`, { signal });
 }
 export function getStaffCharacter(id: number) {
   return staffRequest<{ character: StaffCharacter } & StaffCharacterOptions>(`/characters/${id}`);
@@ -223,8 +236,28 @@ export function setStaffHelperActive(id: number, active: boolean, csrf: string) 
 export function cancelStaffHelpRequest(id: number, csrf: string) {
   return staffRequest<{ id: number; status: string }>(`/assistance/requests/${id}/cancel`, { method: 'POST', body: {}, csrf });
 }
+export type StaffHelpOffer = {
+  id: number;
+  helperId: number;
+  helperTag: string | null;
+  status: string;
+  createdAt: string;
+  respondedAt: string | null;
+};
+export type StaffHelpRequestDetails = {
+  request: StaffHelpRequest & { updatedAt: string; expiresAt: string | null };
+  offers: StaffHelpOffer[];
+};
+export function getStaffHelpRequest(id: number) {
+  return staffRequest<StaffHelpRequestDetails>(`/assistance/requests/${id}`);
+}
+export function reassignStaffHelpRequest(id: number, helperUserId: number, csrf: string) {
+  return staffRequest<{ id: number; helperId: number; status: string }>(`/assistance/requests/${id}/helper`, {
+    method: 'POST', body: { helperUserId }, csrf,
+  });
+}
 
-export type StaffWishEvent = { id: number; period: string; pullAllowance: number; status: string; createdAt: string };
+export type StaffWishEvent = { id: number; period: string; pullAllowance: number; gameCode: string; status: string; createdAt: string };
 export type StaffWishBanner = { id: number; name: string; isActive: boolean; sortOrder: number };
 export type StaffWishItem = { id: number; name: string; displayName: string; rarity: number; itemType: 'character' | 'weapon'; featured: boolean; imageUrl: string; sortOrder: number };
 export type StaffWishWinner = { kind: 'LUCKIEST' | 'UNLUCKIEST'; userId: number; tag: string | null };
@@ -259,7 +292,8 @@ export type StaffWishStat = {
 export type StaffWishes = {
   event: StaffWishEvent;
   banners: StaffWishBanner[];
-  selectedBannerId: number;
+  games: StaffGame[];
+  selectedBannerId: number | null;
   items: StaffWishItem[];
   stats: StaffWishStat[];
   winners: StaffWishWinner[];
@@ -267,17 +301,24 @@ export type StaffWishes = {
   rewardRules: StaffWishRewardRule[];
   rewardGrants: StaffWishGrant[];
 };
-export function getStaffWishes(bannerId?: number) {
-  return staffRequest<StaffWishes>(`/wishes${bannerId ? `?banner=${bannerId}` : ''}`);
+export function getStaffWishes(bannerId?: number, gameCode = 'genshin') {
+  const query = new URLSearchParams({ game: gameCode });
+  if (bannerId) query.set('banner', String(bannerId));
+  return staffRequest<StaffWishes>(`/wishes?${query}`);
 }
-export function setStaffWishAllowance(allowance: number, csrf: string) {
-  return staffRequest<StaffWishes>('/wishes/event/allowance', { method: 'PATCH', body: { allowance }, csrf });
+export function syncStaffWishes(gameCode: string, csrf: string) {
+  return staffRequest<Record<string, { created?: number; updated?: number; skipped?: number; unmapped?: number; error?: string }>>('/wishes/sync', {
+    method: 'POST', body: { gameCode }, csrf,
+  });
 }
-export function restartStaffWishEvent(csrf: string) {
-  return staffRequest<StaffWishEvent>('/wishes/event/restart', { method: 'POST', body: {}, csrf });
+export function setStaffWishAllowance(allowance: number, gameCode: string, csrf: string) {
+  return staffRequest<StaffWishes>('/wishes/event/allowance', { method: 'PATCH', body: { allowance, gameCode }, csrf });
 }
-export function calculateStaffWishWinners(csrf: string) {
-  return staffRequest<StaffWishWinner[]>('/wishes/event/winners', { method: 'POST', body: {}, csrf });
+export function restartStaffWishEvent(gameCode: string, csrf: string) {
+  return staffRequest<StaffWishEvent>('/wishes/event/restart', { method: 'POST', body: { gameCode }, csrf });
+}
+export function calculateStaffWishWinners(gameCode: string, csrf: string) {
+  return staffRequest<StaffWishWinner[]>('/wishes/event/winners', { method: 'POST', body: { gameCode }, csrf });
 }
 export function updateStaffWishReward(rule: StaffWishRewardRule, csrf: string) {
   return staffRequest<StaffWishRewardRule>(`/wishes/rewards/${rule.code}`, {
@@ -287,8 +328,8 @@ export function updateStaffWishReward(rule: StaffWishRewardRule, csrf: string) {
     }, csrf,
   });
 }
-export function createStaffWishBanner(name: string, csrf: string) {
-  return staffRequest<{ id: number; name: string }>('/wishes/banners', { method: 'POST', body: { name }, csrf });
+export function createStaffWishBanner(name: string, gameCode: string, csrf: string) {
+  return staffRequest<{ id: number; name: string }>('/wishes/banners', { method: 'POST', body: { name, gameCode }, csrf });
 }
 export function setStaffWishBannerActive(id: number, active: boolean, csrf: string) {
   return staffRequest<{ id: number; isActive: boolean }>(`/wishes/banners/${id}/active`, { method: 'PATCH', body: { active }, csrf });
@@ -301,7 +342,16 @@ export function deleteStaffWishItem(id: number, csrf: string) {
   return staffRequest<{ deleted: true }>(`/wishes/items/${id}`, { method: 'DELETE', csrf });
 }
 
-export type StaffGameDirectory = { games: (StaffGame & { userCount: number })[]; automaticCalendarGames: string[] };
+export type StaffGameDependencies = Partial<Record<'players' | 'calendarEvents' | 'calendarActivities' | 'tierlists' | 'assistanceModes' | 'catalogCharacters', number>>;
+export type StaffGameDirectory = {
+  games: (StaffGame & {
+    userCount: number;
+    dependencies: StaffGameDependencies;
+    canDelete: boolean;
+    deleteReason: string;
+  })[];
+  automaticCalendarGames: string[];
+};
 export function getStaffGameDirectory() {
   return staffRequest<StaffGameDirectory>('/games');
 }

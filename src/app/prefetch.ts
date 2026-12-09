@@ -10,6 +10,7 @@ export const loadInsightsPage = () => import('../pages/InsightsPage');
 export const loadCommandsPage = () => import('../pages/CommandsPage');
 export const loadNewsPage = () => import('../pages/NewsPage');
 export const loadHelpPage = () => import('../pages/HelpPage');
+export const loadWishesPage = () => import('../pages/WishesPage');
 export const loadSiteSearch = () => import('./SiteSearch');
 
 type PrefetchTarget = {
@@ -102,6 +103,13 @@ const TARGETS: PrefetchTarget[] = [
     match: path => path === '/help',
     preload: () => {
       void loadHelpPage().catch(() => undefined);
+    },
+  },
+  {
+    key: '/wishes',
+    match: path => path === '/wishes',
+    preload: () => {
+      void loadWishesPage().catch(() => undefined);
     },
   },
 ];

@@ -32,6 +32,7 @@ export type StaffDashboard = {
     entityType: string;
     entityId: string;
     admin: string;
+    accountId: number | null;
   }[];
 };
 

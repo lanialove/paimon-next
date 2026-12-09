@@ -34,9 +34,72 @@ jobs:
           path: dist-staff
           retention-days: 1
 
+  e2e:
+    name: Browser E2E
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: test_bot
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user -d test_bot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_POSTGRES_DSN: host=localhost port=5432 dbname=test_bot user=test_user password=test_password
+      E2E_BACKEND_DIR: backend
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select matching backend branch
+        id: backend-ref
+        env:
+          REQUESTED_REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          requested="$REQUESTED_REF"
+          if git ls-remote --exit-code --heads https://github.com/annimir/muurrchik_tg_bot.git "$requested" > /dev/null; then
+            ref="$requested"
+          else
+            ref=master
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: annimir/muurrchik_tg_bot
+          ref: ${{ steps.backend-ref.outputs.ref }}
+          path: backend
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: npm ci
+      - name: Install backend dependencies
+        run: python -m pip install -r backend/requirements.txt
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paimon-staff-e2e
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
+    needs: [build, e2e]
     runs-on: ubuntu-latest
     environment: next-production
     steps:

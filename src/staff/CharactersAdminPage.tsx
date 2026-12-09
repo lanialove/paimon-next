@@ -6,49 +6,71 @@ import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
 import { StaffApiError } from './staffApi';
 import { DirectoryTabs } from './DirectoryTabs';
+import { StaffSearchSelect, type StaffSearchSelectOption } from './StaffSearchSelect';
 import {
-  assignStaffCharacter, createStaffCharacter, deleteStaffCharacter, deleteStaffPosition,
-  getStaffCharacter, getStaffCharacters, getStaffPositions, saveStaffPosition, updateStaffCharacter,
-  type StaffCharacter, type StaffCharacterOptions, type StaffCharacterSummary, type StaffPosition,
+  createStaffCharacter, deleteStaffCharacter, deleteStaffPosition,
+  getStaffCharacter, getStaffCharacterOptions, getStaffCharacters, getStaffPositions,
+  saveStaffPosition, searchStaffCatalogOptions, updateStaffCharacter,
+  type StaffCatalogOption, type StaffCharacter, type StaffCharacterOptions,
+  type StaffCharacterPage, type StaffCharacterSummary, type StaffPosition,
 } from './staffOperations';
 
 type PageProps = { csrf: string; onSessionExpired: () => void };
-type CharacterData = { characters: StaffCharacterSummary[] } & StaffCharacterOptions;
 const ownerName = (owner: { id: number; tag: string | null }) => owner.tag || `Игрок #${owner.id}`;
 
 export function CharactersAdminPage({ csrf, onSessionExpired }: PageProps) {
-  const [data, setData] = useState<CharacterData>();
+  const [data, setData] = useState<StaffCharacterPage>();
   const [error, setError] = useState('');
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
-  const load = useCallback(async () => {
+  const requestQuery = params.toString();
+  const load = useCallback(async (signal?: AbortSignal) => {
     setError('');
-    try { setData(await getStaffCharacters()); } catch (reason) {
+    try { setData(await getStaffCharacters(requestQuery, signal)); } catch (reason) {
+      if (reason instanceof DOMException && reason.name === 'AbortError') return;
       if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось загрузить карточки');
     }
-  }, [onSessionExpired]);
-  useEffect(() => { void load(); }, [load]);
+  }, [onSessionExpired, requestQuery]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+  const update = (key: string, value: string) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    if (key !== 'page') next.delete('page');
+    setParams(next, { replace: key !== 'page' });
+  };
   const remove = async (character: StaffCharacterSummary) => {
     if (!window.confirm(`Удалить карточку «${character.name}»?`)) return;
     setError('');
-    try { await deleteStaffCharacter(character.id, csrf); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Не удалось удалить карточку'); }
+    try {
+      await deleteStaffCharacter(character.id, csrf);
+      if (data?.characters.length === 1 && data.page > 1) update('page', String(data.page - 1));
+      else await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Не удалось удалить карточку'); }
   };
-  const characters = data?.characters.filter(character => `${character.name} ${ownerName(character.owner)} ${character.gameName ?? ''}`.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru'))) ?? [];
   return <div className="staff-content-page"><DirectoryTabs />
     <header className="staff-page-heading"><div><span className="staff-kicker">Сообщество</span><h1>Карточки персонажей</h1><p>Пользовательские роли связаны с каноническим каталогом, но сохраняют владельца, имя, историю и фотографию.</p></div><Link className="button button-light" to="/characters/new"><HugeiconsIcon icon={Add01Icon} size={18} />Добавить карточку</Link></header>
-    <div className="staff-filter-bar staff-panel"><div className="staff-filter-group staff-news-search"><label htmlFor="staff-characters-q">Поиск</label><input id="staff-characters-q" type="search" value={query} placeholder="Персонаж, владелец или игра" onChange={event => { const next = new URLSearchParams(params); if (event.target.value) next.set('q', event.target.value); else next.delete('q'); setParams(next, { replace: true }); }} /></div><span className="staff-filter-count">{characters.length} из {data?.characters.length ?? 0}</span></div>
+    <div className="staff-filter-bar staff-panel"><div className="staff-filter-group staff-news-search"><label htmlFor="staff-characters-q">Поиск</label><input id="staff-characters-q" type="search" value={query} placeholder="Персонаж, владелец или игра" onChange={event => update('q', event.target.value)} /></div><div className="staff-filter-group"><label htmlFor="staff-characters-page-size">На странице</label><select id="staff-characters-page-size" value={params.get('page_size') ?? '25'} onChange={event => update('page_size', event.target.value)}>{[10, 25, 50, 100].map(value => <option key={value} value={value}>{value}</option>)}</select></div><span className="staff-filter-count">Найдено: {data?.total ?? 0}</span></div>
     {error && <p className="staff-inline-error" role="alert">{error}<button onClick={() => void load()}>Повторить</button></p>}
-    {!data && !error ? <Skeleton height="30rem" /> : data ? <section className="staff-panel staff-catalog-list"><div className="staff-table-wrap"><table className="staff-table"><thead><tr><th>Персонаж</th><th>Владелец</th><th>Канонический</th><th>Должность</th><th>Статус</th><th><span className="sr-only">Действия</span></th></tr></thead><tbody>{characters.map(character => <tr key={character.id}>
+    {!data && !error ? <Skeleton height="30rem" /> : data ? <section className="staff-panel staff-catalog-list"><div className="staff-table-wrap"><table className="staff-table"><thead><tr><th>Персонаж</th><th>Владелец</th><th>Канонический</th><th>Должность</th><th>Статус</th><th><span className="sr-only">Действия</span></th></tr></thead><tbody>{data.characters.map(character => <tr key={character.id}>
       <td data-label="Персонаж"><div className="staff-catalog-character">{character.photo && <SmoothImage src={character.photo} alt="" width={256} height={256} />}<div><strong>{character.name}</strong><span>{character.position || 'Без должности'}</span></div></div></td><td data-label="Владелец">{ownerName(character.owner)}</td><td data-label="Канонический">{character.gameName || character.catalogId || 'Не привязан'}</td><td data-label="Должность">{character.position || '—'}</td><td data-label="Статус">{character.isPrimary ? 'Основной' : 'Дополнительный'}</td><td data-label="Действия"><div className="staff-account-actions"><Link aria-label={`Изменить ${character.name}`} to={`/characters/${character.id}/edit`}><HugeiconsIcon icon={PencilEdit01Icon} size={17} /></Link><button className="staff-danger-action" aria-label={`Удалить ${character.name}`} onClick={() => void remove(character)}><HugeiconsIcon icon={Delete02Icon} size={17} /></button></div></td>
-    </tr>)}</tbody></table>{!characters.length && <p className="staff-empty">Карточки не найдены.</p>}</div></section> : null}
+    </tr>)}</tbody></table>{!data.characters.length && <p className="staff-empty">Карточки не найдены.</p>}</div>
+      {data.pages > 1 && <nav className="staff-pagination" aria-label="Страницы карточек"><button className="staff-secondary-button" disabled={data.page <= 1} onClick={() => update('page', String(data.page - 1))}>Назад</button><span>Страница {data.page} из {data.pages}</span><button className="staff-secondary-button" disabled={data.page >= data.pages} onClick={() => update('page', String(data.page + 1))}>Вперёд</button></nav>}
+    </section> : null}
   </div>;
 }
 
+const catalogSelectOption = (character: StaffCatalogOption): StaffSearchSelectOption => ({
+  value: character.id, label: character.name, description: character.gameName ?? undefined, image: character.image,
+});
+
 function blankCharacter(options: StaffCharacterOptions): StaffCharacter {
   return {
-    id: 0, ownerUserId: options.owners[0]?.id ?? 0, name: '', catalogId: options.catalog[0]?.id ?? null,
+    id: 0, ownerUserId: options.owners[0]?.id ?? 0, name: '', catalogId: null,
     description: '', wikiUrl: '', positionId: null, isPrimary: false, version: 1,
     photo: null, photoPositionX: 50, photoPositionY: 50,
   };
@@ -61,6 +83,7 @@ export function CharacterEditor({ csrf, onSessionExpired }: PageProps) {
   const navigate = useNavigate();
   const [options, setOptions] = useState<StaffCharacterOptions>();
   const [form, setForm] = useState<StaffCharacter>();
+  const [selectedCatalog, setSelectedCatalog] = useState<StaffSearchSelectOption>();
   const [photo, setPhoto] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [error, setError] = useState('');
@@ -69,11 +92,11 @@ export function CharacterEditor({ csrf, onSessionExpired }: PageProps) {
     setError('');
     try {
       if (isNew) {
-        const data = await getStaffCharacters();
-        setOptions(data); setForm(blankCharacter(data));
+        const data = await getStaffCharacterOptions();
+        setOptions(data); setForm(blankCharacter(data)); setSelectedCatalog(undefined);
       } else {
         const data = await getStaffCharacter(characterId);
-        setOptions(data); setForm(data.character);
+        setOptions(data); setForm(data.character); setSelectedCatalog(data.catalog[0] ? catalogSelectOption(data.catalog[0]) : undefined);
       }
     } catch (reason) {
       if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
@@ -81,6 +104,10 @@ export function CharacterEditor({ csrf, onSessionExpired }: PageProps) {
     }
   }, [characterId, isNew, onSessionExpired]);
   useEffect(() => { void load(); }, [load]);
+  const loadCatalogOptions = useCallback(async (search: string, signal: AbortSignal) => {
+    const result = await searchStaffCatalogOptions(search, signal);
+    return result.options.map(catalogSelectOption);
+  }, []);
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!form) return;
@@ -98,11 +125,8 @@ export function CharacterEditor({ csrf, onSessionExpired }: PageProps) {
         payload.set('version', String(form.version));
         payload.set('photo_position_x', String(form.photoPositionX)); payload.set('photo_position_y', String(form.photoPositionY));
         payload.set('remove_photo', String(removePhoto));
-        const original = await getStaffCharacter(characterId);
+        payload.set('owner_user_id', String(form.ownerUserId)); payload.set('is_primary', String(form.isPrimary));
         await updateStaffCharacter(characterId, payload, csrf);
-        if (original.character.ownerUserId !== form.ownerUserId || original.character.isPrimary !== form.isPrimary) {
-          await assignStaffCharacter(characterId, form.ownerUserId, form.isPrimary, csrf);
-        }
       }
       navigate('/characters');
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Не удалось сохранить карточку'); }
@@ -113,8 +137,27 @@ export function CharacterEditor({ csrf, onSessionExpired }: PageProps) {
     <header className="staff-page-heading"><div><span className="staff-kicker">Карточки персонажей</span><h1>{isNew ? 'Новая карточка' : form.name}</h1><p>Игровые свойства и день рождения наследуются из канонического каталога.</p></div><Link className="staff-secondary-button" to="/characters"><HugeiconsIcon icon={ArrowLeft01Icon} size={16} />К карточкам</Link></header>
     {error && <p className="staff-inline-error" role="alert">{error}</p>}
     <form className="staff-panel staff-directory-editor" onSubmit={save}>
-      <label>Владелец<select required value={form.ownerUserId} onChange={event => setForm({ ...form, ownerUserId: Number(event.target.value) })}>{options.owners.map(owner => <option key={owner.id} value={owner.id}>{ownerName(owner)}</option>)}</select></label>
-      <label>Канонический персонаж<select required value={form.catalogId ?? ''} onChange={event => setForm({ ...form, catalogId: event.target.value })}><option value="" disabled>Выберите персонажа</option>{options.catalog.map(character => <option key={character.id} value={character.id}>{character.name}{character.gameName ? ` — ${character.gameName}` : ''}</option>)}</select></label>
+      <StaffSearchSelect
+        label="Владелец"
+        value={form.ownerUserId ? String(form.ownerUserId) : ''}
+        options={options.owners.map(owner => ({ value: String(owner.id), label: ownerName(owner), description: `ID: ${owner.id}` }))}
+        placeholder="Выберите владельца"
+        searchPlaceholder="Имя или ID игрока"
+        onChange={option => setForm({ ...form, ownerUserId: Number(option.value) })}
+      />
+      <StaffSearchSelect
+        label="Канонический персонаж"
+        value={form.catalogId ?? ''}
+        options={options.catalog.map(catalogSelectOption)}
+        selectedOption={selectedCatalog}
+        loadOptions={loadCatalogOptions}
+        placeholder="Выберите персонажа"
+        searchPlaceholder="Имя или альтернативное имя"
+        onChange={option => {
+          setSelectedCatalog(option);
+          setForm({ ...form, catalogId: option.value, name: isNew && !form.name ? option.label : form.name });
+        }}
+      />
       <label>Отображаемое имя<input required maxLength={100} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
       <label>Должность<select value={form.positionId ?? ''} onChange={event => setForm({ ...form, positionId: event.target.value ? Number(event.target.value) : null })}><option value="">Не назначена</option>{options.positions.map(position => <option key={position.id} value={position.id}>{position.name}</option>)}</select></label>
       <label className="staff-field-wide">Ссылка на Wiki<input type="url" maxLength={2048} value={form.wikiUrl} onChange={event => setForm({ ...form, wikiUrl: event.target.value })} /></label>

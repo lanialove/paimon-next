@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Analytics01Icon, Image02Icon, Refresh01Icon, Tag01Icon, UserGroupIcon,
@@ -11,15 +11,11 @@ import { buildSubscriptionSegments, buildUsageChart, subscriptionGradient } from
 import {
   getStaffDashboard, StaffApiError, type StaffDashboard, type StaffTagCount,
 } from './staffApi';
+import { staffActionLabel, staffEntityLabel } from './staffAuditLabels';
 
 const number = new Intl.NumberFormat('ru-RU');
-const ACTION_LABELS: Record<string, string> = {
-  create: 'Создание', update: 'Изменение', delete: 'Удаление', assign: 'Назначение',
-};
-const ENTITY_LABELS: Record<string, string> = {
-  user: 'Игрок', character: 'Персонаж', position: 'Должность',
-  affiliation: 'Принадлежность', character_affiliation: 'Связь персонажа',
-};
+const ACTION_LABELS = staffActionLabel;
+const ENTITY_LABELS = staffEntityLabel;
 
 function DashboardSkeleton() {
   return <div className="staff-dashboard" aria-busy="true" aria-label="Загружаем статистику">
@@ -96,11 +92,11 @@ function DailyPanel({ data }: { data: StaffDashboard }) {
 }
 
 function AuditPanel({ data }: { data: StaffDashboard }) {
-  return <section className="staff-panel staff-audit-panel" aria-labelledby="staff-audit-title"><div className="staff-panel-heading"><div><span className="staff-kicker">Журнал</span><h2 id="staff-audit-title">Последние действия</h2></div></div>
+  return <section className="staff-panel staff-audit-panel" aria-labelledby="staff-audit-title"><div className="staff-panel-heading"><div><span className="staff-kicker">Журнал</span><h2 id="staff-audit-title">Последние действия</h2></div><Link className="staff-text-button" to="/audit">Все действия</Link></div>
     {data.audit.length ? <div className="staff-table-wrap"><table className="staff-table"><thead><tr><th>Дата</th><th>Действие</th><th>Объект</th><th>Администратор</th></tr></thead><tbody>{data.audit.map(entry => <tr key={entry.id}>
       <td data-label="Дата"><time dateTime={entry.createdAt}>{new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(entry.createdAt))}</time></td>
-      <td data-label="Действие"><span className="staff-action-name">{ACTION_LABELS[entry.action] || entry.action.replaceAll('_', ' ')}</span></td>
-      <td data-label="Объект"><span className="staff-entity">{ENTITY_LABELS[entry.entityType] || entry.entityType.replaceAll('_', ' ')}<strong>#{entry.entityId}</strong></span></td>
+      <td data-label="Действие"><span className="staff-action-name">{ACTION_LABELS(entry.action)}</span></td>
+      <td data-label="Объект"><span className="staff-entity">{ENTITY_LABELS(entry.entityType)}<strong>#{entry.entityId}</strong></span></td>
       <td data-label="Администратор">{entry.admin}</td>
     </tr>)}</tbody></table></div> : <p className="staff-empty">Действий администраторов пока не было.</p>}
   </section>;
