@@ -125,21 +125,26 @@ test('mobile menu traps focus and remote selector stays inside the viewport', as
 test('news and media skeletons do not overflow a 390 px viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await staffLogin(page, 'content');
-  await page.route('**/api/staff/news*', async route => {
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    await route.continue();
-  });
-  await page.route('**/api/staff/media*', async route => {
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    await route.continue();
-  });
   for (const path of ['/news', '/media']) {
-    await page.goto(path);
-    await expect(page.locator('.skeleton').first()).toBeVisible();
-    await expectNoHorizontalOverflow(page);
-    expect(await page.locator('.skeleton').evaluateAll(elements => elements.every(element => {
-      const rect = element.getBoundingClientRect();
-      return rect.width === 0 || (rect.left >= 0 && rect.right <= window.innerWidth);
-    }))).toBeTruthy();
+    let releaseResponse!: () => void;
+    const responseGate = new Promise<void>(resolve => {
+      releaseResponse = resolve;
+    });
+    await page.route(`**/api/staff${path}*`, async route => {
+      await responseGate;
+      await route.continue();
+    });
+    const navigation = page.goto(path);
+    try {
+      await expect(page.locator('.skeleton:visible').first()).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      expect(await page.locator('.skeleton').evaluateAll(elements => elements.every(element => {
+        const rect = element.getBoundingClientRect();
+        return rect.width === 0 || (rect.left >= 0 && rect.right <= window.innerWidth);
+      }))).toBeTruthy();
+    } finally {
+      releaseResponse();
+      await navigation;
+    }
   }
 });
