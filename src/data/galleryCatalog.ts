@@ -212,12 +212,7 @@ function uniqueStrings<T extends string>(values: readonly T[]): T[] {
 }
 
 export function isSingleServerMediaQuery(query: NormalizedGalleryQuery): boolean {
-  return (
-    query.characters.length === 0 &&
-    query.kinds.length <= 1 &&
-    query.games.length <= 1 &&
-    query.tags.length <= 1
-  );
+  return query.characters.length === 0 && query.kinds.length <= 1;
 }
 
 export function resolveCharacterTagNames(

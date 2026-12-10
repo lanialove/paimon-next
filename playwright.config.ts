@@ -39,6 +39,7 @@ export default defineConfig({
       url: NEXT_URL,
       reuseExistingServer: false,
       timeout: 60_000,
+      env: { VITE_API_BASE_URL: '/api/v1' },
     },
   ],
 });
