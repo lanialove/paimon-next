@@ -6,6 +6,7 @@ export default defineConfig(env => {
   const base = typeof baseConfig === 'function' ? baseConfig(env) : baseConfig;
   const proxy = {
     ...base.server?.proxy,
+    '/api/auth': { target: BACKEND_URL, changeOrigin: true },
     '/api/staff': { target: BACKEND_URL, changeOrigin: true },
   };
   return {

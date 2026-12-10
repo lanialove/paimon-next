@@ -7,7 +7,7 @@ import { Header } from './Header';
 import { SiteFooter } from './SiteFooter';
 import { HomePage } from '../pages/HomePage';
 import { Skeleton } from '../components/Skeleton';
-import { getAccountSession } from '../data/accountAuth';
+import { AccountSessionProvider } from '../data/accountSession';
 import { ScrollToTopButton } from '../components/ScrollToTopButton';
 import {
   loadCalendarPage,
@@ -71,9 +71,6 @@ export function App() {
     });
   }
   const { pathname, hash } = useLocation();
-  useEffect(() => {
-    void getAccountSession().catch(() => undefined);
-  }, []);
   const gallery = pathname === '/media' || pathname.startsWith('/media/');
   const calendar = pathname.startsWith('/calendar');
   const lore = pathname === '/lore';
@@ -90,7 +87,7 @@ export function App() {
     if (hash) return;
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [page, hash]);
-  return <MotionConfig reducedMotion="user" transition={CONTROL_SPRING}>
+  return <MotionConfig reducedMotion="user" transition={CONTROL_SPRING}><AccountSessionProvider>
     <a className="skip-link" href="#main">К содержимому</a>
     <Header search={search} openSearch={openSearch} closeSearch={closeSearch} />
     <PageBoundary pathname={pathname}>
@@ -119,5 +116,5 @@ export function App() {
     </PageBoundary>
     {!gallery && !calendar && !insights && !lore && <SiteFooter />}
     <ScrollToTopButton />
-  </MotionConfig>;
+  </AccountSessionProvider></MotionConfig>;
 }

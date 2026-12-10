@@ -1,4 +1,6 @@
+import hashlib
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -8,6 +10,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 
 import tests.postgres_support as support
 from database.staff_auth import create_staff_account
+from database.password_auth import set_user_password
 
 queries = support.queries
 queries.db(
@@ -32,6 +35,17 @@ create_staff_account('e2e_admin', 'E2E Admin', 'ADMIN', 'E2E-Admin-Password-2026
 create_staff_account('e2e_content', 'E2E Content', 'CONTENT', 'E2E-Content-Password-2026!')
 first = queries.ensure_user(930001, 'e2e_first_owner')
 second = queries.ensure_user(930002, 'e2e_second_owner')
+account = queries.ensure_user(930003, 'e2e_player')
+set_user_password(account['id'], 'e2e_player', 'E2E-Player-Password-2026!')
+avatar_file_id = 'e2e-avatar-file-id'
+cache_dir = BACKEND_DIR / 'data' / 'test-media'
+cache_dir.mkdir(parents=True, exist_ok=True)
+avatar_path = cache_dir / (hashlib.sha256(avatar_file_id.encode()).hexdigest() + '.webp')
+shutil.copyfile(BACKEND_DIR / 'web' / 'static' / 'tierlists' / 'characters' / 'furina.webp', avatar_path)
+queries.db(
+    'UPDATE users SET avatar_file_id = %s, avatar_updated_at = now() WHERE id = %s',
+    (avatar_file_id, account['id']),
+).close()
 queries.db(
     'INSERT INTO user_games (user_id, game_code) VALUES (%s, %s)',
     (first['id'], 'dependent_game'),

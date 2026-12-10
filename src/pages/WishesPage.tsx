@@ -5,7 +5,8 @@ import { SparklesIcon } from '@hugeicons/core-free-icons';
 import { PageState } from '../components/PageState';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
-import { AuthApiError, getAccountSession, type AccountSession } from '../data/accountAuth';
+import { AuthApiError } from '../data/accountAuth';
+import { useAccountSession } from '../data/accountSession';
 import {
   AUTOMATIC_WISH_GAMES, getWishesOverview, pullWishes,
   type WishGameCode, type WishGameOverview,
@@ -27,15 +28,12 @@ function WishesSkeleton() {
 export function WishesPage() {
   const [params, setParams] = useSearchParams();
   const game = params.get('game') || 'genshin';
-  const [session, setSession] = useState<AccountSession | null>(null);
+  const { session, failed, refresh, setSession } = useAccountSession();
   const [data, setData] = useState<WishGameOverview>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
-  useEffect(() => {
-    void getAccountSession().then(setSession).catch(() => setSession({ authenticated: false }));
-  }, []);
   const load = useCallback(async (signal?: AbortSignal) => {
     setError('');
     try { setData(await getWishesOverview(game, signal)); } catch (reason) {
@@ -71,10 +69,15 @@ export function WishesPage() {
     next.set('game', gameCode); setParams(next); setNotice('');
   };
 
+  if (session === null && failed) return <main id="main" className="page-state-main"><PageState kind="error" onRetry={() => void refresh()} /></main>;
   if (session === null) return <WishesSkeleton />;
-  if (!session.authenticated) return <main id="main" className="inner-page wishes-page">
-    <header className="wishes-heading"><span className="wishes-kicker">Игровой ивент</span><h1>Молитвы</h1><p>Войдите в аккаунт, чтобы использовать молитвы и видеть свою статистику.</p><Link className="button button-light" to="/account">Войти в аккаунт</Link></header>
-  </main>;
+  if (!session.authenticated) {
+    const query = params.toString();
+    const loginHref = '/account?next=' + encodeURIComponent('/wishes' + (query ? '?' + query : ''));
+    return <main id="main" className="inner-page wishes-page">
+      <header className="wishes-heading"><span className="wishes-kicker">Игровой ивент</span><h1>Молитвы</h1><p>Войдите в аккаунт, чтобы использовать молитвы и видеть свою статистику.</p><Link className="button button-light" to={loginHref}>Войти в аккаунт</Link></header>
+    </main>;
+  }
   if (!data && error) return <main id="main" className="inner-page wishes-page"><PageState kind="error" onRetry={() => void load()} /></main>;
   if (!data) return <WishesSkeleton />;
   return <main id="main" className="inner-page wishes-page">

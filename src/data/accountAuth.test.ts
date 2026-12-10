@@ -27,12 +27,12 @@ it('creates preauth and sends password login with normalized API contract', asyn
   vi.stubGlobal('fetch', fetchMock);
 
   await expect(createPreauth()).resolves.toEqual({ preauthToken: 'preauth' });
-  await expect(passwordLogin('preauth', 'player', 'a long password')).resolves.toEqual({ redirect: '/account' });
+  await expect(passwordLogin('preauth', 'player', 'a long password', '/wishes?game=hsr')).resolves.toEqual({ redirect: '/account' });
 
   const loginCall = fetchMock.mock.calls[1];
   expect(loginCall[0]).toBe('/api/auth/password');
   expect(JSON.parse(loginCall[1].body)).toEqual({
-    preauth_token: 'preauth', next: '/account', admin_only: false,
+    preauth_token: 'preauth', next: '/wishes?game=hsr', admin_only: false,
     login: 'player', password: 'a long password',
   });
 });

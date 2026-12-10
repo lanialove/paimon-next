@@ -5,3 +5,4 @@ export const POSTGRES_DSN = process.env.TEST_POSTGRES_DSN
   ?? 'host=localhost port=5432 dbname=test_bot_ci user=bot_user password=bot_password';
 export const BACKEND_URL = 'http://localhost:8010';
 export const STAFF_URL = 'http://localhost:5177';
+export const NEXT_URL = 'http://localhost:5178';
