@@ -380,6 +380,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
+  corner-shape: squircle;
   background: transparent;
   color: var(--text);
   text-align: center;
@@ -431,7 +432,7 @@ button.tier-character:is(:hover, [data-popup-open]) { color: var(--accent); }
   .tierlist-toolbar { grid-template-columns: var(--menu-row-height) minmax(0, 1fr); }
   .tierlist-search,
   .tierlist-toolbar-skeleton > :first-child { grid-column: 1 / -1; }
-  .tier-row { grid-template-columns: var(--space-8) minmax(0, 1fr); border-radius: var(--radius-md); }
+  .tier-row { grid-template-columns: var(--space-8) minmax(0, 1fr); border-radius: var(--radius-md); corner-shape: squircle; }
   .tier-row > header { padding-block: var(--space-3); }
   .tier-row-content { padding: var(--space-2); }
   .tier-characters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }

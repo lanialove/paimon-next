@@ -21,7 +21,8 @@
 .video-player--viewer {
   width: min(100%, 1120px);
   max-height: 100%;
-  border-radius: var(--card-radius, 22px);
+  border-radius: var(--card-radius);
+  corner-shape: squircle;
   box-shadow: 0 24px 64px var(--scrim);
   display: grid;
   place-items: center;

@@ -21,6 +21,7 @@
   align-items: center;
   gap: .6rem;
   border-radius: var(--radius-sm);
+  corner-shape: squircle;
   color: var(--heading);
   font: var(--weight-heading) 1.5rem/1 var(--font-sans);
   letter-spacing: -.035em;
@@ -64,6 +65,7 @@
   align-items: center;
   min-height: 2.75rem;
   border-radius: var(--radius-sm);
+  corner-shape: squircle;
 }
 
 .site-footer-group a {
