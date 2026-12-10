@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import shutil
 import sys
@@ -22,7 +23,7 @@ queries.db(
     RESTART IDENTITY CASCADE
     '''
 ).close()
-queries.db("DELETE FROM character_catalog WHERE id IN ('e2e-role', 'e2e-remote-role')").close()
+queries.db("DELETE FROM character_catalog WHERE id IN ('e2e-role', 'e2e-remote-role', 'e2e-hsr-role')").close()
 queries.db(
     '''
     INSERT INTO games (code, name) VALUES
@@ -56,13 +57,24 @@ queries.db(
     VALUES ('dependent_game', 'E2E Stream', '', 'stream', '2026-12-18', '2026-12-18', 'https://example.com/stream')
     '''
 ).close()
-for catalog_id, name in [('e2e-role', 'E2E Канон'), ('e2e-remote-role', 'E2E Удалённый канон')]:
+for catalog_id, name, game_code in [
+    ('e2e-role', 'E2E Канон', 'genshin'),
+    ('e2e-remote-role', 'E2E Удалённый канон', 'genshin'),
+    ('e2e-hsr-role', 'E2E HSR Канон', 'hsr'),
+]:
     queries.db(
         '''
         INSERT INTO character_catalog (id, game_code, name, image, data, position)
-        VALUES (%s, 'genshin', %s, '/static/api-media-link.svg', '{}', 0)
+        VALUES (%s, %s, %s, '/static/api-media-link.svg', %s::jsonb, 0)
         ''',
-        (catalog_id, name),
+        (catalog_id, game_code, name, json.dumps({
+            'id': catalog_id, 'name': name, 'game': game_code,
+            'image': '/static/api-media-link.svg',
+            'region': {'id': 'unknown', 'name': 'Неизвестно'},
+            'element': {'id': 'unknown', 'name': 'Неизвестно'},
+            'gender': {'id': 'unknown', 'name': 'Неизвестно'},
+            'availability': 'npc',
+        })),
     ).close()
 queries.db(
     'INSERT INTO character (owner_user_id, name, catalog_id) VALUES (%s, %s, %s)',
@@ -73,4 +85,18 @@ for index in range(3):
         'INSERT INTO character (owner_user_id, name, catalog_id) VALUES (%s, %s, %s)',
         (second['id'], f'E2E Занятая роль {index}', 'e2e-role'),
     ).close()
+for index, (tag_name, catalog_id, caption) in enumerate([
+    ('e2e_gallery_genshin', 'e2e-role', 'E2E Genshin Photo'),
+    ('e2e_gallery_hsr', 'e2e-hsr-role', 'E2E HSR Photo'),
+]):
+    tag = queries.create_tag(tag_name)
+    queries.db(
+        "INSERT INTO tag_character (tag_id, character_id, relation) VALUES (%s, %s, 'main')",
+        (tag['id'], catalog_id),
+    ).close()
+    file_id = f'e2e-gallery-file-{index}'
+    queries.log_tag_usage(
+        tag['id'], 100 + index, first['tg_id'], 'photo', chat_id=200,
+        media_file_id=file_id, media_file_unique_id=file_id + '-unique', caption=caption,
+    )
 print('E2E staff database seeded')

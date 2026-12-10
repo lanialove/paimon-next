@@ -226,8 +226,8 @@ export function createApiRepository(origin: string): PublicApiRepository {
 
   interface SingleMediaParams {
     kind?: MediaKind;
-    game?: string;
-    tag?: string;
+    games: readonly string[];
+    tags: readonly string[];
     from?: string;
     to?: string;
     sort: 'newest' | 'oldest';
@@ -236,8 +236,8 @@ export function createApiRepository(origin: string): PublicApiRepository {
   async function fetchSingleMediaPage(query: SingleMediaParams, page = 1): Promise<Page<MediaItem>> {
     const params = new URLSearchParams();
     if (query.kind) params.set('kind', query.kind);
-    if (query.game) params.set('game', query.game);
-    if (query.tag) params.set('tag', query.tag);
+    for (const game of query.games) params.append('game', game);
+    for (const tag of query.tags) params.append('tag', tag);
     if (query.from) params.set('date_from', query.from);
     if (query.to) params.set('date_to', query.to);
     params.set('sort', query.sort);
@@ -298,32 +298,27 @@ export function createApiRepository(origin: string): PublicApiRepository {
       return [];
     }
 
-    const singleKind = normalized.kinds.length === 1 ? normalized.kinds[0] : undefined;
-    const singleGame = normalized.games.length === 1 ? normalized.games[0] : undefined;
     const baseCommon = {
-      kind: singleKind,
+      games: normalized.games,
       from: normalized.from || undefined,
       to: normalized.to || undefined,
       sort: normalized.sort,
     } as const;
 
-    let fanout: SingleMediaParams[];
+    let selectedTags: readonly string[] = [];
     if (normalized.characters.length > 0 && normalized.tags.length > 0) {
-      const chosenTags = charTags.length <= normalized.tags.length ? charTags : normalized.tags;
-      fanout = chosenTags.map(tag => ({ ...baseCommon, tag }));
+      selectedTags = charTags.length <= normalized.tags.length ? charTags : normalized.tags;
     } else if (normalized.characters.length > 0) {
-      fanout = charTags.map(tag => ({ ...baseCommon, tag }));
+      selectedTags = charTags;
     } else if (normalized.tags.length > 0) {
-      fanout = normalized.tags.map(tag => ({ ...baseCommon, tag }));
-    } else if (normalized.games.length > 1) {
-      fanout = normalized.games.map(game => ({ ...baseCommon, game }));
-    } else {
-      fanout = normalized.kinds.map(kind => ({
-        ...baseCommon,
-        kind,
-        game: singleGame,
-      }));
+      selectedTags = normalized.tags;
     }
+    const kinds: (MediaKind | undefined)[] = normalized.kinds.length ? normalized.kinds : [undefined];
+    const fanout = kinds.map(kind => ({
+      ...baseCommon,
+      kind,
+      tags: selectedTags,
+    }));
 
     const batches = await Promise.all(fanout.map(params => fetchAllSinglePages(params)));
     const byId = new Map<string, MediaItem>();
@@ -343,8 +338,8 @@ export function createApiRepository(origin: string): PublicApiRepository {
     if (isSingleServerMediaQuery(normalized)) {
       return fetchSingleMediaPage({
         kind: normalized.kinds[0],
-        game: normalized.games[0],
-        tag: normalized.tags[0],
+        games: normalized.games,
+        tags: normalized.tags,
         from: normalized.from || undefined,
         to: normalized.to || undefined,
         sort: normalized.sort,
@@ -378,8 +373,8 @@ export function createApiRepository(origin: string): PublicApiRepository {
       }
       return fetchAllSinglePages({
         kind: normalized.kinds[0],
-        game: normalized.games[0],
-        tag: normalized.tags[0],
+        games: normalized.games,
+        tags: normalized.tags,
         from: normalized.from || undefined,
         to: normalized.to || undefined,
         sort: normalized.sort,

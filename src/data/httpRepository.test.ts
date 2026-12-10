@@ -232,7 +232,7 @@ describe('createApiRepository', () => {
     expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('q')).toBe('pa');
   });
 
-  it('fans out parallel tag requests for multiple characters (OR) and deduplicates sorted results', async () => {
+  it('uses repeated tag parameters for multiple characters and deduplicates sorted results', async () => {
     const fetchMock = vi.fn().mockImplementation(async (input: string) => {
       const url = new URL(input);
       if (url.pathname === '/api/v1/character-catalog') {
@@ -257,37 +257,17 @@ describe('createApiRepository', () => {
         ]);
       }
       if (url.pathname === '/api/v1/media') {
-        const tag = url.searchParams.get('tag');
-        if (tag === 'фурина') {
-          return response({
-            items: [
-              { ...media, id: '10', tags: ['фурина'], publishedAt: '2026-12-01', gameCodes: ['genshin'] },
-              { ...media, id: '12', tags: ['фурина', 'фаенон'], publishedAt: '2026-12-02', gameCodes: ['genshin', 'hsr'] },
-            ],
-            page: 1,
-            pages: 1,
-            total: 2,
-          });
-        }
-        if (tag === 'фаенон') {
-          return response({
-            items: [
-              { ...media, id: '11', tags: ['фаенон'], publishedAt: '2026-12-02', gameCodes: ['hsr'] },
-              { ...media, id: '12', tags: ['фурина', 'фаенон'], publishedAt: '2026-12-02', gameCodes: ['genshin', 'hsr'] },
-            ],
-            page: 1,
-            pages: 1,
-            total: 2,
-          });
-        }
-        if (tag === 'бернис') {
-          return response({
-            items: [{ ...media, id: '15', tags: ['бернис'], publishedAt: '2026-12-03', gameCodes: [] }],
-            page: 1,
-            pages: 1,
-            total: 1,
-          });
-        }
+        return response({
+          items: [
+            { ...media, id: '10', tags: ['фурина'], publishedAt: '2026-12-01', gameCodes: ['genshin'] },
+            { ...media, id: '11', tags: ['фаенон'], publishedAt: '2026-12-02', gameCodes: ['hsr'] },
+            { ...media, id: '12', tags: ['фурина', 'фаенон'], publishedAt: '2026-12-02', gameCodes: ['genshin', 'hsr'] },
+            { ...media, id: '15', tags: ['бернис'], publishedAt: '2026-12-03', gameCodes: [] },
+          ],
+          page: 1,
+          pages: 1,
+          total: 4,
+        });
       }
       return response({ items: [], page: 1, pages: 1, total: 0 });
     });
@@ -305,10 +285,11 @@ describe('createApiRepository', () => {
     const mediaCalls = fetchMock.mock.calls
       .map(call => new URL(call[0]))
       .filter(url => url.pathname === '/api/v1/media');
-    expect(mediaCalls.map(url => url.searchParams.get('tag')).sort()).toEqual(['бернис', 'фаенон', 'фурина']);
+    expect(mediaCalls).toHaveLength(1);
+    expect(mediaCalls[0].searchParams.getAll('tag').sort()).toEqual(['бернис', 'фаенон', 'фурина']);
   });
 
-  it('fans out parallel game requests when multiple games are selected', async () => {
+  it('uses one request with repeated game parameters when multiple games are selected', async () => {
     const fetchMock = vi.fn().mockImplementation(async (input: string) => {
       const url = new URL(input);
       if (url.pathname === '/api/v1/character-catalog') return response([]);
@@ -320,13 +301,15 @@ describe('createApiRepository', () => {
         ]);
       }
       if (url.pathname === '/api/v1/media') {
-        const game = url.searchParams.get('game');
-        if (game === 'genshin') {
-          return response({ items: [{ ...media, id: '1', publishedAt: '2026-12-01', gameCodes: ['genshin'] }], page: 1, pages: 1, total: 1 });
-        }
-        if (game === 'hsr') {
-          return response({ items: [{ ...media, id: '2', publishedAt: '2026-12-02', gameCodes: ['hsr'] }], page: 1, pages: 1, total: 1 });
-        }
+        return response({
+          items: [
+            { ...media, id: '1', publishedAt: '2026-12-01', gameCodes: ['genshin'] },
+            { ...media, id: '2', publishedAt: '2026-12-02', gameCodes: ['hsr'] },
+          ],
+          page: 1,
+          pages: 1,
+          total: 2,
+        });
       }
       return response({ items: [], page: 1, pages: 1, total: 0 });
     });
@@ -335,6 +318,11 @@ describe('createApiRepository', () => {
     const api = createApiRepository('https://murrlestia.ru/api/v1');
 
     const page = await api.listMediaPage({ games: ['genshin', 'hsr'], sort: 'newest' });
-    expect(page.items.map(item => item.id)).toEqual(['2', '1']);
+    expect(page.items.map(item => item.id)).toEqual(['1', '2']);
+    const mediaCalls = fetchMock.mock.calls
+      .map(call => new URL(call[0]))
+      .filter(url => url.pathname === '/api/v1/media');
+    expect(mediaCalls).toHaveLength(1);
+    expect(mediaCalls[0].searchParams.getAll('game')).toEqual(['genshin', 'hsr']);
   });
 });
