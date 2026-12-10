@@ -87,7 +87,7 @@ export async function exportTierListAsPng(tierlist: TierList, rows: TierListRow[
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvas unavailable');
   context.scale(2, 2);
-  context.font = '600 15px Onest, sans-serif';
+  context.font = '600 15px "Onest Variable", sans-serif';
 
   const layout = data.map(row => {
     const descriptionLines = row.description
@@ -107,14 +107,14 @@ export async function exportTierListAsPng(tierlist: TierList, rows: TierListRow[
   context.fillRect(0, 0, width, height);
 
   context.fillStyle = '#fb983f';
-  context.font = '700 13px Onest, sans-serif';
+  context.font = '700 13px "Onest Variable", sans-serif';
   context.fillText(tierlist.games.join(', ').toLocaleUpperCase('ru'), margin, 36);
   context.fillStyle = '#f7f7f9';
-  context.font = '34px Onest, sans-serif';
+  context.font = '34px "Onest Variable", sans-serif';
   textLines(context, tierlist.title, width - margin * 2, 2)
     .forEach((line, index) => context.fillText(line, margin, 76 + index * 34));
   context.fillStyle = '#9a9da5';
-  context.font = '15px Onest, sans-serif';
+  context.font = '15px "Onest Variable", sans-serif';
   context.fillText(`Автор: ${tierlist.owner.name}`, margin, 146);
 
   let rowY = headerHeight;
@@ -126,11 +126,11 @@ export async function exportTierListAsPng(tierlist: TierList, rows: TierListRow[
     context.strokeStyle = 'rgba(255, 255, 255, .04)';
     context.strokeRect(margin + 0.5, rowY + 0.5, width - margin * 2 - 1, row.height - 1);
     context.fillStyle = '#f7f7f9';
-    context.font = '30px Onest, sans-serif';
+    context.font = '30px "Onest Variable", sans-serif';
     context.textAlign = 'center';
     context.fillText(row.tier, margin + tierWidth / 2, rowY + 48);
     context.textAlign = 'left';
-    context.font = '600 15px Onest, sans-serif';
+    context.font = '600 15px "Onest Variable", sans-serif';
     row.descriptionLines.forEach((line, index) => {
       context.fillText(line, margin + tierWidth + 12, rowY + 23 + index * 21);
     });
@@ -143,7 +143,7 @@ export async function exportTierListAsPng(tierlist: TierList, rows: TierListRow[
       const image = images.get(character.source);
       if (image) roundedImage(context, image, x, y, 86);
       context.fillStyle = '#f7f7f9';
-      context.font = '12px Onest, sans-serif';
+      context.font = '12px "Onest Variable", sans-serif';
       textLines(context, character.name, 92, 2).forEach((nameLine, lineIndex) => {
         context.fillText(nameLine, x - 2, y + 102 + lineIndex * 14);
       });
