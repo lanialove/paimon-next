@@ -19,8 +19,8 @@ jobs:
     env:
       VITE_LEGACY_SITE_URL: https://murrlestia.ru
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -28,7 +28,7 @@ jobs:
       - run: npm test
       - run: npm run build:staff
       - run: bash deploy/publish.test.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: paimon-staff-dist
           path: dist-staff
@@ -55,7 +55,7 @@ jobs:
       TEST_POSTGRES_DSN: host=localhost port=5432 dbname=test_bot user=test_user password=test_password
       E2E_BACKEND_DIR: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Select matching backend branch
         id: backend-ref
         env:
@@ -68,16 +68,16 @@ jobs:
             ref=master
           fi
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: annimir/muurrchik_tg_bot
           ref: ${{ steps.backend-ref.outputs.ref }}
           path: backend
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
           cache: pip
@@ -89,7 +89,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: paimon-staff-e2e
           path: |
@@ -103,12 +103,12 @@ jobs:
     runs-on: ubuntu-latest
     environment: next-production
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: paimon-staff-dist
           path: dist-staff
-      - uses: webfactory/ssh-agent@v0.9.0
+      - uses: webfactory/ssh-agent@v0.10.0
         with:
           ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
       - name: Publish release
