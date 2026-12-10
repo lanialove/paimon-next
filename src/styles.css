@@ -148,6 +148,7 @@
     --radius-lg: 40px;
     --popover-radius: 38px;
     --popover-item-radius: 22px;
+    --art-radius: clamp(16px, 1.64vw, 42px);
     --card-squircle-factor: 1.75;
   }
 }

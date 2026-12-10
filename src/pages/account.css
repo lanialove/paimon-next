@@ -11,7 +11,7 @@
 .account-separator::before, .account-separator::after { content: ''; flex: 1; border-top: 1px solid var(--hairline); }
 .account-form { display: grid; gap: 1rem; margin-top: 1.4rem; }
 .account-form label { display: grid; gap: .45rem; color: var(--muted); font-size: var(--text-sm); }
-.account-form input { width: 100%; box-sizing: border-box; padding: .9rem 1rem; border: 1px solid var(--hairline-strong); border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text); font: inherit; transition: border-color 180ms ease, background-color 180ms ease; }
+.account-form input { width: 100%; box-sizing: border-box; padding: .9rem 1rem; border: 1px solid var(--hairline-strong); border-radius: var(--radius-sm); corner-shape: squircle; background: var(--surface-sunken); color: var(--text); font: inherit; transition: border-color 180ms ease, background-color 180ms ease; }
 .account-form input:focus { outline: 2px solid var(--text); outline-offset: 2px; }
 .account-form small { color: var(--muted); }
 .account-form .button { justify-self: start; }

@@ -290,6 +290,7 @@
 .command-chat-reply p {
   padding: 0.85rem 1.05rem;
   border-radius: var(--radius-md);
+  corner-shape: squircle;
   color: var(--heading);
   overflow-wrap: anywhere;
   font-size: var(--text-lg);

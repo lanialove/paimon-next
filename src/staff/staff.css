@@ -26,7 +26,7 @@
 .staff-page-heading h1 { margin: 0; color: var(--heading); font: 400 clamp(2.35rem, 4vw, 3.65rem)/1.1 var(--display); letter-spacing: -.035em; }
 .staff-page-heading p { max-width: 600px; margin: 0; color: var(--muted); font-size: var(--text-md); line-height: 1.6; }
 .staff-kicker { color: var(--accent); font-size: var(--text-xs); font-weight: var(--weight-medium); letter-spacing: .04em; }
-.staff-panel { min-width: 0; border: 1px solid var(--hairline); border-radius: 22px; background: var(--surface); corner-shape: squircle; }
+.staff-panel { min-width: 0; border: 1px solid var(--hairline); border-radius: var(--radius-lg); background: var(--surface); corner-shape: squircle; }
 .staff-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .staff-metric { display: flex; align-items: center; gap: 14px; min-height: 112px; padding: 20px; background: var(--surface-subtle); }
 .staff-metric-icon { display: grid; flex: 0 0 auto; place-items: center; width: 42px; height: 42px; border-radius: 14px; color: var(--accent); background: var(--accent-soft); }
