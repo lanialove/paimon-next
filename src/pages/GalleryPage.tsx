@@ -2,6 +2,7 @@ import { PageState } from '../components/PageState';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { motion, useReducedMotion } from 'motion/react';
+import { InlineState } from '../components/InlineState';
 import { MediaGrid } from '../components/MediaGrid';
 import { MediaGridSkeleton } from '../components/MediaGridSkeleton';
 import { emptyStateReveal, tapMotion } from '../components/siteMotion';
@@ -324,10 +325,13 @@ export function GalleryPage() {
         <div ref={sentinel} className="gallery-sentinel" aria-hidden={!loadingMore && !loadMoreFailed}>
           {loadingMore && <progress className="gallery-spinner" aria-label="Загружаем работы" />}
           {loadMoreFailed && !loadingMore && (
-            <div className="gallery-load-error" role="status">
-              <span>Не удалось догрузить материалы</span>
-              <button type="button" onClick={loadMore}>Повторить</button>
-            </div>
+            <InlineState
+              kind="error"
+              compact
+              title="Не удалось догрузить материалы"
+              onRetry={loadMore}
+              retryLabel="Повторить"
+            />
           )}
         </div>
       )}

@@ -37,9 +37,7 @@
 .wishes-rarity-5 { color: #e3bd72; }
 .wishes-rarity-4 { color: #c5a3e0; }
 .wishes-rarity-3 { color: #9caee8; }
-.wishes-notice, .wishes-error { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 13px 16px; border-left: 3px solid var(--status-success); color: var(--text); background: var(--surface-raised); font-size: var(--text-sm); }
-.wishes-error { border-left-color: var(--status-danger); }
-.wishes-error button { padding: 0; border: 0; color: var(--accent); background: transparent; }
+.wishes-notice { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 13px 16px; border-left: 3px solid var(--status-success); color: var(--text); background: var(--surface-raised); font-size: var(--text-sm); }
 
 @media (max-width: 700px) {
   .wishes-page { gap: 16px; }

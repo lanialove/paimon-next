@@ -31,10 +31,7 @@
 .art-tags a:hover { text-decoration:underline; }
 .gallery-empty { text-align:center; margin:12vh 0; }
 .gallery-sentinel { display:flex; align-items:center; justify-content:center; min-height:1px; color:var(--muted); }
-.gallery-sentinel:has(.gallery-spinner, .gallery-load-error) { padding:28px 0 16px; }
-.gallery-load-error { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:12px; font-size:var(--menu-detail-size); }
-.gallery-load-error button { min-height:40px; padding:0 18px; border:1px solid var(--line); border-radius:var(--radius-pill); corner-shape:round; background:var(--surface); color:var(--text); }
-.gallery-load-error button:hover { background:var(--hover); }
+.gallery-sentinel:has(.gallery-spinner, .inline-state) { padding:28px 0 16px; }
 
 @property --arc-start {
   syntax:"<angle>";
