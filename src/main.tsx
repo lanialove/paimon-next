@@ -1,11 +1,8 @@
 import React, { lazy, Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
-import '@fontsource/onest/400.css';
-import '@fontsource/onest/500.css';
-import '@fontsource/onest/600.css';
-import '@fontsource/outfit/400.css';
-import '@fontsource/outfit/600.css';
+import '@fontsource-variable/onest';
+import '@fontsource-variable/outfit';
 import '@fontsource/playfair-display/400.css';
 import '@fontsource/playfair-display/400-italic.css';
 import './styles.css';

@@ -549,7 +549,7 @@
 }
 
 @media (max-width: 960px) {
-  .calendar-page { --calendar-dock-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+  .calendar-page { --calendar-dock-bottom: calc(4.9rem + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 700px) {

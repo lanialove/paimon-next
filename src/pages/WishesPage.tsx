@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { SparklesIcon } from '@hugeicons/core-free-icons';
+import { InlineState } from '../components/InlineState';
 import { PageState } from '../components/PageState';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
@@ -88,7 +89,7 @@ export function WishesPage() {
       <article className="wishes-metric"><span>Бонусы</span><strong>+{data.balance.bonusEarned}</strong><small>получено в этой игре</small></article>
       <article className="wishes-metric"><span>Гарант</span><strong>{data.balance.pity5} / {data.balance.pity4}</strong><small>счётчик 5★ и 4★</small></article>
     </section>
-    {error && <p className="wishes-error" role="alert">{error}<button onClick={() => void load()}>Повторить</button></p>}
+    {error && <InlineState kind="error" compact title={error} onRetry={() => void load()} retryLabel="Повторить" />}
     {notice && <p className="wishes-notice" role="status">{notice}</p>}
     <div className="wishes-banners">{data.banners.map(banner => <section className="wishes-banner" key={banner.id}>
       <header className="wishes-banner-heading"><div><span className="wishes-kicker">{banner.mode === 'auto' ? 'Баннер календаря' : 'Ручной баннер'}</span><h2>{banner.name}</h2><p>Предметов в пуле: {banner.items.length}</p></div><div className="wishes-pull-actions"><button className="wishes-secondary-button" disabled={busy || data.balance.remaining < 1} onClick={() => void pull(banner.id, 1)}>1 молитва</button><button className="button button-light" disabled={busy || data.balance.remaining < 10} onClick={() => void pull(banner.id, 10)}><HugeiconsIcon icon={SparklesIcon} size={18} />10 молитв</button></div></header>

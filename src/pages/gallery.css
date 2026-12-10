@@ -3,14 +3,14 @@
 .art-wall--virtual { display:block; position:relative; overflow-anchor:none; }
 .selected-art,.art-tile a,.selected-image,.gallery-popover { corner-shape:squircle; }
 .art-tile { margin:0; min-width:0; }
-.art-tile a,.selected-image { display:block; position:relative; overflow:hidden; border-radius:var(--art-radius); background:var(--surface); }
+.art-tile a,.selected-image { display:block; position:relative; overflow:hidden; border-radius:var(--art-radius); corner-shape:squircle; background:var(--surface); }
 .art-tile-media { width:100%; }
 .art-tile img,.selected-image img { width:100%; height:auto; display:block; }
 .selected-image { width:100%; }
 .art-tile img { transition:opacity 220ms ease-out; }
 .art-wall.expanded { --columns:6; }
 .art-wall .selected-art { grid-column:1 / span 3; }
-.selected-art { --selected-padding:clamp(6px,.625vw,16px); --selected-media-height:max(160px,calc(100dvh - var(--gallery-top) - clamp(150px,24dvh,320px) - 2 * var(--selected-padding) - var(--gap))); display:grid; grid-template-columns:minmax(0,min(55%,calc(var(--selected-media-height) * var(--image-ratio)))) minmax(0,1fr); align-items:start; gap:var(--gap); padding:var(--selected-padding); border:1px solid var(--hairline); border-radius:var(--card-radius); scroll-margin-top:calc(var(--nav-height) + var(--nav-top) + 14px); }
+.selected-art { --selected-padding:clamp(6px,.625vw,16px); --selected-media-height:max(160px,calc(100dvh - var(--gallery-top) - clamp(150px,24dvh,320px) - 2 * var(--selected-padding) - var(--gap))); display:grid; grid-template-columns:minmax(0,min(55%,calc(var(--selected-media-height) * var(--image-ratio)))) minmax(0,1fr); align-items:start; gap:var(--gap); padding:var(--selected-padding); border:1px solid var(--hairline); border-radius:var(--card-radius); corner-shape:squircle; scroll-margin-top:calc(var(--nav-height) + var(--nav-top) + 14px); }
 .selected-video-wrap { min-width:0; width:100%; }
 .art-secondary-actions { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:12px 16px; }
 .art-text-action { padding:0; border:0; background:none; color:var(--muted); font-size:var(--text-md); text-decoration:underline; text-underline-offset:4px; }
@@ -31,10 +31,7 @@
 .art-tags a:hover { text-decoration:underline; }
 .gallery-empty { text-align:center; margin:12vh 0; }
 .gallery-sentinel { display:flex; align-items:center; justify-content:center; min-height:1px; color:var(--muted); }
-.gallery-sentinel:has(.gallery-spinner, .gallery-load-error) { padding:28px 0 16px; }
-.gallery-load-error { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:12px; font-size:var(--menu-detail-size); }
-.gallery-load-error button { min-height:40px; padding:0 18px; border:1px solid var(--line); border-radius:var(--radius-pill); corner-shape:round; background:var(--surface); color:var(--text); }
-.gallery-load-error button:hover { background:var(--hover); }
+.gallery-sentinel:has(.gallery-spinner, .inline-state) { padding:28px 0 16px; }
 
 @property --arc-start {
   syntax:"<angle>";
@@ -864,7 +861,7 @@ progress.gallery-spinner:indeterminate {
 .viewer-actions .viewer-pill { min-width:72px; padding-inline:20px; }
 .viewer-author-wrap { position:relative; }
 .viewer-author { width:44px; height:44px; padding:0; display:grid; place-items:center; border:0; border-radius:50%; color:inherit; background:transparent; cursor:pointer; }
-.viewer-author-popover { position:absolute; bottom:calc(100% + 16px); left:50%; translate:-50% 0; z-index:3; width:max-content; max-width:min(280px,calc(100vw - 32px)); display:grid; gap:10px; padding:16px; border-radius:var(--popover-radius); text-align:center; }
+.viewer-author-popover { position:absolute; bottom:calc(100% + 16px); left:50%; translate:-50% 0; z-index:3; width:max-content; max-width:min(280px,calc(100vw - 32px)); display:grid; gap:10px; padding:16px; border-radius:var(--popover-radius); corner-shape:squircle; text-align:center; }
 .viewer-author-popover a { color:var(--text); text-decoration:underline; text-underline-offset:3px; }
 .viewer-author img, .viewer-author-avatar { width:44px; height:44px; border-radius:50%; }
 .viewer-author img { object-fit:cover; }

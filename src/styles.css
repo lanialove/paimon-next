@@ -51,7 +51,7 @@
   --z-toast: 110;
 
   /* ── Typography ── */
-  --font-sans: 'Outfit', 'Onest', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Outfit Variable', 'Onest Variable', system-ui, -apple-system, sans-serif;
   --display: 'Playfair Display', Georgia, serif;
   --weight-regular: 400;
   --weight-medium: 500;
@@ -148,6 +148,7 @@
     --radius-lg: 40px;
     --popover-radius: 38px;
     --popover-item-radius: 22px;
+    --art-radius: clamp(16px, 1.64vw, 42px);
     --card-squircle-factor: 1.75;
   }
 }

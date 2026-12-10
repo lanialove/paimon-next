@@ -247,7 +247,7 @@ a.canonical-card:is(:hover, :focus-visible) {
 .character-muted { color: var(--muted); }
 .character-owner-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .character-owner-card { --card-short-side: 150px; display: grid; padding: 0.75rem; border: 0; background: var(--surface-sunken); }
-.character-role-link { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-width: 0; padding: 0.5rem; border-radius: var(--radius-sm); transition: background-color 160ms ease; }
+.character-role-link { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-width: 0; padding: 0.5rem; border-radius: var(--radius-sm); corner-shape: squircle; transition: background-color 160ms ease; }
 .character-role-link:hover { background: var(--hover); }
 .character-role-link > span:first-child { display: grid; gap: 0.25rem; min-width: 0; }
 .character-role-link small { color: var(--muted); }
@@ -293,7 +293,7 @@ a.canonical-card:is(:hover, :focus-visible) {
 .character-media-card > span:last-child { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.75rem; font-size: var(--text-sm); line-height: 1.35; }
 .character-media-card > span:last-child > .character-icon-nudge { color: var(--muted); transition: color 160ms ease; }
 .character-media-card:hover > span:last-child > .character-icon-nudge { color: var(--heading); }
-.character-detail-skeleton .character-detail-hero > .skeleton { border-radius: var(--radius-lg); }
+.character-detail-skeleton .character-detail-hero > .skeleton { border-radius: var(--radius-lg); corner-shape: squircle; }
 .character-detail-skeleton .character-detail-copy { display: grid; gap: 1rem; }
 
 @media (min-width: 1500px) {

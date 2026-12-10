@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDownDoubleIcon, ArrowRight01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { InlineState } from '../components/InlineState';
 import { MediaGridSkeleton } from '../components/MediaGridSkeleton';
 import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
@@ -191,7 +192,7 @@ function HomeEvents() {
   return <section ref={root} className="content-section section home-events" aria-labelledby="events-title" aria-busy={near && !failed && events === null}>
     <motion.div className="section-heading home-reveal" {...revealOnScroll(reduced)}><div><p className="section-kicker">Игровой календарь</p><h2 id="events-title">События</h2></div><HomeSectionLink to={'/calendar?view=list&game=' + encodeURIComponent(game)}>В календарь</HomeSectionLink></motion.div>
     <motion.div className="home-game-picker home-reveal" role="group" aria-label="Выбрать игру" {...revealOnScroll(reduced, .08)}>{games.map(name => <motion.button key={name} type="button" aria-pressed={game === name} onClick={() => setGame(name)} {...tapMotion(reduced)}>{name}</motion.button>)}</motion.div>
-    {failed ? <p className="load-error" role="status">Не удалось загрузить события. <button onClick={() => setRetry(value => value + 1)}>Попробовать снова</button></p> :
+    {failed ? <InlineState kind="error" title="Не удалось загрузить события" description="Проверьте подключение и попробуйте ещё раз." onRetry={() => setRetry(value => value + 1)} /> :
       events === null ? <div className="home-event-grid" aria-label="Загружаем события">{games.map(name => <div className="home-event-card" key={name}><Skeleton fill /></div>)}</div> :
       visible.length ? <div className="home-event-grid">{visible.map((event, index) => <motion.div key={event.id} className="home-reveal" {...revealOnScroll(reduced, (index % 3) * .07)}>
         <motion.button type="button" className="home-event-card card-surface" ref={measureCard} onClick={() => setDetail(event)}
@@ -200,7 +201,7 @@ function HomeEvents() {
           {event.image && <motion.span className="home-event-media" variants={homeEventMediaVariants} transition={MEDIA_SPRING} aria-hidden="true"><SmoothImage src={event.image} alt="" loading="lazy" /></motion.span>}
           <span className="home-event-shade" /><span className="home-event-copy"><small>{calendarKindLabel[event.kind]}　{formatCalendarRange(event.start, event.end)}</small><strong>{event.title}</strong></span>
         </motion.button>
-      </motion.div>)}</div> : <p className="home-empty">Пока нет активных и ближайших событий.</p>}
+      </motion.div>)}</div> : <InlineState kind="empty" title="Пока нет активных и ближайших событий" />}
     <AnimatePresence>{detail && <Suspense fallback={null}><CalendarEventDialog event={detail} profile={null} onClose={() => setDetail(undefined)} /></Suspense>}</AnimatePresence>
   </section>;
 }
@@ -262,18 +263,18 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
     </section>
     <section ref={newsSection} className="content-section section" aria-labelledby="news-title" aria-busy={newsNear && !newsFailed && news === null}>
       <motion.div className="section-heading home-reveal" {...revealOnScroll(reduced)}><h2 id="news-title">Новости</h2><HomeSectionLink to="/news">Все новости</HomeSectionLink></motion.div>
-      {newsFailed ? <p className="load-error" role="status">Не удалось загрузить новости. <button onClick={() => setNewsRetry(value => value + 1)}>Попробовать снова</button></p> : news === null ? <div className="home-news-grid home-admin-news-grid">
+      {newsFailed ? <InlineState kind="error" title="Не удалось загрузить новости" description="Проверьте подключение и попробуйте ещё раз." onRetry={() => setNewsRetry(value => value + 1)} /> : news === null ? <div className="home-news-grid home-admin-news-grid">
         <span className="sr-only">Загружаем новости</span><NewsCardSkeleton /><NewsCardSkeleton /><NewsCardSkeleton />
       </div> : <>
         {adminNews.length > 0 && <div className="home-news-grid home-admin-news-grid">{adminNews.map((post, index) => <motion.div key={post.id} className="home-reveal" {...revealOnScroll(reduced, (index % 3) * .07)}><NewsCard post={post} index={index + 10} heading="h3" /></motion.div>)}</div>}
         {gameNews.length > 0 && <div className="home-news-grid home-game-news-grid">{gameNews.map((post, index) => <motion.div key={post.id} className="home-reveal" {...revealOnScroll(reduced, (index % 5) * .06)}><NewsCard post={post} index={index + 10} heading="h3" /></motion.div>)}</div>}
-        {!news.length && <p className="home-empty">Пока нет новостей.</p>}
+        {!news.length && <InlineState kind="empty" title="Пока нет новостей" />}
       </>}
     </section>
     <HomeEvents />
     <section ref={gallerySection} className="content-section section home-gallery" aria-labelledby="gallery-title" aria-busy={galleryNear && !mediaFailed && media === null}>
       <motion.div className="section-heading home-reveal" {...revealOnScroll(reduced)}><div><p className="section-kicker">Коллекция сообщества</p><h2 id="gallery-title">Недавно в галерее</h2></div><HomeSectionLink to="/media">Вся галерея</HomeSectionLink></motion.div>
-      {mediaFailed ? <p className="load-error" role="status">Не удалось загрузить материалы галереи. <button onClick={() => setMediaRetry(value => value + 1)}>Попробовать снова</button></p> : media === null ? <MediaGridSkeleton count={6} /> : media.length ? <motion.div className="home-reveal" {...revealOnScroll(reduced)}><Suspense fallback={<MediaGridSkeleton count={6} />}><MediaGrid items={media} eagerCount={6} /></Suspense></motion.div> : <p className="home-empty">Пока в галерее нет работ.</p>}
+      {mediaFailed ? <InlineState kind="error" title="Не удалось загрузить материалы галереи" description="Проверьте подключение и попробуйте ещё раз." onRetry={() => setMediaRetry(value => value + 1)} /> : media === null ? <MediaGridSkeleton count={6} /> : media.length ? <motion.div className="home-reveal" {...revealOnScroll(reduced)}><Suspense fallback={<MediaGridSkeleton count={6} />}><MediaGrid items={media} eagerCount={6} /></Suspense></motion.div> : <InlineState kind="empty" title="Пока в галерее нет работ" />}
     </section>
   </main>;
 }

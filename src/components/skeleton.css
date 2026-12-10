@@ -21,10 +21,12 @@
 
 .skeleton--art {
   border-radius: var(--art-radius);
+  corner-shape: squircle;
 }
 
 .skeleton--card {
   border-radius: var(--card-radius);
+  corner-shape: squircle;
 }
 
 .skeleton--pill {
