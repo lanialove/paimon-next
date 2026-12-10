@@ -72,9 +72,6 @@
 .home-event-copy { display:grid; gap:.5rem; }
 .home-event-copy small { line-height:1.35; color:var(--overlay-ink); }
 .home-event-copy strong { font-size:clamp(1.1rem, 1.5vw, 1.55rem); line-height:1.25; }
-.home-empty { color:var(--muted); }
-.load-error button { padding: .25rem .5rem; border: 0; border-radius: var(--radius-xs); background: var(--tint); color: inherit; transition: background-color 160ms ease-out, color 160ms ease-out; }
-.load-error button:active { background-color: var(--accent-hover); color: var(--bg); }
 .home-gallery .art-wall { --columns: 3; }
 .content-section {
   content-visibility: auto;
@@ -85,7 +82,6 @@
   .home-section-link:hover { color: var(--accent); }
   .hero-action:hover .button-light:where(:not(:active)) { background-color: var(--pill-hover); }
   .hero-action:hover .button-glass:where(:not(:active)) { background-color: var(--pill); color: var(--bg); }
-  .load-error button:hover:where(:not(:active)) { background-color: var(--accent-soft); color: var(--accent); }
   .home-game-picker button:hover:where([aria-pressed=false]:not(:active)) {
     background-color: var(--hover);
     color: var(--heading);
