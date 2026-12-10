@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { BACKEND_DIR, BACKEND_URL, POSTGRES_DSN, STAFF_URL } from './e2e/config';
+import { BACKEND_DIR, BACKEND_URL, NEXT_URL, POSTGRES_DSN, STAFF_URL } from './e2e/config';
 
 export default defineConfig({
   testDir: './e2e',
@@ -31,6 +31,12 @@ export default defineConfig({
     {
       command: 'npm run build:staff && npm run preview:staff -- --port 5177 --strictPort --config e2e/vite.config.ts',
       url: STAFF_URL,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: 'npm run build && npm run preview -- --port 5178 --strictPort --config e2e/vite.config.ts',
+      url: NEXT_URL,
       reuseExistingServer: false,
       timeout: 60_000,
     },

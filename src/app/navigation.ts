@@ -22,6 +22,11 @@ export function navHref(entry: NavEntry) {
   return entry.internal ? entry.href : legacyHref(entry.href);
 }
 
+export function accountLoginHref(pathname: string, search = '', hash = '') {
+  if (pathname.startsWith('/account')) return '/account';
+  return '/account?next=' + encodeURIComponent(pathname + search + hash);
+}
+
 export const galleryEntry: NavEntry = { label: 'Галерея', href: '/media', description: 'Фото, видео и ссылки сообщества', icon: GalleryHorizontalEnd, internal: true };
 const navGroups: NavGroup[] = [
   { label: 'Участники', entries: [

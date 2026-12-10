@@ -4,12 +4,24 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Calendar03Icon, Cancel01Icon, Home01Icon, Image02Icon, Menu01Icon, Search01Icon, UserCircleIcon } from '@hugeicons/core-free-icons';
-import { accountEntry, adminEntry, galleryEntry, groups, helpEntry, navHref, utilityEntries, type NavEntry } from './navigation';
+import { accountEntry, accountLoginHref, adminEntry, galleryEntry, groups, helpEntry, navHref, utilityEntries, type NavEntry } from './navigation';
 import { loadSiteSearch, prefetchRoute, prefetchSearch } from './prefetch';
+import { useAccountSession } from '../data/accountSession';
 import { CONTROL_SPRING, NAV_SPRING, popoverMotion, tapMotion } from '../components/siteMotion';
 import avatar from '../assets/paimon-avatar.webp';
 
 const SiteSearch = lazy(() => loadSiteSearch().then(m => ({ default: m.SiteSearch })));
+
+function AccountAvatar({ url, lowPriority = false }: { url?: string | null; lowPriority?: boolean }) {
+  const reduced = useReducedMotion();
+  const [source, setSource] = useState(url || avatar);
+  useEffect(() => { setSource(url || avatar); }, [url]);
+  return <motion.img className="account-avatar" src={source} alt="" width={192} height={192} decoding="async"
+    fetchPriority={lowPriority ? 'low' : undefined} onError={() => setSource(avatar)}
+    whileHover={reduced ? undefined : { scale: 1.06 }}
+    whileTap={reduced ? undefined : { scale: 0.95 }}
+    transition={CONTROL_SPRING} />;
+}
 
 type OpenNavMenu = { label: string; source: 'hover' | 'press' };
 
@@ -36,7 +48,13 @@ function UtilityIcon({ entry, active }: { entry: NavEntry; active: boolean }) {
 }
 
 export function Header({search, openSearch, closeSearch}: { search:boolean; openSearch:()=>void; closeSearch:(restoreFocus?: boolean)=>void }) {
-  const { pathname } = useLocation();
+  const { pathname, search: locationSearch, hash } = useLocation();
+  const { session } = useAccountSession();
+  const accountDestination = {
+    ...accountEntry,
+    href: accountLoginHref(pathname, locationSearch, hash),
+    label: session?.authenticated ? 'Личный кабинет' : accountEntry.label,
+  };
   const reduced = useReducedMotion();
   const popoverBaseId = useId();
   const drawerId = useId();
@@ -176,13 +194,10 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
               <span aria-hidden="true" className="icon-tip">Поиск</span>
             </motion.button>
           </motion.div>
-          <Destination entry={accountEntry} className="account-link">
-            <motion.img className="account-avatar" src={avatar} alt="" width={192} height={192} decoding="async"
-              whileHover={reduced ? undefined : { scale: 1.06 }}
-              whileTap={reduced ? undefined : { scale: 0.95 }}
-              transition={CONTROL_SPRING} />
-            <span className="sr-only">{accountEntry.label}</span>
-            <span aria-hidden="true" className="icon-tip">{accountEntry.label}</span>
+          <Destination entry={accountDestination} className="account-link">
+            <AccountAvatar url={session?.authenticated ? session.user.avatarUrl : null} />
+            <span className="sr-only">{accountDestination.label}</span>
+            <span aria-hidden="true" className="icon-tip">{accountDestination.label}</span>
           </Destination>
         </div>
       </div>
@@ -200,9 +215,9 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
           {...popoverMotion(reduced, -8)}>
           <div className="mobile-drawer-top">
             <BrandLink onClick={dismiss} />
-            <Destination entry={accountEntry} className="mobile-account" onClick={dismiss}>
-              <img className="account-avatar" src={avatar} alt="" width={192} height={192} decoding="async" fetchPriority="low" />
-              <span className="sr-only">{accountEntry.label}</span>
+            <Destination entry={accountDestination} className="mobile-account" onClick={dismiss}>
+              <AccountAvatar url={session?.authenticated ? session.user.avatarUrl : null} lowPriority />
+              <span className="sr-only">{accountDestination.label}</span>
             </Destination>
           </div>
           <Destination entry={galleryEntry} onClick={dismiss}>Галерея</Destination>

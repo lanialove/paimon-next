@@ -1,6 +1,6 @@
 export type AccountSession = { authenticated: false } | {
   authenticated: true;
-  user: { id: string; slug: string; tag: string | null; isAdmin: boolean };
+  user: { id: string; slug: string; tag: string | null; avatarUrl: string | null; isAdmin: boolean };
   csrfToken: string;
   methods: {
     telegram: boolean;
@@ -48,10 +48,10 @@ export function createPreauth() {
   return authRequest<{ preauthToken: string }>('/preauth', { method: 'POST', body: {} });
 }
 
-export function passwordLogin(preauthToken: string, login: string, password: string) {
+export function passwordLogin(preauthToken: string, login: string, password: string, next = '/account') {
   return authRequest<{ redirect: string }>('/password', {
     method: 'POST',
-    body: { preauth_token: preauthToken, next: '/account', admin_only: false, login, password },
+    body: { preauth_token: preauthToken, next, admin_only: false, login, password },
   });
 }
 

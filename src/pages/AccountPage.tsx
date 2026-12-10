@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { PageState } from '../components/PageState';
@@ -14,10 +14,10 @@ import {
   toolbarReveal,
 } from '../components/siteMotion';
 import {
-  createPreauth, getAccountRecoveryStatus, getAccountSession, logoutAccount, passwordLogin,
+  createPreauth, getAccountRecoveryStatus, logoutAccount, passwordLogin,
   requestAccountRecovery, resetAccountRecovery, revokeAllAccountSessions, setAccountPassword,
-  type AccountSession,
 } from '../data/accountAuth';
+import { useAccountSession } from '../data/accountSession';
 import { legacyHref } from '../app/navigation';
 import './account.css';
 
@@ -38,9 +38,8 @@ function AccountSkeleton() {
 
 export function AccountPage() {
   const reduced = useReducedMotion();
-  const [session, setSession] = useState<AccountSession | null>(null);
+  const { session, failed, refresh, setSession } = useAccountSession();
   const [preauth, setPreauth] = useState('');
-  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -48,27 +47,27 @@ export function AccountPage() {
   const [recoveryConfirmation, setRecoveryConfirmation] = useState<{ token: string; botUrl: string } | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const resetToken = new URLSearchParams(location.search).get('token') ?? '';
+  const searchParams = new URLSearchParams(location.search);
+  const resetToken = searchParams.get('token') ?? '';
+  const returnTarget = searchParams.get('next') || '/account';
   const mode = resetToken ? 'reset' : requestedMode;
 
+  const preauthRequest = useRef<Promise<void> | null>(null);
   const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      const current = await getAccountSession();
-      setSession(current);
-      if (!current.authenticated) {
-        const token = await createPreauth();
-        setPreauth(token.preauthToken);
-      }
-    } catch {
-      setFailed(true);
-    }
-  }, []);
+    await refresh().catch(() => undefined);
+  }, [refresh]);
 
   useEffect(() => {
     document.title = 'Личный кабинет — Paimon';
-    void load();
-  }, [load]);
+  }, []);
+  useEffect(() => {
+    if (!session || session.authenticated || preauth || failed || preauthRequest.current) return;
+    preauthRequest.current = createPreauth()
+      .then(token => setPreauth(token.preauthToken))
+      .catch(() => setError('Не удалось подготовить вход. Обновите страницу и повторите попытку.'))
+      .finally(() => { preauthRequest.current = null; });
+    void preauthRequest.current;
+  }, [session, preauth, failed]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -83,8 +82,9 @@ export function AccountPage() {
   if (!session) return <AccountSkeleton />;
 
   if (!session.authenticated) {
-    const legacyLogin = legacyHref('/login?next=/account')
-      ?? (import.meta.env.DEV ? 'http://localhost:8000/login?next=/account' : undefined);
+    const loginTarget = `/login?next=${encodeURIComponent(returnTarget)}`;
+    const legacyLogin = legacyHref(loginTarget)
+      ?? (import.meta.env.DEV ? `http://localhost:8000${loginTarget}` : undefined);
     const heading = mode === 'reset' ? 'Новый пароль' : mode === 'recovery' ? 'Восстановление через Telegram' : 'Вход в личный кабинет';
     return <main id="main" className="inner-page account-page">
       <motion.header className="account-heading" {...pageHeroReveal(reduced, 0)}>
@@ -114,8 +114,11 @@ export function AccountPage() {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
                 void run(async () => {
-                  await passwordLogin(preauth, String(data.get('login')), String(data.get('password')));
+                  const result = await passwordLogin(
+                    preauth, String(data.get('login')), String(data.get('password')), returnTarget,
+                  );
                   await load();
+                  navigate(result.redirect);
                 });
               }}>
                 <label>Логин<input name="login" required maxLength={32} autoComplete="username" /></label>
@@ -150,7 +153,7 @@ export function AccountPage() {
               <motion.button className="button account-secondary-action" disabled={busy} type="button" data-motion-control="" {...tapMotion(reduced, busy)} onClick={() => void run(async () => {
                 const result = await getAccountRecoveryStatus(preauth, recoveryConfirmation.token);
                 if (result.status === 'verified') {
-                  navigate(`/account/recovery/reset?token=${encodeURIComponent(recoveryConfirmation.token)}`);
+                  navigate(`/account/recovery/reset?token=${encodeURIComponent(recoveryConfirmation.token)}&next=${encodeURIComponent(returnTarget)}`);
                   setRecoveryConfirmation(null);
                 } else if (result.status === 'pending') {
                   setNotice('Telegram ещё не подтверждён. Откройте бота и повторите проверку после ответа.');
@@ -170,7 +173,7 @@ export function AccountPage() {
                   await resetAccountRecovery(preauth, resetToken, String(data.get('newPassword')), String(data.get('confirmPassword')));
                   const token = await createPreauth();
                   setPreauth(token.preauthToken);
-                  navigate('/account', { replace: true });
+                  navigate(`/account?next=${encodeURIComponent(returnTarget)}`, { replace: true });
                   setRequestedMode('login');
                   setNotice('Пароль обновлён. Войдите с новым паролем.');
                 });
