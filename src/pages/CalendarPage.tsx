@@ -20,7 +20,8 @@ import { PublicAvatar } from '../components/PublicAvatar';
 import { CalendarEventDialog } from './CalendarDetailDialog';
 import { GameMark } from './CalendarGameMark';
 import { CalendarConstellation } from './CalendarConstellation';
-import { CalendarGamePicker, CalendarListSections, CalendarVersionTile } from './CalendarList';
+import { CalendarGamePicker } from './CalendarGamePicker';
+import { CalendarListSections, CalendarVersionTile } from './CalendarList';
 import { Skeleton } from '../components/Skeleton';
 import {
   CONTROL_SPRING,

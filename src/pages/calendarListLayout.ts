@@ -15,6 +15,12 @@ export const calendarSections = [
 
 export type CalendarSection = typeof calendarSections[number][0];
 
+export function bannerGroupName(game?: string) {
+  return game === 'Genshin Impact' ? 'Молитвы'
+    : game === 'Honkai: Star Rail' ? 'Прыжки'
+    : game === 'Zenless Zone Zero' ? 'Поиск сигнала' : 'Баннеры';
+}
+
 export function calendarBannerTitle(event: CalendarEvent) {
   const banner = event.banner;
   if (banner?.category === 'character') {
