@@ -94,7 +94,7 @@ test('home opens the chosen photo and restores it after returning from the galle
   await page.goBack();
   await expect(photoLink).toHaveAttribute('href', selected!);
   await expect(photoLink).toBeInViewport();
-  await photoLink.focus();
+  await expect(photoLink).toBeFocused();
   await page.keyboard.press('ArrowLeft');
   await expect(photoLink).toHaveAttribute('href', first!);
   await expect(photoLink).toBeFocused();
@@ -102,6 +102,11 @@ test('home opens the chosen photo and restores it after returning from the galle
 
 test('daily quiz can be played from a shared link and keeps the result after reload', async ({ page }) => {
   await mockApi(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: async (text: string) => { sessionStorage.setItem('test-result', text); },
+    } });
+  });
   await page.goto('/#quiz');
   const first = page.locator('.quiz-word').first();
   await expect(first).toBeInViewport();
@@ -116,7 +121,14 @@ test('daily quiz can be played from a shared link and keeps the result after rel
   const score = await page.locator('.quiz-progress').innerText();
   await page.reload();
   await expect(page.locator('.quiz-progress')).toHaveText(score);
-  await expect(page.getByRole('button', { name: 'Скопировать результат' })).toBeVisible();
+  await page.getByRole('button', { name: 'Скопировать результат' }).click();
+  await expect(page.getByRole('button', { name: 'Результат скопирован' })).toBeVisible();
+  const copied = await page.evaluate(() => sessionStorage.getItem('test-result'));
+  expect(copied).toContain(score.replace('Верных ответов ', ''));
+  expect(copied).toContain('/#quiz');
+  for (const word of await page.locator('.quiz-choice').allInnerTexts()) {
+    expect(copied).not.toContain(word.split('\n')[0]);
+  }
   await expect(page.locator('.quiz-source a')).toHaveAttribute('href', /^\/insights\?word=.+/);
 });
 
@@ -143,6 +155,7 @@ test('home isolates a failed album and navigates to the selected story', async (
   await page.goBack();
   await expect(slider).toHaveValue('1');
   await expect(slider).toBeInViewport();
+  await expect(page.getByRole('link', { name: 'Открыть в лоре' })).toBeFocused();
   expect(calls.filter(path => path.startsWith('/media?'))).toHaveLength(2);
 });
 

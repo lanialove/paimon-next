@@ -81,7 +81,7 @@ export function HomeQuiz({ pairs, period, day }: { pairs: WordPair[]; period: st
         className="quiz-word" aria-disabled={!!answer} onClick={() => choose(word)}
         data-outcome={answer && (correct === word ? 'winner' : 'loser')}
         whileHover={answer || reduced ? undefined : { scale: 1.045 }} {...tapMotion(reduced, !!answer)}>
-        <motion.span key={word} className="quiz-choice" initial={reduced ? false : { opacity: 0 }}
+        <motion.span key={word} className="quiz-choice" data-long={word.length > 10} initial={reduced ? false : { opacity: 0 }}
           animate={{ opacity: 1 }} transition={{ duration: .24 }}>
           {word}
           {answer && <span className="quiz-count">{formatMessages(count)}</span>}

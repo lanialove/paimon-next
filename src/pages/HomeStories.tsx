@@ -24,7 +24,9 @@ export function HomeStories({ entries, day, previous }: { entries: LoreEntry[]; 
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(() => {
     const saved = entries.findIndex(entry => String(entry.source) === previous);
-    return saved >= 0 ? saved : entries.indexOf(storyOfDay(entries, day));
+    if (saved >= 0) return saved;
+    const today = storyOfDay(entries, day);
+    return today ? entries.indexOf(today) : 0;
   });
   if (!entries.length) return <InlineState kind="empty" title="В летописи пока нет историй" />;
   const entry = entries[index];

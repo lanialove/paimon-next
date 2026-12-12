@@ -34,15 +34,22 @@ export function AlbumSkeleton() {
   </>;
 }
 
-function Photo({ item }: { item: MediaItem }) {
+function Photo({ item, active }: { item: MediaItem; active: boolean }) {
   const [failed, setFailed] = useState(false);
+  const ratio = item.width && item.height ? item.width / item.height : 0;
+  const contain = active && (ratio > 1 || ratio < .62);
   if (failed) return <div className="album-missing">
     <HugeiconsIcon icon={ImageNotFound01Icon} size={30} aria-hidden="true" />
-    Снимок недоступен
-    <button className="button button-glass" onClick={() => setFailed(false)}>Повторить</button>
+    {active && <>Снимок недоступен
+      <button className="button button-glass" onClick={() => setFailed(false)}>Повторить</button>
+    </>}
   </div>;
-  return <SmoothImage src={item.image} alt="" draggable={false} width={item.width} height={item.height}
-    onError={() => setFailed(true)} />;
+  return <>
+    {contain && <span className="album-backdrop" aria-hidden="true"
+      style={{ backgroundImage: 'url(' + JSON.stringify(item.image) + ')' }} />}
+    <SmoothImage src={item.image} alt="" draggable={false} width={item.width} height={item.height}
+      onError={() => setFailed(true)} />
+  </>;
 }
 
 export function HomeAlbum({ items, previous }: { items: MediaItem[]; previous?: string }) {
@@ -81,7 +88,7 @@ export function HomeAlbum({ items, previous }: { items: MediaItem[]; previous?: 
         return <motion.div key={item.id} className="album-print card-surface" ref={measureCard}
           style={{ zIndex: 2 - Math.abs(slot) }} data-slot={slot}
           initial={false} animate={position(slot)} transition={reduced ? { duration: 0 } : CARD_SPRING}>
-          <Photo item={item} />
+          <Photo item={item} active={slot === 0} />
           {slot === 0
             ? <Link to={'/media/' + encodeURIComponent(item.id)} className="album-target" draggable={false}
                 aria-label={'Открыть в галерее — ' + item.alt} />

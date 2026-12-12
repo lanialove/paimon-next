@@ -63,6 +63,7 @@ export function dailyPairs(nodes: Word[], day: string): WordPair[] {
 }
 
 export function storyOfDay(entries: LoreEntry[], day: string) {
+  if (!entries.length) return undefined;
   const anniversaries = entries.filter(entry => entry.date < day && entry.date.slice(5) === day.slice(5));
   const options = anniversaries.length ? anniversaries : entries;
   return options[dayNumber(day) % options.length];

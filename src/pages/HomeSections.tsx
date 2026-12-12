@@ -15,7 +15,7 @@ async function loadAlbum(day: string, signal: AbortSignal) {
   const recent = await repository.listMediaPage(query, 1, signal);
   const page = recent.pages > 1 ? 2 + dayNumber(day) % (recent.pages - 1) : 1;
   const archive = page > 1 ? await repository.listMediaPage(query, page, signal).catch(() => null) : null;
-  return dailyAlbum([...recent.items, ...archive?.items ?? []], day);
+  return dailyAlbum([...recent.items, ...(archive?.items ?? [])], day);
 }
 
 async function loadQuiz(day: string) {
@@ -28,7 +28,7 @@ async function loadStories() {
 }
 
 // Only keep the last local link, so Back returns to the chosen photo or story.
-let lastVisit: { key: string; section: string; item?: string } | undefined;
+let lastVisit: { key: string; section: string; href: string; item?: string } | undefined;
 
 function HomeSection<T>({ id, day, title, load, error, skeleton, children }: {
   id: string;
@@ -41,7 +41,8 @@ function HomeSection<T>({ id, day, title, load, error, skeleton, children }: {
 }) {
   const { key, hash } = useLocation();
   const root = useRef<HTMLElement>(null);
-  const [back] = useState(() => lastVisit?.key === key && lastVisit.section === id ? lastVisit : null);
+  const [back] = useState(() => lastVisit?.key === key ? lastVisit : null);
+  const returning = back?.section === id;
   const near = useInView(root, { once: true, margin: '420px' });
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ value: T } | 'loading' | 'error'>('loading');
@@ -60,25 +61,31 @@ function HomeSection<T>({ id, day, title, load, error, skeleton, children }: {
   }, [near, load, day, attempt]);
 
   useEffect(() => {
-    if (!back && hash !== '#' + id) return;
+    if (back ? !returning : hash !== '#' + id) return;
     const frame = requestAnimationFrame(() => {
       if (back) lastVisit = undefined;
       root.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [back, hash, id]);
+  }, [back, returning, hash, id]);
+
+  useEffect(() => {
+    if (!returning || typeof state === 'string') return;
+    const links = root.current?.querySelectorAll('a');
+    Array.from(links ?? []).find(link => link.href === back.href)?.focus({ preventScroll: true });
+  }, [back, returning, state]);
 
   return <section id={id} ref={root} className={'home-section home-' + id}
     aria-labelledby={id + '-title'} aria-busy={state === 'loading'}
     onClickCapture={event => {
       const link = (event.target as Element).closest('a');
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      lastVisit = { key, section: id, item: link.closest<HTMLElement>('[data-item]')?.dataset.item };
+      lastVisit = { key, section: id, href: link.href, item: link.closest<HTMLElement>('[data-item]')?.dataset.item };
     }}>
     <h2 id={id + '-title'}>{title}</h2>
     {state === 'loading' ? <><span className="sr-only">Загрузка раздела «{title}»</span>{skeleton}</>
       : state === 'error' ? <InlineState kind="error" title={error} onRetry={() => setAttempt(n => n + 1)} />
-      : children(state.value, back?.item)}
+      : children(state.value, returning ? back.item : undefined)}
   </section>;
 }
 
