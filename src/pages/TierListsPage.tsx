@@ -40,6 +40,7 @@ import type { PlayerSummary, TierList, TierListEntry, TierListSummary } from '..
 import { CharacterElementIcon } from '../components/CharacterElementIcon';
 import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
+import { PublicAvatar } from '../components/PublicAvatar';
 import { SmoothImage } from '../components/SmoothImage';
 import { GameMark } from './CalendarGameMark';
 import { AVAILABILITY_LABELS, characterGameName, knownMetadata } from './characterCatalog';
@@ -66,28 +67,13 @@ const tierCharImageVariants = mediaZoomVariants(1.05);
 const updatedDate = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 function OwnerAvatar({ name, avatar, size, eager }: { name: string; avatar?: string; size?: number; eager?: boolean }) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const initial = Array.from(name.trim())[0]?.toLocaleUpperCase('ru') ?? '?';
   const dimensions = size ? { width: size, height: size } : undefined;
-  if (!avatar || failedSrc === avatar) {
-    return (
-      <span className="tierlist-avatar tierlist-avatar--fallback" style={dimensions} aria-hidden="true">
-        <span>{initial}</span>
-      </span>
-    );
-  }
   return (
     <span className="tierlist-avatar" style={dimensions} aria-hidden="true">
-      <SmoothImage
-        src={avatar}
-        alt=""
-        width={size}
-        height={size}
-        loading={eager ? 'eager' : 'lazy'}
-        skeletonShape="circle"
-        skeletonSurface="subtle"
-        onError={() => setFailedSrc(avatar)}
-      />
+      <PublicAvatar src={avatar} alt="" width={size} height={size}
+        loading={eager ? 'eager' : 'lazy'} skeletonShape="circle" skeletonSurface="subtle"
+        fallback={<span className="tierlist-avatar tierlist-avatar--fallback" style={dimensions}>{initial}</span>} />
     </span>
   );
 }
@@ -155,18 +141,10 @@ export function TierListsPage() {
   useEffect(() => {
     document.title = 'Тирлисты — Paimon';
     let active = true;
-    Promise.allSettled([repository.listTierlists(), repository.listPlayers()]).then(([tierlistsRes, playersRes]) => {
-      if (!active) return;
-      if (tierlistsRes.status === 'fulfilled') {
-        setItems(tierlistsRes.value);
-        setFailed(false);
-      } else {
-        setFailed(true);
-      }
-      if (playersRes.status === 'fulfilled') {
-        setPlayers(playersRes.value);
-      }
-    });
+    repository.listTierlists().then(value => {
+      if (active) { setItems(value); setFailed(false); }
+    }).catch(() => { if (active) setFailed(true); });
+    repository.listPlayers().then(value => { if (active) setPlayers(value); }).catch(() => undefined);
     return () => { active = false; };
   }, [attempt]);
 

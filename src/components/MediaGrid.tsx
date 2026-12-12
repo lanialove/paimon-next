@@ -7,9 +7,9 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { FavouriteIcon, StarIcon, FullScreenIcon } from '@hugeicons/core-free-icons';
 import type { MediaItem } from '../data/types';
 import { artworkRow, layoutGallery, visibleGalleryPositions } from './galleryLayout';
-import { MediaPreview, type MediaMeasure } from './MediaPreview';
+import { GalleryImage, MediaPreview, type MediaMeasure } from './MediaPreview';
 import { Skeleton } from './Skeleton';
-import { SmoothImage } from './SmoothImage';
+import { PublicAvatar } from './PublicAvatar';
 import { MEDIA_SPRING, SITE_EASE, mediaZoomVariants } from './siteMotion';
 import { getVideoSource, hasDistinctPosterUrl } from './videoPreview';
 import '../pages/gallery.css';
@@ -88,7 +88,7 @@ function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem;
             animate={{ scale: 1 }}
             transition={{ duration: reduced ? 0 : 0.52, ease: SITE_EASE }}
           >
-            <SmoothImage
+            <GalleryImage
               src={item.image}
               width={item.width ?? 1200}
               height={item.height ?? 900}
@@ -101,7 +101,7 @@ function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem;
         </Link>{item.kind === 'photo' && onView && <button className="open-viewer" type="button" onClick={onView} aria-label="Открыть изображение на весь экран" title="Открыть на весь экран"><HugeiconsIcon icon={FullScreenIcon} size={20} /></button>}</div>}
     <motion.div className="art-info" initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }}>
       {item.author?.avatar && (
-        <SmoothImage framed frameClassName="artist-avatar" skeletonShape="circle" src={item.author.avatar} alt="" />
+        <PublicAvatar fallback={null} framed frameClassName="artist-avatar" skeletonShape="circle" src={item.author.avatar} alt="" />
       )}
       <h2>{item.author?.name ?? 'Автор не указан'}</h2>
       <div className="art-actions">

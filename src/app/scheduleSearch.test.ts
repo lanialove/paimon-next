@@ -6,7 +6,7 @@ afterEach(() => vi.useRealTimers());
 it('waits 300 ms, skips short input and ignores an older response after input changes', async () => {
   vi.useFakeTimers();
   let resolveOld!: (value: SearchResponse) => void;
-  const search = vi.fn((term: string) => term === 'старый' ? new Promise<SearchResponse>(resolve => { resolveOld = resolve; }) : Promise.resolve({ query: term, groups: {} }));
+  const search = vi.fn((term: string, _signal: AbortSignal) => term === 'старый' ? new Promise<SearchResponse>(resolve => { resolveOld = resolve; }) : Promise.resolve({ query: term, groups: {} }));
   const result = vi.fn();
   const error = vi.fn();
   scheduleSearch('я', search, result, error);
@@ -16,7 +16,9 @@ it('waits 300 ms, skips short input and ignores an older response after input ch
   vi.advanceTimersByTime(299);
   expect(search).not.toHaveBeenCalled();
   vi.advanceTimersByTime(1);
+  const signal = search.mock.calls[0][1];
   cancel();
+  expect(signal.aborted).toBe(true);
   scheduleSearch('новый', search, result, error);
   vi.advanceTimersByTime(300);
   await Promise.resolve();

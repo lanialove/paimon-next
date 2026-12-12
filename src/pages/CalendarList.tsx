@@ -28,10 +28,11 @@ import {
 } from '../components/siteMotion';
 import { repository } from '../data/repository';
 import type { CalendarBannerItem, CalendarEvent, CalendarVersion } from '../data/types';
-import { CALENDAR_REFRESH_MS } from '../data/liveCalendar';
+import { scheduleCalendarRefresh } from './calendarRefresh';
 import { CalendarBannerImage } from './CalendarBannerImage';
 import { CalendarDetailDialog } from './CalendarDetailDialog';
 import { measureCard } from '../components/measureCard';
+import { PublicAvatar } from '../components/PublicAvatar';
 import { SmoothImage } from '../components/SmoothImage';
 import { GameMark } from './CalendarGameMark';
 import { formatCalendarDate, formatCalendarRange } from './calendarLayout';
@@ -72,9 +73,8 @@ export function CalendarVersionTile({ game, date, bannerVersion, events, onShowB
         if (active) setState(current => data || current?.key !== key ? { key, data } : current);
       }).catch(() => undefined);
     };
-    refresh();
-    const timer = window.setInterval(refresh, CALENDAR_REFRESH_MS);
-    return () => { active = false; window.clearInterval(timer); };
+    const stop = scheduleCalendarRefresh(refresh);
+    return () => { active = false; stop(); };
   }, [game, date, bannerVersion, key]);
 
   const version = state?.key === key && state.data ? state.data : bannerVersion ? { version: bannerVersion } : null;
@@ -270,7 +270,8 @@ export function CalendarListSections({ sections, openedId, openedItemId, onOpen,
         const avatar = portrait(event);
         const href = event.playerSlug ? '/users/' + event.playerSlug : event.href?.startsWith('/') ? event.href : undefined;
         const content = <>
-          {avatar ? <SmoothImage framed frameClassName="calendar-birthday-avatar" skeletonShape="circle" src={avatar} alt="" /> : <HugeiconsIcon icon={BirthdayCakeIcon} size={32} />}
+          <PublicAvatar framed frameClassName="calendar-birthday-avatar" skeletonShape="circle" src={avatar} alt=""
+            loading="lazy" fallback={<HugeiconsIcon icon={BirthdayCakeIcon} size={32} />} />
           <strong>{event.title}</strong><time dateTime={event.start}>{formatCalendarDate(event.start)}</time>
         </>;
         return <motion.li key={event.id} {...cardReveal(reduced, index, 3)}>{href

@@ -243,23 +243,7 @@ export function mediaItemMatches(
     return false;
   }
 
-  if (query.games.length > 0) {
-    const itemGames = new Set<string>(item.gameCodes ?? []);
-    for (const tag of item.tags) {
-      const ids = taxonomy.characterIdsByTagLower.get(tag.toLocaleLowerCase('ru'));
-      if (ids) {
-        for (const id of ids) {
-          const char = taxonomy.characterById.get(id);
-          if (char?.game) itemGames.add(char.game);
-        }
-      }
-      const norm = normalizeCatalogToken(tag);
-      if (taxonomy.gameByCode.has(norm)) itemGames.add(norm);
-    }
-    if (!query.games.some(game => itemGames.has(game))) {
-      return false;
-    }
-  }
+  if (query.games.length && !query.games.some(game => item.gameCodes?.includes(game))) return false;
 
   if (query.characters.length > 0) {
     const wantedChars = new Set(query.characters);

@@ -19,6 +19,78 @@ afterEach(() => {
 
 describe('createApiRepository', () => {
 
+  it('shares equivalent ordered sets and aborts only when every reader has left', async () => {
+    const transport: AbortSignal[] = [];
+    vi.stubGlobal('fetch', vi.fn((_url, init) => new Promise((_resolve, reject) => {
+      transport.push(init.signal);
+      init.signal.addEventListener('abort', () => reject(init.signal.reason));
+    })));
+    const api = createApiRepository('/api/v1');
+    const one = new AbortController();
+    const two = new AbortController();
+    const first = api.listMediaPage({ sort: 'newest', games: ['hsr', 'genshin'], tags: ['z', 'a'] }, 1, one.signal);
+    const second = api.listMediaPage({ sort: 'newest', games: ['genshin', 'hsr'], tags: ['a', 'z'] }, 1, two.signal);
+    expect(transport).toHaveLength(1);
+    one.abort();
+    await expect(first).rejects.toMatchObject({ name: 'AbortError' });
+    expect(transport[0].aborted).toBe(false);
+    two.abort();
+    await expect(second).rejects.toMatchObject({ name: 'AbortError' });
+    expect(transport[0].aborted).toBe(true);
+  });
+
+  it('keeps reference data longer than search results and never serves a removed article', async () => {
+    vi.useFakeTimers();
+    try {
+      const http = vi.fn()
+        .mockResolvedValueOnce(response([]))
+        .mockResolvedValueOnce(response({ groups: {} }))
+        .mockResolvedValueOnce(response({ id: '1', content: 'text' }))
+        .mockResolvedValueOnce(response({ groups: {} }))
+        .mockResolvedValueOnce(response({}, 404));
+      vi.stubGlobal('fetch', http);
+      const api = createApiRepository('/api/v1');
+      await api.listGames();
+      await api.search('ab');
+      await api.getNews('1');
+      vi.advanceTimersByTime(65_000);
+      await api.listGames();
+      await api.search('ab');
+      await expect(api.getNews('1')).resolves.toBeNull();
+      expect(http).toHaveBeenCalledTimes(5);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('paginates character-only filters on the server and does not request all pages', async () => {
+    const http = vi.fn(async (url: string) => {
+      if (url.endsWith('/character-catalog')) return response([{ id: 'a', name: 'A', game: 'genshin' }]);
+      if (url.endsWith('/tags')) return response([{ name: 'hero', characterIds: ['a'] }]);
+      if (url.endsWith('/games')) return response([]);
+      return response({ items: [media], page: 2, pages: 9, total: 204 });
+    });
+    vi.stubGlobal('fetch', http);
+    const api = createApiRepository('/api/v1');
+    await expect(api.listMediaPage({ sort: 'newest', characters: ['a'] }, 2)).resolves.toMatchObject({ page: 2, pages: 9 });
+    expect(http.mock.calls.filter(([url]) => url.includes('/media?')).map(([url]) => url))
+      .toEqual(['/api/v1/media?tag=hero&sort=newest&page=2']);
+  });
+
+  it('combines multiple kinds with server tags without downloading the taxonomy or duplicate items', async () => {
+    const http = vi.fn(async (url: string) => {
+      const params = new URL(url, 'https://example.org').searchParams;
+      const kind = params.get('kind');
+      const page = Number(params.get('page'));
+      const id = page === 2 ? '3' : kind === 'photo' ? '1' : '2';
+      return response({ items: [{ ...media, kind, id }], page, pages: 2, total: 2 });
+    });
+    vi.stubGlobal('fetch', http);
+    const api = createApiRepository('/api/v1');
+    const result = await api.listMediaPage({ sort: 'newest', kinds: ['photo', 'video'], tags: ['tag'] });
+    expect(result.items.map(item => item.id)).toEqual(['3', '2', '1']);
+    expect(http).toHaveBeenCalledTimes(4);
+    for (const [url] of http.mock.calls) expect(url).toContain('&tag=tag&');
+  });
+
   it('caches insights by period and reuses requests for the same period', async () => {
     const fetchMock = vi.fn().mockImplementation(async (input: string) => response({ period: new URL(input).searchParams.get('period') }));
     vi.stubGlobal('fetch', fetchMock);

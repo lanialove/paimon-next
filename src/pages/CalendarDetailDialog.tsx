@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { ModalDialog } from '../components/ModalDialog';
+import { PublicAvatar } from '../components/PublicAvatar';
 import { SmoothImage } from '../components/SmoothImage';
 import { measureCard } from '../components/measureCard';
 import type { CalendarBannerItem, CalendarBannerItemKind, CalendarEvent } from '../data/types';
@@ -22,7 +23,6 @@ export function CalendarDetailDialog({ title, date, image, images, avatar, birth
 }) {
   const titleId = useId();
   const [failedImages, setFailedImages] = useState<string[]>([]);
-  const [failedAvatar, setFailedAvatar] = useState(false);
   const imageSources = Array.from(new Set([...(images ?? []), image].filter((source): source is string => !!source)));
   const activeImage = imageSources.find(source => !failedImages.includes(source));
   const showImage = !!activeImage && !birthday;
@@ -37,9 +37,8 @@ export function CalendarDetailDialog({ title, date, image, images, avatar, birth
           onError={() => activeImage && setFailedImages(previous => previous.includes(activeImage) ? previous : [...previous, activeImage])} />
       </div>}
       <div ref={measureCard} className="calendar-detail-copy card-surface">
-        {birthday && (avatar && !failedAvatar
-          ? <div className="calendar-detail-avatar"><SmoothImage src={avatar} alt="" priority skeletonShape="circle" onError={() => setFailedAvatar(true)} /></div>
-          : <div className="calendar-detail-avatar calendar-detail-avatar--fallback" aria-hidden="true">{title.slice(0, 1)}</div>)}
+        {birthday && <PublicAvatar framed frameClassName="calendar-detail-avatar" src={avatar} alt="" priority skeletonShape="circle"
+          fallback={<div className="calendar-detail-avatar calendar-detail-avatar--fallback" aria-hidden="true">{title.slice(0, 1)}</div>} />}
         <h2 id={titleId}>{title}</h2>
         {date && <p className="calendar-detail-date">{date}</p>}
         {children}

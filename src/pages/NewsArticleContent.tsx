@@ -21,7 +21,12 @@ export function articleLink(href: string): { href: string; internal: boolean } |
   const url = webUrl(href);
   if (!url) return null;
   const knownSite = url.hostname === 'murrlestia.ru' || url.hostname === 'next.murrlestia.ru';
-  const migrated = /^\/(?:news|users|media|calendar|commands|help|insights)(?:\/|$)/.test(url.pathname) || url.pathname === '/';
+  // Match only existing public routes. Attachments and the legacy editor
+  // share path prefixes with React pages and must keep their original URLs.
+  const migrated = /^\/(?:calendar|commands|help|insights|lore|wishes|account|account\/recovery\/reset|(?:media|news|tierlists)(?:\/\d+)?|users(?:\/[^/]+)?|characters(?:\/[^/]+)?|character-cards\/\d+)?\/?$/.test(url.pathname);
+  if (url.hostname === 'murrlestia.ru' && /^\/characters\/\d+$/.test(url.pathname)) {
+    return { href: url.pathname.replace('/characters/', '/character-cards/') + url.search + url.hash, internal: true };
+  }
   return knownSite && migrated
     ? { href: url.pathname + url.search + url.hash, internal: true }
     : { href: url.href, internal: false };

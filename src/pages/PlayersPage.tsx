@@ -1,3 +1,4 @@
+import { usePublicCharacters } from './usePublicCharacters';
 import { PageState } from '../components/PageState';
 import { memo, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
@@ -22,6 +23,7 @@ import { CatalogPicker, type CatalogPickerOption as CatalogOption } from '../com
 import { MediaPreview } from '../components/MediaPreview';
 import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
+import { PublicAvatar } from '../components/PublicAvatar';
 import { SmoothImage } from '../components/SmoothImage';
 import {
   CARD_SPRING,
@@ -126,25 +128,14 @@ function rememberCatalogPlace(search: string, slug: string) {
 function PlayerPortrait({ name, src, eager = false, priority = false, className = '' }: {
   name: string; src?: string; eager?: boolean; priority?: boolean; className?: string;
 }) {
-  const [failedSrc, setFailedSrc] = useState<string>();
-
   return (
     <span
       className={'player-portrait' + (className ? ' ' + className : '')}
       aria-hidden="true"
     >
-      {src && src !== failedSrc
-        ? <SmoothImage
-            src={src}
-            alt=""
-            width="288"
-            height="288"
-            loading={eager || priority ? 'eager' : 'lazy'}
-            priority={priority}
-            skeletonShape="circle"
-            onError={() => setFailedSrc(src)}
-          />
-        : <span>{Array.from(name)[0]?.toLocaleUpperCase('ru')}</span>}
+      <PublicAvatar src={src} alt="" width={288} height={288}
+        loading={eager || priority ? 'eager' : 'lazy'} priority={priority} skeletonShape="circle"
+        fallback={<span>{Array.from(name)[0]?.toLocaleUpperCase('ru')}</span>} />
     </span>
   );
 }
@@ -622,10 +613,12 @@ function ProfileItem({ href, className, reduced, children }: {
 }
 
 function PlayerCharacterItem({
+  canonical,
   character,
   index,
   reduced,
 }: {
+  canonical: boolean;
   character: PlayerProfile['characters'][number];
   index: number;
   reduced: boolean | null;
@@ -641,7 +634,7 @@ function PlayerCharacterItem({
           {character.description && <span className="player-card-meta">{character.description}</span>}
         </span>
       </ProfileItem>
-      {character.catalogId && character.gameCode && (
+      {canonical && character.catalogId && (
         <MotionLink
           className="player-canonical-link"
           to={'/characters/' + encodeURIComponent(character.catalogId)}
@@ -702,6 +695,7 @@ function PlayerWorkCard({
 function ProfileContent({ profile }: { profile: PlayerProfile }) {
   const reduced = useReducedMotion();
   const { name, avatar, role, bio, birthday, games, characters, tierlists, media, news } = profile;
+  const publicIds = usePublicCharacters(characters.some(character => Boolean(character.catalogId && character.gameCode)));
   const orderedCharacters = [...characters].sort((a, b) => Number(!!b.primary) - Number(!!a.primary));
   const hasContent = characters.length > 0 || media.length > 0 || tierlists.length > 0 || news.length > 0;
 
@@ -749,6 +743,7 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
               <ul className="player-characters">
                 {orderedCharacters.map((character, index) => (
                   <PlayerCharacterItem
+                    canonical={Boolean(character.gameCode && character.catalogId && publicIds?.has(character.catalogId))}
                     key={character.href ?? character.name}
                     character={character}
                     index={index}

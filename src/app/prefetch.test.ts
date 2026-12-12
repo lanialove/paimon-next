@@ -12,7 +12,7 @@ vi.mock('../data/repository', () => ({
 }));
 vi.mock('../pages/GalleryPage', () => ({ GalleryPage: () => null }));
 vi.mock('../pages/PlayersPage', () => ({ PlayersPage: () => null, PlayerRoute: () => null }));
-vi.mock('../pages/NewsPage', () => ({ NewsPage: () => null, NewsArticlePage: () => null }));
+vi.mock('../pages/NewsPage', () => ({ NewsPage: () => null }));
 vi.mock('../pages/CharactersPage', () => ({ CharactersPage: () => null, CanonicalCharacterRoute: () => null, CharacterCardRoute: () => null }));
 vi.mock('../pages/TierListsPage', () => ({ TierListsPage: () => null, TierListRoute: () => null }));
 

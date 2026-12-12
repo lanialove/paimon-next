@@ -58,7 +58,7 @@ export function NewsPreviewImage({ post, priority = false, eager = false, backdr
   }
 
   if (primary && !failed.includes(primary)) return renderPicture({ src: primary, alt: post.coverAlt ?? '' });
-  if (!post.content) return fallback;
+  if (!post.content?.includes('![')) return fallback;
 
   return <Suspense fallback={<Skeleton fill />}>
     <Markdown skipHtml rehypePlugins={[previewImages]} components={{

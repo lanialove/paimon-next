@@ -1,10 +1,12 @@
-import { useId } from 'react';
-import { Link } from 'react-router';
-import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { loadNewsPreview } from './newsPreviews';
+import { rememberNewsCard } from './newsReturn';
+import { Link, useLocation } from 'react-router';
+import { motion, useInView, useReducedMotion } from 'motion/react';
 import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
 import { CARD_SPRING, MEDIA_SPRING, cardHoverVariants, mediaZoomVariants } from '../components/siteMotion';
-import type { NewsDetails } from '../data/types';
+import type { NewsDetails, NewsItem } from '../data/types';
 import { GameMark } from './CalendarGameMark';
 import { NewsPreviewImage } from './NewsPreviewImage';
 import './news-card.css';
@@ -16,7 +18,7 @@ export function NewsDate({ value, compact = false }: { value: string; compact?: 
   return Number.isNaN(day.getTime()) ? null : <time dateTime={value}>{(compact ? compactDate : date).format(day)}</time>;
 }
 
-export function NewsSource({ post }: { post: NewsDetails }) {
+export function NewsSource({ post }: { post: NewsItem }) {
   return <span className="community-news-source">
     {post.gameName && <GameMark name={post.gameName} />}
     <span>{post.gameName || (post.source === 'hoyolab' ? 'HoYoLAB' : 'Сообщество')}</span>
@@ -26,9 +28,26 @@ export function NewsSource({ post }: { post: NewsDetails }) {
 const newsCardVariants = cardHoverVariants(-4);
 const newsCoverVariants = mediaZoomVariants(1.04);
 
-export function NewsCard({ post, search = '', index = 0, heading: Heading = 'h2' }: { post: NewsDetails; search?: string; index?: number; heading?: 'h2' | 'h3' }) {
+export function NewsCard({ post, search = '', index = 0, heading: Heading = 'h2' }: { post: NewsItem | NewsDetails; search?: string; index?: number; heading?: 'h2' | 'h3' }) {
   const titleId = useId();
+  const location = useLocation();
+  const cover = useRef<HTMLDivElement>(null);
+  const near = useInView(cover, { once: true, margin: '160px' });
+  const [detail, setDetail] = useState<NewsDetails | null>();
+  const supplied = 'content' in post;
+  useEffect(() => {
+    if (!near || supplied) return;
+    const controller = new AbortController();
+    loadNewsPreview(post.id, controller.signal).then(result => {
+      if (!controller.signal.aborted) setDetail(result);
+    }).catch(() => {
+      if (!controller.signal.aborted) setDetail({ ...post, content: '', tags: [] });
+    });
+    return () => controller.abort();
+  }, [post, near, supplied]);
+  const preview = supplied ? post : detail;
   const reduced = useReducedMotion();
+  if (preview === null) return null;
   return <motion.article
     className="community-news-card card-surface"
     ref={measureCard}
@@ -38,14 +57,16 @@ export function NewsCard({ post, search = '', index = 0, heading: Heading = 'h2'
     variants={newsCardVariants}
     transition={CARD_SPRING}
   >
-    <Link className="community-news-card-link" to={'/news/' + encodeURIComponent(post.id)} state={{ newsSearch: search }} aria-labelledby={titleId}>
-      <div className="community-news-cover">
+    <Link id={'news-link-' + post.id} onClick={event => {
+      if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) rememberNewsCard(location.key, post.id);
+    }} className="community-news-card-link" to={'/news/' + encodeURIComponent(post.id)} state={{ newsSearch: search }} aria-labelledby={titleId}>
+      <div ref={cover} className="community-news-cover">
         <motion.div className="community-news-cover-media" variants={newsCoverVariants} transition={MEDIA_SPRING}>
-          <NewsPreviewImage key={post.coverImage} post={post} priority={index === 0} eager={index < 4} backdrop fallback={
+          {preview ? <NewsPreviewImage key={preview.coverImage} post={preview} priority={index === 0} eager={index < 4} backdrop fallback={
             <span className="community-news-cover-mark" aria-hidden="true">
               {post.source === 'hoyolab' || post.gameName ? <GameMark name={post.gameName ?? ''} /> : <img src="/assets/paimon-logo.svg" alt="" />}
             </span>
-          } />
+          } /> : <Skeleton fill />}
         </motion.div>
       </div>
       <div className="community-news-card-copy">

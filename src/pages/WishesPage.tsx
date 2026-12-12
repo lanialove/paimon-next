@@ -35,6 +35,7 @@ export function WishesPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
+  const accountId = session?.authenticated ? session.user.id : undefined;
   const load = useCallback(async (signal?: AbortSignal) => {
     setError('');
     try { setData(await getWishesOverview(game, signal)); } catch (reason) {
@@ -47,12 +48,12 @@ export function WishesPage() {
     }
   }, [game]);
   useEffect(() => {
-    if (!session?.authenticated) return;
+    if (!accountId) return;
     const controller = new AbortController();
     setData(undefined);
     void load(controller.signal);
     return () => controller.abort();
-  }, [load, session]);
+  }, [load, accountId]);
 
   const pull = async (bannerId: number, count: 1 | 10) => {
     if (!session?.authenticated) return;

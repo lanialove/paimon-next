@@ -15,7 +15,8 @@ import {
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
 import type { CalendarEvent, CalendarKind, PlayerSummary } from '../data/types';
-import { CALENDAR_REFRESH_MS } from '../data/liveCalendar';
+import { scheduleCalendarRefresh } from './calendarRefresh';
+import { PublicAvatar } from '../components/PublicAvatar';
 import { CalendarEventDialog } from './CalendarDetailDialog';
 import { GameMark } from './CalendarGameMark';
 import { CalendarConstellation } from './CalendarConstellation';
@@ -135,16 +136,17 @@ export function CalendarPage() {
       }
     };
     setFailed(false);
-    void refresh();
-    const timer = window.setInterval(refresh, CALENDAR_REFRESH_MS);
-    window.addEventListener('focus', refresh);
-    repository.listPlayers().then(value => { if (active) setPlayers(value); }).catch(() => undefined);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      window.removeEventListener('focus', refresh);
-    };
+    const stop = scheduleCalendarRefresh(refresh);
+    return () => { active = false; stop(); };
   }, [attempt]);
+
+  const needsPortraits = events?.some(event => event.playerSlug && !event.avatar);
+  useEffect(() => {
+    if (!needsPortraits) return;
+    let active = true;
+    repository.listPlayers().then(value => { if (active) setPlayers(value); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [needsPortraits, attempt]);
   useLayoutEffect(() => {
     const node = scroller.current;
     if (!node || !bounds) return;
@@ -758,7 +760,7 @@ function TimelineBar({ span, avatar, opened, onOpen }: {
 function PersonFace({ name, src }: { name: string; src?: string }) {
   return (
     <span className="calendar-avatar" aria-hidden="true">
-      {src ? <img src={src} alt="" /> : <span>{name.slice(0, 1)}</span>}
+      <PublicAvatar src={src} alt="" width={40} height={40} loading="lazy" fallback={<span>{name.slice(0, 1)}</span>} />
     </span>
   );
 }

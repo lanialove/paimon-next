@@ -158,11 +158,16 @@ export function StaffApp() {
   const location = useLocation();
   const [session, setSession] = useState<StaffSession | null>(null);
   const [loadError, setLoadError] = useState('');
+  const pending = useRef<Promise<StaffSession> | null>(null);
   const load = useCallback(async () => {
+    if (pending.current) return;
     setLoadError('');
-    try { setSession(await getStaffSession()); } catch (reason) {
+    try {
+      pending.current = getStaffSession();
+      setSession(await pending.current);
+    } catch (reason) {
       setLoadError(reason instanceof Error ? reason.message : 'Не удалось проверить сессию');
-    }
+    } finally { pending.current = null; }
   }, []);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {

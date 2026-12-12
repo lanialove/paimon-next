@@ -81,14 +81,19 @@ const birthdayGames: Record<string, string> = {
   petitplanet: 'Petit Planet',
 };
 
-const PUBLIC_API_CACHE_TTL = 60_000;
+function freshFor(path: string) {
+  if (['/games', '/tags', '/character-catalog'].includes(path)) return 5 * 60_000;
+  if (path.startsWith('/search?')) return 30_000;
+  return 60_000;
+}
 const PUBLIC_API_CACHE_LIMIT = 128;
 
 type CacheEntry = { value: unknown; storedAt: number };
 type FetchedResponse<T> = { value: T; cacheable: boolean };
 
 const responseCache = new Map<string, CacheEntry>();
-const pendingRequests = new Map<string, Promise<unknown>>();
+type Pending = { request: Promise<unknown>; controller: AbortController; readers: number };
+const pendingRequests = new Map<string, Pending>();
 
 function cacheKey(baseUrl: string, path: string) {
   return baseUrl + path;
@@ -117,6 +122,7 @@ function hasNoStore(response: Response) {
 
 export function clearPublicApiCache() {
   responseCache.clear();
+  for (const pending of pendingRequests.values()) pending.controller.abort();
   pendingRequests.clear();
 }
 
@@ -132,31 +138,57 @@ async function fetchResponse<T>(baseUrl: string, path: string, signal?: AbortSig
   return { value: await response.json() as T, cacheable: !hasNoStore(response) };
 }
 
+// Only abort the shared transport when its last consumer leaves.
 function startRequest<T>(baseUrl: string, path: string, signal?: AbortSignal): Promise<T> {
   const key = cacheKey(baseUrl, path);
-  const pending = pendingRequests.get(key);
-  if (pending) return pending as Promise<T>;
+  let pending = pendingRequests.get(key);
+  if (!pending) {
+    const controller = new AbortController();
+    const request = fetchResponse<T>(baseUrl, path, controller.signal).then(({ value, cacheable }) => {
+      controller.signal.throwIfAborted();
+      if (cacheable) writeCached(key, value);
+      else responseCache.delete(key);
+      return value;
+    }).catch(error => {
+      if (error instanceof ApiError && error.status === 404) responseCache.delete(key);
+      throw error;
+    }).finally(() => {
+      if (pendingRequests.get(key)?.controller === controller) pendingRequests.delete(key);
+    });
+    pending = { request, controller, readers: 0 };
+    pendingRequests.set(key, pending);
+  }
 
-  const request = fetchResponse<T>(baseUrl, path, signal).then(({ value, cacheable }) => {
-    if (cacheable) writeCached(key, value);
-    return value;
+  const shared = pending;
+  shared.readers++;
+  if (!signal) return shared.request as Promise<T>;
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => {
+      if (--shared.readers === 0 && pendingRequests.get(key) === shared) {
+        pendingRequests.delete(key);
+        shared.controller.abort();
+      }
+      reject(signal.reason);
+    };
+    signal.addEventListener('abort', abort, { once: true });
+    (shared.request as Promise<T>).then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
   });
-  pendingRequests.set(key, request);
-  request.then(() => {
-    if (pendingRequests.get(key) === request) pendingRequests.delete(key);
-  }, () => {
-    if (pendingRequests.get(key) === request) pendingRequests.delete(key);
-  });
-  return request;
 }
 
 async function request<T>(baseUrl: string, path: string, signal?: AbortSignal): Promise<T> {
+  signal?.throwIfAborted();
   const key = cacheKey(baseUrl, path);
   const cached = readCached(key);
   if (cached) {
-    if (Date.now() - cached.storedAt < PUBLIC_API_CACHE_TTL) return cached.value as T;
-    if (!pendingRequests.has(key)) void startRequest<T>(baseUrl, path, signal).catch(() => undefined);
-    return cached.value as T;
+    const age = Date.now() - cached.storedAt;
+    const ttl = freshFor(path);
+    if (age >= 0 && age < ttl) return cached.value as T;
+    // Allow a short stale window only for lists. Detail pages, search and
+    // calendar updates must see removals and changed results immediately on refresh.
+    if (age >= ttl && age < ttl * 2 && (path.startsWith('/media?') || path === '/players')) {
+      if (!pendingRequests.has(key)) void startRequest<T>(baseUrl, path).catch(() => undefined);
+      return cached.value as T;
+    }
   }
   return startRequest<T>(baseUrl, path, signal);
 }
@@ -233,26 +265,31 @@ export function createApiRepository(origin: string): PublicApiRepository {
     sort: 'newest' | 'oldest';
   }
 
-  async function fetchSingleMediaPage(query: SingleMediaParams, page = 1): Promise<Page<MediaItem>> {
+  async function fetchSingleMediaPage(query: SingleMediaParams, page = 1, signal?: AbortSignal): Promise<Page<MediaItem>> {
     const params = new URLSearchParams();
     if (query.kind) params.set('kind', query.kind);
-    for (const game of query.games) params.append('game', game);
-    for (const tag of query.tags) params.append('tag', tag);
+    for (const game of [...query.games].sort()) params.append('game', game);
+    for (const tag of [...query.tags].sort()) params.append('tag', tag);
     if (query.from) params.set('date_from', query.from);
     if (query.to) params.set('date_to', query.to);
     params.set('sort', query.sort);
     params.set('page', String(page));
-    const result = await request<Page<MediaItem>>(baseUrl, '/media?' + params);
+    const result = await request<Page<MediaItem>>(baseUrl, '/media?' + params, signal);
     return { ...result, items: result.items.map(mediaItem) };
   }
 
-  async function fetchAllSinglePages(query: SingleMediaParams): Promise<MediaItem[]> {
-    const first = await fetchSingleMediaPage(query, 1);
-    if (first.pages <= 1) return first.items;
-    const restPages = await Promise.all(
-      Array.from({ length: first.pages - 1 }, (_, index) => fetchSingleMediaPage(query, index + 2)),
-    );
-    return [first, ...restPages].flatMap(entry => entry.items);
+  async function fetchAllSinglePages(query: SingleMediaParams, signal?: AbortSignal): Promise<MediaItem[]> {
+    const first = await fetchSingleMediaPage(query, 1, signal);
+    const pages = [first.items];
+    let next = 2;
+    async function readPages() {
+      while (next <= first.pages) {
+        const page = next++;
+        pages[page - 1] = (await fetchSingleMediaPage(query, page, signal)).items;
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, first.pages - 1) }, readPages));
+    return pages.flat();
   }
 
   function listCharacterCatalog(): Promise<CatalogCharacter[]> {
@@ -283,12 +320,14 @@ export function createApiRepository(origin: string): PublicApiRepository {
     );
   }
 
-  async function fetchMergedMedia(normalized: NormalizedGalleryQuery): Promise<MediaItem[]> {
-    const [catalog, tags, games] = await Promise.all([
+  async function fetchMergedMedia(normalized: NormalizedGalleryQuery, signal?: AbortSignal): Promise<MediaItem[]> {
+    signal?.throwIfAborted();
+    // Without a character filter the server already applies every tag and game.
+    const [catalog, tags, games] = normalized.characters.length ? await Promise.all([
       listCharacterCatalog(),
       listTags(),
       listGames(),
-    ]);
+    ]) : [[], [], []];
     const taxonomy = buildGalleryTaxonomy(catalog, tags, games);
 
     const charTags = normalized.characters.length > 0
@@ -320,7 +359,7 @@ export function createApiRepository(origin: string): PublicApiRepository {
       tags: selectedTags,
     }));
 
-    const batches = await Promise.all(fanout.map(params => fetchAllSinglePages(params)));
+    const batches = await Promise.all(fanout.map(params => fetchAllSinglePages(params, signal)));
     const byId = new Map<string, MediaItem>();
     for (const batch of batches) {
       for (const item of batch) {
@@ -329,12 +368,19 @@ export function createApiRepository(origin: string): PublicApiRepository {
     }
 
     return [...byId.values()]
-      .filter(item => mediaItemMatches(item, normalized, taxonomy))
+      .filter(item => !normalized.characters.length || mediaItemMatches(item, normalized, taxonomy))
       .sort((a, b) => compareMediaItems(a, b, normalized.sort));
   }
 
-  async function listMediaPage(query: GalleryQuery, page = 1): Promise<Page<MediaItem>> {
+  async function listMediaPage(query: GalleryQuery, page = 1, signal?: AbortSignal): Promise<Page<MediaItem>> {
     const normalized = normalizeGalleryQuery(query);
+    if (normalized.characters.length && !normalized.tags.length && normalized.kinds.length <= 1) {
+      const taxonomy = buildGalleryTaxonomy(...await Promise.all([listCharacterCatalog(), listTags(), listGames()]));
+      const tags = resolveCharacterTagNames(normalized.characters, taxonomy);
+      if (!tags.length) return { items: [], page: 1, pages: 1, total: 0 };
+      const result = await fetchSingleMediaPage({ ...normalized, kind: normalized.kinds[0], tags }, page, signal);
+      return { ...result, items: result.items.sort((a, b) => compareMediaItems(a, b, normalized.sort)) };
+    }
     if (isSingleServerMediaQuery(normalized)) {
       return fetchSingleMediaPage({
         kind: normalized.kinds[0],
@@ -343,10 +389,10 @@ export function createApiRepository(origin: string): PublicApiRepository {
         from: normalized.from || undefined,
         to: normalized.to || undefined,
         sort: normalized.sort,
-      }, page);
+      }, page, signal);
     }
 
-    const all = await fetchMergedMedia(normalized);
+    const all = await fetchMergedMedia(normalized, signal);
     const pages = Math.max(1, Math.ceil(all.length / GALLERY_PAGE_SIZE));
     const safePage = Math.min(Math.max(1, page), pages);
     const start = (safePage - 1) * GALLERY_PAGE_SIZE;
@@ -394,9 +440,9 @@ export function createApiRepository(origin: string): PublicApiRepository {
     async listNews() {
       return (await request<NewsItem[]>(baseUrl, '/news')).map(newsItem);
     },
-    async getNews(id) {
+    async getNews(id, signal) {
       try {
-        const item = await request<NewsDetails>(baseUrl, '/news/' + encodeURIComponent(id));
+        const item = await request<NewsDetails>(baseUrl, '/news/' + encodeURIComponent(id), signal);
         return { ...newsItem(item), content: item.content, coverImage: item.coverImage, coverAlt: item.coverAlt, tags: item.tags ?? [] };
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) return null;
@@ -443,8 +489,8 @@ export function createApiRepository(origin: string): PublicApiRepository {
         throw error;
       }
     },
-    async search(query) {
-      const result = await request<SearchResponse>(baseUrl, '/search?q=' + encodeURIComponent(query));
+    async search(query, signal) {
+      const result = await request<SearchResponse>(baseUrl, '/search?q=' + encodeURIComponent(query), signal);
       return { query: result.query ?? query, groups: result.groups ?? {} };
     },
     async listCalendarStreams() {

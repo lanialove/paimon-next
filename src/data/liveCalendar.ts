@@ -461,7 +461,23 @@ function versionDate(value: unknown): string | undefined {
   if (Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date) return date;
 }
 
-async function versionSchedule(code: string, date: string): Promise<CalendarVersion | null> {
+const schedules = new Map<string, { date: string; started: number; request: Promise<CalendarVersion | null> }>();
+
+function versionSchedule(code: string, date: string) {
+  const started = Date.now();
+  const cached = schedules.get(code);
+  if (cached?.date === date && started >= cached.started && started - cached.started < CALENDAR_REFRESH_MS) {
+    return cached.request;
+  }
+  const request = fetchSchedule(code, date);
+  schedules.set(code, { date, started, request });
+  void request.then(value => {
+    if (!value && schedules.get(code)?.request === request) schedules.delete(code);
+  });
+  return request;
+}
+
+async function fetchSchedule(code: string, date: string): Promise<CalendarVersion | null> {
   try {
     const response = await fetch(`${API}/versions/${code}`, { signal: AbortSignal.timeout(4500) });
     if (!response.ok) return null;
@@ -525,6 +541,7 @@ export async function getCalendarVersion(game: string, date: string, bannerVersi
     ? schedule.version : bannerVersion;
   if (!version || !versionNumber.test(version)) return null;
   const period = schedule?.version === version ? schedule : null;
+  if (schedule && !period && schedules.get(code)?.date === date) schedules.delete(code);
   const release = versionRelease([...notices, ...info], version);
   // The announcement thumbnail and the poster have different proportions and resolution.
   const image = period?.image ?? release.image;
