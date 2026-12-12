@@ -23,7 +23,6 @@ import {
   mediaZoomVariants,
   sectionReveal,
   tapMotion,
-  toolbarReveal,
   useHoverNudge,
 } from '../components/siteMotion';
 import { repository } from '../data/repository';
@@ -34,10 +33,8 @@ import { CalendarDetailDialog } from './CalendarDetailDialog';
 import { measureCard } from '../components/measureCard';
 import { PublicAvatar } from '../components/PublicAvatar';
 import { SmoothImage } from '../components/SmoothImage';
-import { GameMark } from './CalendarGameMark';
 import { formatCalendarDate, formatCalendarRange } from './calendarLayout';
-import { calendarBannerTitle, calendarListSections, calendarTiming, calendarVersionProgress, groupCalendarBanners, calendarActivityGroup, type CalendarSection } from './calendarListLayout';
-import './game-picker.css';
+import { bannerGroupName, calendarBannerTitle, calendarListSections, calendarTiming, calendarVersionProgress, groupCalendarBanners, calendarActivityGroup, type CalendarSection } from './calendarListLayout';
 import './calendar-list.css';
 
 const MotionLink = motion.create(Link);
@@ -123,38 +120,6 @@ export function CalendarVersionTile({ game, date, bannerVersion, events, onShowB
       </CalendarDetailDialog> : null}
     </AnimatePresence>
   </motion.section>;
-}
-
-function bannerGroupName(game?: string) {
-  return game === 'Genshin Impact' ? 'Молитвы'
-    : game === 'Honkai: Star Rail' ? 'Прыжки'
-    : game === 'Zenless Zone Zero' ? 'Поиск сигнала' : 'Баннеры';
-}
-
-export function CalendarGamePicker({ games, selectedGame, onSelect }: {
-  games: string[];
-  selectedGame: string;
-  onSelect: (game: string) => void;
-}) {
-  const reduced = useReducedMotion();
-  if (!games.length) return null;
-  return (
-    <motion.div className="calendar-game-picker" role="group" aria-label="Выбор игры" {...toolbarReveal(reduced, 0)}>
-      {games.map(game => (
-        <motion.button
-          key={game}
-          type="button"
-          className={'calendar-game-choice' + (selectedGame === game ? ' is-selected' : '')}
-          aria-pressed={selectedGame === game}
-          onClick={() => onSelect(game)}
-          {...tapMotion(reduced)}
-        >
-          <GameMark name={game} />
-          <span>{game}</span>
-        </motion.button>
-      ))}
-    </motion.div>
-  );
 }
 
 type OpenCalendarEvent = (event: CalendarEvent, source: HTMLButtonElement, itemId?: string) => void;

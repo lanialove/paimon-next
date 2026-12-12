@@ -1,8 +1,9 @@
 import type { CalendarBannerItem } from './types';
+import { publicApiBase } from './publicApiBase';
 
 const starRailResources = 'https://cdn.jsdelivr.net/gh/Mar-7th/StarRailRes@master';
 const zenlessAssets = 'https://static.nanoka.cc/assets/zzz';
-const zenlessCatalog = (import.meta.env.VITE_API_BASE_URL ?? 'https://murrlestia.ru/api/v1').replace(/\/$/, '') + '/calendar/zenless-catalog';
+const zenlessCatalog = publicApiBase + '/calendar/zenless-catalog';
 
 // Stable 5★ signature IDs from hsr-databank/references/mapping-char2lc.md.
 // An unknown cone stays in its own banner until its association is known.

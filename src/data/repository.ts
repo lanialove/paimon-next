@@ -1,10 +1,8 @@
 import type { PaimonRepository } from './types';
 import { createApiRepository } from './httpRepository';
+import { publicApiBase } from './publicApiBase';
 
-const defaultApiBase = import.meta.env.DEV && !import.meta.env.VITEST
-  ? '/api/v1'
-  : 'https://murrlestia.ru/api/v1';
-const api = createApiRepository(import.meta.env.VITE_API_BASE_URL ?? defaultApiBase);
+const api = createApiRepository(publicApiBase);
 
 export const repository: PaimonRepository = {
   ...api,

@@ -1,0 +1,261 @@
+.game-schedule {
+  margin: clamp(1.35rem, 2.4vw, 2.5rem) auto 0;
+  max-width: 80rem;
+}
+.game-schedule .calendar-menu-avatar {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.game-schedule .calendar-menu-avatar img,
+.game-extra-icons img,
+.game-activity-art img { width: 100%; height: 100%; object-fit: cover; }
+
+.game-phase { margin-top: clamp(1rem, 2.5vw, 2.75rem); }
+.game-cast {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  isolation: isolate;
+  row-gap: 1.75rem;
+}
+.game-hero,
+.game-activity {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--heading);
+}
+.game-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 25%;
+  font: 400 clamp(1.35rem, 2.1vw, 2rem)/1.16 var(--display);
+}
+.game-cast[data-count="3"] .game-hero { width: 33.333%; }
+.game-cast:is([data-count="1"], [data-count="2"]) .game-hero {
+  width: 50%;
+  font-size: clamp(1.7rem, 3.2vw, 3.25rem);
+}
+.game-hero-art {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.game-hero-light {
+  position: absolute;
+  inset: 5%;
+  background: center / cover no-repeat;
+  filter: blur(48px) saturate(1.5);
+  opacity: .28;
+  z-index: -1;
+}
+.game-hero-art > img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.game-schedule[data-game="Genshin Impact"] .game-hero-art {
+  aspect-ratio: 1.55;
+}
+.game-schedule[data-game="Genshin Impact"] .game-hero-art > img {
+  width: 130%;
+  max-width: none;
+}
+.game-schedule[data-game="Zenless Zone Zero"] .game-hero-art {
+  aspect-ratio: 1.45;
+  overflow: hidden;
+  mask-image: linear-gradient(black 68%, transparent);
+}
+.game-schedule[data-game="Zenless Zone Zero"] .game-hero-art > img {
+  top: 0;
+  height: 150%;
+}
+.game-schedule[data-game="Zenless Zone Zero"] .game-hero-light {
+  mask-image: radial-gradient(closest-side, black 38%, transparent);
+}
+.game-schedule .game-cast .game-hero-art[data-poster] > img {
+  width: 96%;
+  height: 100%;
+  border-radius: var(--art-radius);
+  corner-shape: squircle;
+}
+.game-hero-fallback {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--accent-bright);
+  width: min(60%, 7.5rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface);
+  overflow: hidden;
+}
+.game-hero-fallback:has(img) svg { display: none; }
+.game-hero-fallback img { width: 100%; height: 100%; object-fit: contain; }
+.game-cast:not(:has(.game-hero-art > img)) {
+  max-width: 46rem;
+  margin-inline: auto;
+}
+.game-schedule .game-cast:not(:has(.game-hero-art > img)) .game-hero-art {
+  height: 8.5rem;
+  aspect-ratio: auto;
+  mask-image: none;
+}
+.game-hero-art:has(> .skeleton) { border-radius: var(--card-radius); corner-shape: squircle; }
+.game-hero-name {
+  position: relative;
+  max-width: 95%;
+  margin-top: .5rem;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.game-extras {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .75rem;
+  margin-top: 2rem;
+}
+.game-extra {
+  display: inline-flex;
+  gap: .75rem;
+  align-items: center;
+  min-height: 3.25rem;
+  padding: .5rem 1.25rem .5rem .75rem;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: var(--surface);
+  font-weight: var(--weight-medium);
+}
+.game-extra-icons { display: flex; }
+.game-extra-icons:empty { display: none; }
+.game-extra-icons > span {
+  position: relative;
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--hover);
+  box-shadow: 0 0 0 2px var(--surface);
+  overflow: hidden;
+}
+.game-extra-icons > span + span { margin-left: -.6rem; }
+.game-deadline {
+  margin-top: 1.25rem;
+  color: var(--muted);
+  font-size: var(--text-lg);
+}
+.game-schedule time {
+  white-space: nowrap;
+  color: var(--accent-bright);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-activities {
+  max-width: 49rem;
+  margin: clamp(3rem, 6vw, 6rem) auto 0;
+}
+.game-activities h3 {
+  margin: 0 0 clamp(1.25rem, 2.5vw, 2.5rem);
+  color: var(--heading);
+  font: 400 clamp(1.95rem, 3.5vw, 3.5rem)/1.16 var(--display);
+  letter-spacing: -.025em;
+}
+.game-activities ul {
+  display: grid;
+  list-style: none;
+  gap: 1.15rem;
+  padding: 0;
+  margin: 0;
+}
+.game-activity {
+  display: grid;
+  grid-template-columns: 19% 1fr;
+  gap: clamp(.85rem, 2vw, 1.6rem);
+  align-items: center;
+  width: 100%;
+  text-align: left;
+}
+.game-activity-art {
+  display: grid;
+  position: relative;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--surface-raised);
+  color: var(--accent-bright);
+}
+.game-activity-art img { position: absolute; }
+.game-activity-art img[data-reward] { object-fit: contain; height: 88%; }
+.game-activity-copy {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .85rem 1.25rem;
+  align-items: center;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.game-activity-copy time { font-size: var(--text-base); }
+.game-activity-track {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--hairline-strong);
+}
+.game-activity-track span {
+  display: block;
+  min-width: 4px;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+.game-activity-track[data-urgent="true"] span { background: var(--status-danger); }
+.game-calendar-link { margin-top: 2.5rem; background: var(--surface-raised); }
+.game-schedule .calendar-detail { text-align: left; }
+@media (hover: hover) {
+  .game-hero:hover,
+  .game-activity:hover { color: var(--accent-bright); }
+  .game-extra:hover, .game-calendar-link:hover { background: var(--hover); }
+}
+@media (max-width: 760px) {
+  .game-schedule .calendar-game-choice { justify-content: center; }
+  .game-schedule .calendar-game-choice:not(.is-selected) {
+    position: relative;
+    width: 2.75rem;
+    padding: 0;
+  }
+  .game-schedule .calendar-game-choice:not(.is-selected) > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .game-schedule .calendar-game-choice.is-selected { flex-shrink: 1; min-width: 0; }
+  .game-cast { margin-inline: calc(-1 * var(--gutter)); }
+  .game-cast .game-hero, .game-cast[data-count="3"] .game-hero { width: 50%; }
+  .game-cast[data-count="1"] .game-hero { width: 80%; }
+  .game-schedule[data-game="Genshin Impact"] .game-hero-art { aspect-ratio: .97; }
+  .game-schedule[data-game="Genshin Impact"] .game-hero-art > img { width: 165%; }
+  .game-schedule[data-game="Zenless Zone Zero"] .game-hero-art { aspect-ratio: .9; }
+  .game-schedule[data-game="Zenless Zone Zero"] .game-hero-art > img { height: 118%; }
+  .game-hero-name { margin-top: 0; }
+  .game-extras { margin-top: 1.5rem; gap: .5rem; }
+  .game-extra { min-height: 2.75rem; font-size: var(--text-sm); }
+  .game-extra-icons > span { width: 1.8rem; height: 1.8rem; }
+  .game-deadline { margin-top: 1rem; font-size: var(--text-base); }
+  .game-activity { grid-template-columns: 27% 1fr; }
+  .game-activity-art { aspect-ratio: 1.45; }
+  .game-activity-copy { gap: .25rem; grid-template-columns: 1fr; font-size: var(--text-md); }
+  .game-activity-copy time { font-size: var(--text-sm); }
+  .game-activity-track { margin-top: .25rem; }
+}

@@ -1,5 +1,4 @@
-.community-news-item:empty,
-.home-news-grid > .home-reveal:empty {
+.community-news-item:empty {
   display: none;
 }
 

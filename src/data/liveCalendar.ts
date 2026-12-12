@@ -6,6 +6,7 @@ import type {
   CalendarVersion,
 } from './types';
 import { loadZenlessBannerAssets, starRailBannerAssets } from './calendarBannerAssets';
+import { publicApiBase } from './publicApiBase';
 
 const sources = [
   ['genshin', 'Genshin Impact', 'ys'],
@@ -13,10 +14,11 @@ const sources = [
   ['zenless', 'Zenless Zone Zero', 'zzz'],
   ['petitplanet', 'Petit Planet', ''],
 ] as const;
+export const liveCalendarGames = sources.map(([, game]) => game);
 export const CALENDAR_REFRESH_MS = 15 * 60 * 1000;
 const STALE_LIMIT = 48 * 60 * 60 * 1000;
 const ART_RETRY_MS = 30 * 1000;
-const API = (import.meta.env.VITE_API_BASE_URL ?? 'https://murrlestia.ru/api/v1').replace(/\/$/, '') + '/calendar';
+const API = publicApiBase + '/calendar';
 const KEY = 'paimon-calendar-v1';
 const CACHE_SCHEMA = 10;
 const versionNumber = /^\d+(?:\.\d+)+$/;
@@ -75,7 +77,8 @@ let characterCatalog: { expires: number; request: Promise<CharacterRecord[]> } |
 async function loadGenshinCharacters(): Promise<CharacterRecord[]> {
   const now = Date.now();
   if (characterCatalog && now < characterCatalog.expires) return characterCatalog.request;
-  const request = fetch(`${API}/genshin-characters`, { signal: AbortSignal.timeout(4500) }).then(async response => {
+  // The full catalog includes character stats and can take longer than a schedule on a cold connection.
+  const request = fetch(`${API}/genshin-characters`, { signal: AbortSignal.timeout(10_000) }).then(async response => {
     if (!response.ok) return [];
     const data: unknown = await response.json();
     return Array.isArray(data) ? data.filter(character => character && typeof character === 'object') : [];
