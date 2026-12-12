@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { useInView } from 'motion/react';
 import { InlineState } from '../components/InlineState';
+import { Skeleton } from '../components/Skeleton';
 import { repository } from '../data/repository';
-import { dailyAlbum, dailyPairs, dayNumber, homeDay } from './homeDaily';
-import { sortLore } from './loreTimeline';
+import { dailyAlbum, dayNumber, homeDay } from './homeDaily';
 import { HomeAlbum, AlbumSkeleton } from './HomeAlbum';
-import { HomeQuiz, QuizSkeleton } from './HomeQuiz';
-import { HomeStories, StoriesSkeleton } from './HomeStories';
 import './home-sections.css';
 
 async function loadAlbum(day: string, signal: AbortSignal) {
@@ -18,23 +16,23 @@ async function loadAlbum(day: string, signal: AbortSignal) {
   return dailyAlbum([...recent.items, ...(archive?.items ?? [])], day);
 }
 
-async function loadQuiz(day: string) {
-  const { insights } = await repository.getInsights('all');
-  return { pairs: dailyPairs(insights.map.nodes, day), period: insights.date_range };
+const loadGames = () => import('./HomeGames');
+
+function GamesSkeleton() {
+  return <div className="home-games-loading">
+    <Skeleton width="min(100%, 38rem)" height={48} shape="pill" />
+    <div><Skeleton shape="card" /><Skeleton shape="card" /></div>
+    <Skeleton width="min(100%, 24rem)" height={40} shape="pill" />
+  </div>;
 }
 
-async function loadStories() {
-  return sortLore((await repository.getLore()).entries, 'old');
-}
-
-// Only keep the last local link, so Back returns to the chosen photo or story.
+// Only keep the last local link, so Back returns to the chosen photo or game.
 let lastVisit: { key: string; section: string; href: string; item?: string } | undefined;
 
-function HomeSection<T>({ id, day, title, load, error, skeleton, children }: {
+function HomeSection<T>({ id, title, load, error, skeleton, children }: {
   id: string;
-  day: string;
   title: string;
-  load: (day: string, signal: AbortSignal) => Promise<T>;
+  load: (signal: AbortSignal) => Promise<T>;
   error: string;
   skeleton: ReactNode;
   children: (value: T, previous?: string) => ReactNode;
@@ -52,19 +50,19 @@ function HomeSection<T>({ id, day, title, load, error, skeleton, children }: {
     const controller = new AbortController();
     const { signal } = controller;
     setState('loading');
-    load(day, signal).then(value => {
+    load(signal).then(value => {
       if (!signal.aborted) setState({ value });
     }, () => {
       if (!signal.aborted) setState('error');
     });
     return () => controller.abort();
-  }, [near, load, day, attempt]);
+  }, [near, load, attempt]);
 
   useEffect(() => {
     if (back ? !returning : hash !== '#' + id) return;
     const frame = requestAnimationFrame(() => {
       if (back) lastVisit = undefined;
-      root.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+      root.current?.scrollIntoView({ behavior: 'instant', block: id === 'album' ? 'center' : 'start' });
     });
     return () => cancelAnimationFrame(frame);
   }, [back, returning, hash, id]);
@@ -91,6 +89,7 @@ function HomeSection<T>({ id, day, title, load, error, skeleton, children }: {
 
 export function HomeSections() {
   const [day, setDay] = useState(homeDay);
+  const album = useCallback((signal: AbortSignal) => loadAlbum(day, signal), [day]);
   useEffect(() => {
     const update = () => { if (!document.hidden) setDay(homeDay()); };
     const timer = window.setInterval(update, 60_000);
@@ -101,18 +100,14 @@ export function HomeSections() {
     };
   }, []);
 
-  return <div key={day} className="home-sections">
-    <HomeSection day={day} id="album" title="Альбом дня" load={loadAlbum}
+  return <div className="home-sections">
+    <HomeSection id="album" title="Альбом дня" load={album}
       error="Не удалось открыть альбом" skeleton={<AlbumSkeleton />}>
       {(items, previous) => <HomeAlbum items={items} previous={previous} />}
     </HomeSection>
-    <HomeSection day={day} id="quiz" title="Что чаще писали в чате?" load={loadQuiz}
-      error="Не удалось загрузить слова из чата" skeleton={<QuizSkeleton />}>
-      {data => <HomeQuiz {...data} day={day} />}
-    </HomeSection>
-    <HomeSection day={day} id="stories" title="А помните?" load={loadStories}
-      error="Не удалось загрузить истории" skeleton={<StoriesSkeleton />}>
-      {(entries, previous) => <HomeStories entries={entries} day={day} previous={previous} />}
+    <HomeSection id="games" title="Сейчас в игре" load={loadGames}
+      error="Не удалось открыть расписание" skeleton={<GamesSkeleton />}>
+      {({ HomeGames }, previous) => <HomeGames previous={previous} />}
     </HomeSection>
   </div>;
 }

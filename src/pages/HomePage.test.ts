@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import type { LoreEntry, MediaItem } from '../data/types';
-import { dailyAlbum, dailyPairs, homeDay, storyOfDay } from './homeDaily';
+import type { CalendarEvent, MediaItem } from '../data/types';
+import { dailyAlbum, homeDay } from './homeDaily';
+import { homeCalendar, remainingTime } from './homeCalendar';
 
 const day = '2026-12-12';
 const photo = (id: string, author: string, tag: string): MediaItem => ({
@@ -31,29 +32,40 @@ it('works with a single image and skips links, videos and missing images', () =>
   expect(dailyAlbum([], day)).toEqual([]);
 });
 
-it('draws the same three distinct pairs for everyone that day without mutating the map', () => {
-  const words = Array.from({ length: 32 }, (_, i) => ({ word: 'слово' + i, count: i + 1 }));
-  const pairs = dailyPairs(words, day);
-  expect(pairs).toHaveLength(3);
-  expect(new Set(pairs.flat().map(item => item.word)).size).toBe(6);
-  expect(dailyPairs([...words].reverse(), day)).toEqual(pairs);
-  expect(dailyPairs(words, '2026-12-13')).not.toEqual(pairs);
-  expect(words[0].word).toBe('слово0');
+const now = Date.parse(day + 'T09:00:00Z');
+const hour = 3600_000;
+function entry(id: string, kind: CalendarEvent['kind'], ends: number, starts = -24): CalendarEvent {
+  return { id, kind, title: id, start: day, end: day, startsAt: now + starts * hour, endsAt: now + ends * hour };
+}
+
+it('shows only active banners, and orders the next seven days of events and challenges by end time', () => {
+  const { banners, ending, next } = homeCalendar([
+    entry('expired', 'banner', 0), entry('upcoming', 'banner', 28, 1),
+    entry('active', 'banner', 26 * 24, 0), entry('weapon', 'banner', 9),
+    entry('week', 'event', 7 * 24), entry('later', 'event', 7 * 24 + 1),
+    entry('tomorrow', 'event', 48, 24), entry('over', 'event', -1),
+    entry('stream', 'stream', 2), entry('birthday', 'character_birthday', 1),
+    { ...entry('challenge', 'event', 4), cycle: true },
+  ], now);
+  expect(banners.map(item => item.event.id)).toEqual(['weapon', 'active']);
+  expect(ending.map(item => item.event.id)).toEqual(['challenge', 'week']);
+  expect(ending.map(item => item.timing.urgent)).toEqual([true, false]);
+  expect(next).toBeUndefined();
 });
 
-it('avoids ties, duplicate words and unverifiable counts even in a small map', () => {
-  const words = [{ word: 'привет', count: 10 }, { word: 'ура', count: 10 },
-    { word: 'Привет', count: 10 }, { word: ' ', count: 2 }, { word: 'мир', count: 0 }];
-  expect(dailyPairs(words, day)).toEqual([]);
-  const pairs = dailyPairs([...words, { word: 'пока', count: 1 }], day);
-  expect(pairs).toHaveLength(1);
-  expect(pairs[0].map(item => item.count).sort()).toEqual([1, 10]);
+it('shows a long event separately only when a game has no banners and nothing ending soon', () => {
+  const long = [entry('a', 'event', 400), entry('b', 'event', 300)];
+  expect(homeCalendar(long, now)).toMatchObject({ ending: [], next: { event: { id: 'b' } } });
+  expect(homeCalendar([...long, entry('c', 'banner', 400)], now).next).toBeUndefined();
+  expect(homeCalendar([], now).next).toBeUndefined();
 });
 
-it('opens an anniversary first, otherwise selects an existing story for the day', () => {
-  const entries: LoreEntry[] = ['2023-12-11', '2024-12-12', '2025-12-15'].map((date, source) =>
-    ({ date, source, game: 'community', title: 'История', text: 'Текст', sourceUrl: '' }));
-  expect(storyOfDay(entries, day)).toBe(entries[1]);
-  expect(entries).toContain(storyOfDay(entries, '2026-12-13'));
-  expect(storyOfDay([], day)).toBeUndefined();
+it('keeps countdowns compact and removes a banner as soon as its deadline is reached', () => {
+  expect(remainingTime(53 * hour)).toBe('2 д. 5 ч.');
+  expect(remainingTime(hour + 15 * 60_000)).toBe('1 ч. 15 мин.');
+  expect(remainingTime(60_000)).toBe('1 мин.');
+  expect(remainingTime(59_999)).toBe('Меньше минуты');
+  const phase = [entry('phase', 'banner', 1)];
+  expect(homeCalendar(phase, now + hour - 1).banners).toHaveLength(1);
+  expect(homeCalendar(phase, now + hour).banners).toHaveLength(0);
 });

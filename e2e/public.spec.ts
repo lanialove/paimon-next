@@ -40,13 +40,6 @@ async function mockApi(page: Page, failures: string[] = []) {
     }
     if (path === '/media/1') json = photo;
     if (path === '/media/9') json = { ...photo, id: '9', alt: 'Другая работа' };
-    if (path === '/insights') json = { selected_period: 'all', years: ['2026'], insights: {
-      date_range: '2026', map: { edges: [], nodes: ['утро', 'вечер', 'игра', 'герой', 'ура', 'мем-предсказание']
-        .map((word, i) => ({ word, count: i + 1, x: i * 30, y: 1, related: [] })) },
-    } };
-    if (path === '/lore') json = { games: [], entries: [1, 2, 3].map(source => ({
-      source, game: 'community', date: '2024-01-0' + source, title: 'История ' + source, text: 'Из чата',
-    })) };
     if (path === '/character-catalog') json = [character];
     const player = { slug: '1', name: 'Игрок', avatar: '/test-avatar.webp', characters: roles };
     if (path === '/players') json = [player];
@@ -88,7 +81,7 @@ test('home opens the chosen photo and restores it after returning from the galle
   await page.getByRole('button', { name: 'Следующая работа' }).click();
   await expect(photoLink).not.toHaveAttribute('href', first!);
   const selected = await photoLink.getAttribute('href');
-  expect(calls.some(path => path.startsWith('/news') || path.startsWith('/calendar'))).toBe(false);
+  expect(calls.some(path => /^\/(news|insights|lore)/.test(path))).toBe(false);
   await photoLink.click();
   await expect(page.locator('.selected-art')).toBeVisible();
   await page.goBack();
@@ -100,63 +93,65 @@ test('home opens the chosen photo and restores it after returning from the galle
   await expect(photoLink).toBeFocused();
 });
 
-test('daily quiz can be played from a shared link and keeps the result after reload', async ({ page }) => {
-  await mockApi(page);
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'clipboard', { value: {
-      writeText: async (text: string) => { sessionStorage.setItem('test-result', text); },
-    } });
-  });
-  await page.goto('/#quiz');
-  const first = page.locator('.quiz-word').first();
-  await expect(first).toBeInViewport();
-  for (let round = 1; round <= 3; round++) {
-    await expect(page.locator('.quiz-progress')).toContainText('Раунд ' + round + ' из 3');
-    await first.click();
-    await expect(page.locator('.quiz-count')).toHaveCount(2);
-    await expect(page.locator('.quiz-word[data-outcome="winner"]')).toHaveCount(1);
-    if (round < 3) await page.getByRole('button', { name: 'Следующая пара' }).click();
-  }
-  await expect(page.locator('.quiz-progress')).toContainText('Верных ответов');
-  const score = await page.locator('.quiz-progress').innerText();
-  await page.reload();
-  await expect(page.locator('.quiz-progress')).toHaveText(score);
-  await page.getByRole('button', { name: 'Скопировать результат' }).click();
-  await expect(page.getByRole('button', { name: 'Результат скопирован' })).toBeVisible();
-  const copied = await page.evaluate(() => sessionStorage.getItem('test-result'));
-  expect(copied).toContain(score.replace('Верных ответов ', ''));
-  expect(copied).toContain('/#quiz');
-  for (const word of await page.locator('.quiz-choice').allInnerTexts()) {
-    expect(copied).not.toContain(word.split('\n')[0]);
-  }
-  await expect(page.locator('.quiz-source a')).toHaveAttribute('href', /^\/insights\?word=.+/);
-});
-
-test('home isolates a failed album and navigates to the selected story', async ({ page }) => {
+test('home retries a failed album without loading unrelated feeds', async ({ page }) => {
   const failures = ['/media'];
   const calls = await mockApi(page, failures);
   await page.goto('/');
   await page.locator('#album').scrollIntoViewIfNeeded();
   await expect(page.getByText('Не удалось открыть альбом')).toBeVisible();
-  await page.locator('#quiz').scrollIntoViewIfNeeded();
-  await expect(page.locator('.quiz-word')).toHaveCount(2);
   failures.length = 0;
   await page.getByRole('button', { name: 'Попробовать снова' }).click();
   await expect(page.locator('a.album-target')).toBeVisible();
-  await page.locator('#stories').scrollIntoViewIfNeeded();
-  const slider = page.getByRole('slider', { name: 'История по дате' });
-  await slider.press('Home');
-  await expect(page.locator('.story-entry')).toContainText('История 1');
-  await page.getByRole('button', { name: 'Следующая история' }).click();
-  await expect(page.locator('.story-entry')).toContainText('История 2');
-  await page.getByRole('link', { name: 'Открыть в лоре' }).click();
-  await expect(page).toHaveURL(/\/lore#2$/);
-  await expect(page.locator('[id="2"]')).toBeInViewport();
-  await page.goBack();
-  await expect(slider).toHaveValue('1');
-  await expect(slider).toBeInViewport();
-  await expect(page.getByRole('link', { name: 'Открыть в лоре' })).toBeFocused();
   expect(calls.filter(path => path.startsWith('/media?'))).toHaveLength(2);
+});
+
+test('home shows active banners, opens details and returns to the selected game', async ({ page }) => {
+  const failures = ['/calendar/feeds/starrail'];
+  const calls = await mockApi(page, failures);
+  const now = Math.floor(Date.now() / 1000);
+  const dates = { start_time: now - 60, end_time: now + 86400 };
+  await page.route('**/calendar/feeds/genshin', route => route.fulfill({ json: {
+    banners: [
+      { id: 1, ...dates, characters: [{ id: 1, name: 'Путешественница', rarity: 5 }] },
+      { id: 2, ...dates, name: 'Молитва оружия', weapons: [{ id: 2, name: 'Меч', rarity: 5 }] },
+      { id: 3, ...dates, end_time: now - 1, characters: [{ id: 3, name: 'Прошлый герой', rarity: 5 }] },
+    ],
+    events: [{ id: 1, ...dates, name: 'Скорый финал' }, { id: 2, ...dates, start_time: now + 60, name: 'Будущее' }],
+    challenges: [{ id: 3, ...dates, name: 'Испытание', end_time: now + 3600 }],
+  }, headers: { 'access-control-allow-origin': '*' } }));
+  await page.goto('/');
+  const games = page.locator('#games');
+  await games.scrollIntoViewIfNeeded();
+  const hero = games.getByRole('button', { name: 'Путешественница' });
+  await expect(hero).toBeVisible();
+  await expect(games.locator('.game-deadline')).toHaveCount(1);
+  await expect(games.locator('.game-hero')).toHaveCount(1);
+  await expect(games.locator('.game-activity')).toHaveCount(2);
+  await expect(games.locator('.game-activity').first()).toContainText('Испытание');
+  expect(calls.some(path => path.startsWith('/calendar/feeds/'))).toBe(false);
+  for (const [button, title] of [
+    [hero, 'Путешественница'], [games.locator('.game-extra'), 'Молитва оружия'],
+    [games.locator('.game-activity').first(), 'Испытание'],
+  ] as const) {
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+  }
+  const rail = games.getByRole('button', { name: 'Honkai: Star Rail' });
+  await rail.click();
+  await expect(games.getByText('Не удалось загрузить расписание')).toBeVisible();
+  failures.length = 0;
+  await games.getByRole('button', { name: 'Попробовать снова' }).click();
+  await expect(games.locator('.game-activity')).toContainText('Событие');
+  const calendar = games.getByRole('link', { name: 'Открыть календарь' });
+  await calendar.click();
+  await expect(page).toHaveURL(url => url.pathname === '/calendar' && url.searchParams.get('game') === 'Honkai: Star Rail');
+  await expect(page.locator('.calendar-page .calendar-game-choice.is-selected')).toHaveText('Honkai: Star Rail');
+  await page.goBack();
+  await expect(rail).toHaveAttribute('aria-pressed', 'true');
+  await expect(calendar).toBeFocused();
 });
 
 test('loads nearby news, restores keyboard focus and avoids repeat reads', async ({ page }) => {

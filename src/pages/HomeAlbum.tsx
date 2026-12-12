@@ -31,6 +31,9 @@ export function AlbumSkeleton() {
     <div className="album-controls"><Skeleton shape="circle" width={48} height={48} />
       <Skeleton width="70%" height={42} /><Skeleton shape="circle" width={48} height={48} />
     </div>
+    <div className="album-dots" aria-hidden="true">
+      {Array.from({ length: 7 }, (_, index) => <Skeleton shape="circle" key={index} />)}
+    </div>
   </>;
 }
 

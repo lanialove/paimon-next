@@ -1,6 +1,6 @@
-import type { InsightNode, LoreEntry, MediaItem } from '../data/types';
+import type { MediaItem } from '../data/types';
 
-// Use the same calendar day for everyone comparing results in the chat.
+// Use the same calendar day for the entire community.
 const communityDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow' });
 
 export function homeDay(now = new Date()) {
@@ -43,28 +43,4 @@ export function dailyAlbum(items: MediaItem[], day: string) {
     picks.push(item);
   }
   return picks;
-}
-
-type Word = Pick<InsightNode, 'word' | 'count'>;
-export type WordPair = [Word, Word];
-
-export function dailyPairs(nodes: Word[], day: string): WordPair[] {
-  const words = nodes.filter(node => node.word.trim() && node.count > 0);
-  const unique = [...new Map(words.map(node => [node.word.toLowerCase(), node])).values()];
-  const pool = dailyOrder(unique, day, node => node.word);
-  const pairs: WordPair[] = [];
-  while (pool.length > 1 && pairs.length < 3) {
-    const left = pool.shift()!;
-    const index = pool.findIndex(other => other.count !== left.count);
-    if (index < 0) break;
-    pairs.push([left, pool.splice(index, 1)[0]]);
-  }
-  return pairs;
-}
-
-export function storyOfDay(entries: LoreEntry[], day: string) {
-  if (!entries.length) return undefined;
-  const anniversaries = entries.filter(entry => entry.date < day && entry.date.slice(5) === day.slice(5));
-  const options = anniversaries.length ? anniversaries : entries;
-  return options[dayNumber(day) % options.length];
 }
