@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { useNewsReturn } from './newsReturn';
+import { hasNewsReturn, useNewsReturn } from './newsReturn';
 import { Link, useLocation } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDownDoubleIcon, ArrowRight01Icon, Search01Icon } from '@hugeicons/core-free-icons';
@@ -219,7 +219,7 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
   const gallerySection = useRef<HTMLElement>(null);
   const newsSection = useRef<HTMLElement>(null);
   const galleryNear = useInView(gallerySection, { once: true, margin: '500px' });
-  const newsNear = useInView(newsSection, { once: true, margin: '500px' });
+  const newsNear = useInView(newsSection, { once: true, margin: '500px' }) || hasNewsReturn(location.key);
   const reduced = useReducedMotion();
   useEffect(() => {
     document.title = 'Paimon — летопись сообщества';

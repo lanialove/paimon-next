@@ -1,6 +1,5 @@
 import type { PaimonRepository } from './types';
 import { createApiRepository } from './httpRepository';
-import { listBotCommands } from './botCommands';
 
 const defaultApiBase = import.meta.env.DEV && !import.meta.env.VITEST
   ? '/api/v1'
@@ -9,7 +8,7 @@ const api = createApiRepository(import.meta.env.VITE_API_BASE_URL ?? defaultApiB
 
 export const repository: PaimonRepository = {
   ...api,
-  listBotCommands,
+  listBotCommands: () => import('./botCommands').then(module => module.listBotCommands()),
   async listCalendarEvents() {
     const [events, birthdays, streams] = await Promise.all([
       import('./liveCalendar').then(module => module.listLiveCalendarEvents()).catch(() => null),

@@ -7,6 +7,10 @@ export function rememberNewsCard(key: string, id: string) {
   place = { key, path: location.pathname + location.search, id, top: window.scrollY };
 }
 
+export function hasNewsReturn(key: string) {
+  return place?.key === key;
+}
+
 export function useNewsReturn(ready: boolean, key: string, returnId?: string) {
   useEffect(() => {
     if (!ready || !place || place.path !== location.pathname + location.search) return;

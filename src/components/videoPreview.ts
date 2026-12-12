@@ -9,6 +9,11 @@ export interface VideoPreviewData {
 }
 
 const previewCache = new Map<string, VideoPreviewData>();
+const MAX_POSTERS = 48;
+function storePreview(key: string, preview: VideoPreviewData) {
+  previewCache.set(key, preview);
+  if (previewCache.size > MAX_POSTERS) previewCache.delete(previewCache.keys().next().value!);
+}
 const inflight = new Map<string, Promise<VideoPreviewData>>();
 
 type QueueTask = () => void;
@@ -84,7 +89,12 @@ function captureFrameToUrl(video: HTMLVideoElement): Promise<string | null> {
       canvas.toBlob(
         blob => {
           if (blob) {
-            resolve(URL.createObjectURL(blob));
+            // Data URLs follow the lifetime of the cache entry and mounted
+            // players. Eviction cannot revoke a frame still used elsewhere.
+            const reader = new FileReader();
+            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
             return;
           }
           try {
@@ -226,16 +236,16 @@ export function extractVideoPreview(videoUrl: string): Promise<VideoPreviewData>
   const task = scheduleExtraction(async () => {
     try {
       const result = await probeVideo(videoUrl, true);
-      previewCache.set(videoUrl, result);
+      storePreview(videoUrl, result);
       return result;
     } catch {
       try {
         const fallback = await probeVideo(videoUrl, false);
-        previewCache.set(videoUrl, fallback);
+        storePreview(videoUrl, fallback);
         return fallback;
       } catch {
         const empty: VideoPreviewData = { posterUrl: null };
-        previewCache.set(videoUrl, empty);
+        storePreview(videoUrl, empty);
         return empty;
       }
     }

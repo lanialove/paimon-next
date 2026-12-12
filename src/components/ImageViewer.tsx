@@ -5,7 +5,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon, Copy01Icon, Download01Icon, Link01Icon, UserIcon } from '@hugeicons/core-free-icons';
 import type { MediaItem } from '../data/types';
 import { Skeleton } from './Skeleton';
-import { SmoothImage } from './SmoothImage';
+import { PublicAvatar } from './PublicAvatar';
 import { StatusPill, type StatusPillNotice } from './StatusPill';
 import { VideoPlayer } from './VideoPlayer';
 import { getVideoSource, hasDistinctPosterUrl } from './videoPreview';
@@ -182,7 +182,7 @@ export function ImageViewer({ item, items, onClose, onSelect }: { item: MediaIte
         </button>
         <div className="viewer-author-wrap" ref={authorRef}>
           <button className="viewer-author" type="button" aria-label={item.author ? `Автор: ${item.author.name}` : 'Автор не указан'} aria-expanded={authorOpen} aria-controls="viewer-author-popover" onClick={() => setAuthorOpen(open => !open)}>
-            {item.author?.avatar ? <SmoothImage framed frameClassName="viewer-author-avatar" skeletonShape="circle" src={item.author.avatar} alt="" /> : <HugeiconsIcon icon={UserIcon} size={21} />}
+            <PublicAvatar framed frameClassName="viewer-author-avatar" skeletonShape="circle" src={item.author?.avatar} alt="" fallback={<HugeiconsIcon icon={UserIcon} size={21} />} />
           </button>
           {authorOpen && <div id="viewer-author-popover" className="viewer-author-popover surface-panel"><strong>{item.author?.name ?? 'Автор не указан'}</strong>{item.author && <Link to={item.author.href}>Открыть профиль</Link>}</div>}
         </div>

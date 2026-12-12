@@ -98,7 +98,7 @@ export function GalleryPage() {
   const notFound = !listed && detail?.item === null;
   const detailFailed = !listed && detail && detail.item === undefined;
   const hasMore = Boolean(items && items.length > 0 && page < pages && !failed && !notFound);
-  const needsTaxonomy = openPopover === 'filter' || selectedGames.length > 0 || selectedCharacters.length > 0 || selectedTags.length > 0;
+  const needsTaxonomy = openPopover === 'filter' || selectedCharacters.length > 0;
 
   useEffect(() => {
     if (!needsTaxonomy || taxonomy) return;

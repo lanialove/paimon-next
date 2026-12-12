@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { LinkSquareIcon, PlayIcon, Video01Icon } from '@hugeicons/core-free-icons';
+import { Image02Icon, LinkSquareIcon, PlayIcon, Video01Icon } from '@hugeicons/core-free-icons';
 import type { MediaItem } from '../data/types';
 import { Skeleton } from './Skeleton';
-import { SmoothImage } from './SmoothImage';
+import { SmoothImage, type SmoothImageProps } from './SmoothImage';
 import { CONTROL_SPRING } from './siteMotion';
 import {
   extractVideoPreview,
@@ -17,6 +17,18 @@ import {
 import './media-preview.css';
 
 export type MediaMeasure = (id: string, width: number, height: number) => void;
+
+export function GalleryImage({ src, width, height, alt, ...props }: SmoothImageProps) {
+  const [unavailable, setUnavailable] = useState<string>();
+  if (!src || unavailable === src) {
+    return <span className="media-preview__placeholder media-preview__unavailable"
+      style={{ aspectRatio: `${width} / ${height}` }}
+      role="img" aria-hidden={!alt} aria-label="Изображение недоступно">
+      <HugeiconsIcon icon={Image02Icon} size={28} aria-hidden="true" />
+    </span>;
+  }
+  return <SmoothImage {...props} src={src} width={width} height={height} alt={alt} onError={() => setUnavailable(src)} />;
+}
 
 const videoPlayVariants = {
   rest: { scale: 1 },
@@ -103,7 +115,7 @@ export function MediaPreview({
   if (!isVideo) {
     return (
       <div className={`media-preview ${className}`.trim()}>
-        <SmoothImage
+        <GalleryImage
           src={item.image}
           alt={altText}
           width={width}

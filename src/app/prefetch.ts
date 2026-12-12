@@ -31,17 +31,17 @@ const TARGETS: PrefetchTarget[] = [
   {
     key: '/users',
     match: path => path === '/users' || path.startsWith('/users/'),
-    preload: () => {
+    preload: path => {
       void loadPlayersPage().catch(() => undefined);
-      void repository.listPlayers().catch(() => undefined);
+      if (path === '/users') void repository.listPlayers().catch(() => undefined);
     },
   },
   {
     key: '/characters',
     match: path => path === '/characters' || path.startsWith('/characters/'),
-    preload: () => {
+    preload: path => {
       void loadCharactersPage().catch(() => undefined);
-      void repository.listCanonicalCharacters().catch(() => undefined);
+      if (path === '/characters') void repository.listCanonicalCharacters().catch(() => undefined);
     },
   },
   {
@@ -64,7 +64,11 @@ const TARGETS: PrefetchTarget[] = [
   {
     key: '/news',
     match: path => path === '/news' || path.startsWith('/news/'),
-    preload: () => {
+    preload: path => {
+      if (path.startsWith('/news/')) {
+        void import('../pages/NewsArticlePage').catch(() => undefined);
+        return;
+      }
       void loadNewsPage().catch(() => undefined);
       void repository.listNews().catch(() => undefined);
     },

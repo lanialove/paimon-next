@@ -16,7 +16,7 @@ import {
 import { repository } from '../data/repository';
 import type { CalendarEvent, CalendarKind, PlayerSummary } from '../data/types';
 import { scheduleCalendarRefresh } from './calendarRefresh';
-import { SmoothImage } from '../components/SmoothImage';
+import { PublicAvatar } from '../components/PublicAvatar';
 import { CalendarEventDialog } from './CalendarDetailDialog';
 import { GameMark } from './CalendarGameMark';
 import { CalendarConstellation } from './CalendarConstellation';
@@ -758,10 +758,9 @@ function TimelineBar({ span, avatar, opened, onOpen }: {
 }
 
 function PersonFace({ name, src }: { name: string; src?: string }) {
-  const [failed, setFailed] = useState<string>();
   return (
     <span className="calendar-avatar" aria-hidden="true">
-      {src && failed !== src ? <SmoothImage src={src} alt="" width={40} height={40} loading="lazy" onError={() => setFailed(src)} /> : <span>{name.slice(0, 1)}</span>}
+      <PublicAvatar src={src} alt="" width={40} height={40} loading="lazy" fallback={<span>{name.slice(0, 1)}</span>} />
     </span>
   );
 }

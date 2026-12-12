@@ -32,6 +32,7 @@ import { scheduleCalendarRefresh } from './calendarRefresh';
 import { CalendarBannerImage } from './CalendarBannerImage';
 import { CalendarDetailDialog } from './CalendarDetailDialog';
 import { measureCard } from '../components/measureCard';
+import { PublicAvatar } from '../components/PublicAvatar';
 import { SmoothImage } from '../components/SmoothImage';
 import { GameMark } from './CalendarGameMark';
 import { formatCalendarDate, formatCalendarRange } from './calendarLayout';
@@ -269,7 +270,8 @@ export function CalendarListSections({ sections, openedId, openedItemId, onOpen,
         const avatar = portrait(event);
         const href = event.playerSlug ? '/users/' + event.playerSlug : event.href?.startsWith('/') ? event.href : undefined;
         const content = <>
-          {avatar ? <SmoothImage framed frameClassName="calendar-birthday-avatar" skeletonShape="circle" src={avatar} alt="" /> : <HugeiconsIcon icon={BirthdayCakeIcon} size={32} />}
+          <PublicAvatar framed frameClassName="calendar-birthday-avatar" skeletonShape="circle" src={avatar} alt=""
+            loading="lazy" fallback={<HugeiconsIcon icon={BirthdayCakeIcon} size={32} />} />
           <strong>{event.title}</strong><time dateTime={event.start}>{formatCalendarDate(event.start)}</time>
         </>;
         return <motion.li key={event.id} {...cardReveal(reduced, index, 3)}>{href

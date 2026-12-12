@@ -23,6 +23,7 @@ import { CatalogPicker, type CatalogPickerOption as CatalogOption } from '../com
 import { MediaPreview } from '../components/MediaPreview';
 import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
+import { PublicAvatar } from '../components/PublicAvatar';
 import { SmoothImage } from '../components/SmoothImage';
 import {
   CARD_SPRING,
@@ -127,25 +128,14 @@ function rememberCatalogPlace(search: string, slug: string) {
 function PlayerPortrait({ name, src, eager = false, priority = false, className = '' }: {
   name: string; src?: string; eager?: boolean; priority?: boolean; className?: string;
 }) {
-  const [failedSrc, setFailedSrc] = useState<string>();
-
   return (
     <span
       className={'player-portrait' + (className ? ' ' + className : '')}
       aria-hidden="true"
     >
-      {src && src !== failedSrc
-        ? <SmoothImage
-            src={src}
-            alt=""
-            width="288"
-            height="288"
-            loading={eager || priority ? 'eager' : 'lazy'}
-            priority={priority}
-            skeletonShape="circle"
-            onError={() => setFailedSrc(src)}
-          />
-        : <span>{Array.from(name)[0]?.toLocaleUpperCase('ru')}</span>}
+      <PublicAvatar src={src} alt="" width={288} height={288}
+        loading={eager || priority ? 'eager' : 'lazy'} priority={priority} skeletonShape="circle"
+        fallback={<span>{Array.from(name)[0]?.toLocaleUpperCase('ru')}</span>} />
     </span>
   );
 }

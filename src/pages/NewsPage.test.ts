@@ -6,7 +6,8 @@ import Markdown from 'react-markdown';
 import type { NewsDetails } from '../data/types';
 import { ArticleLink, articleLink, articleMedia, prepareArticle } from './NewsArticleContent';
 import { previewImages } from './NewsPreviewImage';
-import { NewsArticlePage, filterNews } from './NewsPage';
+import { filterNews } from './NewsPage';
+import { NewsArticlePage } from './NewsArticlePage';
 
 describe('news article links', () => {
   it('opens transferred sections locally and preserves parameters', () => {
@@ -16,7 +17,11 @@ describe('news article links', () => {
   });
 
   it('keeps untransferred and external sections on their original sites', () => {
-    expect(articleLink('/tierlists/3')).toEqual({ href: 'https://murrlestia.ru/tierlists/3', internal: false });
+    expect(articleLink('/tierlists/3')).toEqual({ href: '/tierlists/3', internal: true });
+    expect(articleLink('/lore#22')).toEqual({ href: '/lore#22', internal: true });
+    expect(articleLink('/characters/7')).toEqual({ href: '/character-cards/7', internal: true });
+    expect(articleLink('/tierlists/create')?.internal).toBe(false);
+    expect(articleLink('/media/files/123')?.internal).toBe(false);
     expect(articleLink('https://example.com/calendar')?.internal).toBe(false);
     expect(articleLink('javascript:alert(1)')).toBeNull();
   });

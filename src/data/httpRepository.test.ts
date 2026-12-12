@@ -28,8 +28,8 @@ describe('createApiRepository', () => {
     const api = createApiRepository('/api/v1');
     const one = new AbortController();
     const two = new AbortController();
-    const first = api.listMediaPage({ games: ['hsr', 'genshin'], tags: ['z', 'a'] }, 1, one.signal);
-    const second = api.listMediaPage({ games: ['genshin', 'hsr'], tags: ['a', 'z'] }, 1, two.signal);
+    const first = api.listMediaPage({ sort: 'newest', games: ['hsr', 'genshin'], tags: ['z', 'a'] }, 1, one.signal);
+    const second = api.listMediaPage({ sort: 'newest', games: ['genshin', 'hsr'], tags: ['a', 'z'] }, 1, two.signal);
     expect(transport).toHaveLength(1);
     one.abort();
     await expect(first).rejects.toMatchObject({ name: 'AbortError' });
@@ -70,9 +70,25 @@ describe('createApiRepository', () => {
     });
     vi.stubGlobal('fetch', http);
     const api = createApiRepository('/api/v1');
-    await expect(api.listMediaPage({ characters: ['a'] }, 2)).resolves.toMatchObject({ page: 2, pages: 9 });
+    await expect(api.listMediaPage({ sort: 'newest', characters: ['a'] }, 2)).resolves.toMatchObject({ page: 2, pages: 9 });
     expect(http.mock.calls.filter(([url]) => url.includes('/media?')).map(([url]) => url))
       .toEqual(['/api/v1/media?tag=hero&sort=newest&page=2']);
+  });
+
+  it('combines multiple kinds with server tags without downloading the taxonomy or duplicate items', async () => {
+    const http = vi.fn(async (url: string) => {
+      const params = new URL(url, 'https://example.org').searchParams;
+      const kind = params.get('kind');
+      const page = Number(params.get('page'));
+      const id = page === 2 ? '3' : kind === 'photo' ? '1' : '2';
+      return response({ items: [{ ...media, kind, id }], page, pages: 2, total: 2 });
+    });
+    vi.stubGlobal('fetch', http);
+    const api = createApiRepository('/api/v1');
+    const result = await api.listMediaPage({ sort: 'newest', kinds: ['photo', 'video'], tags: ['tag'] });
+    expect(result.items.map(item => item.id)).toEqual(['3', '2', '1']);
+    expect(http).toHaveBeenCalledTimes(4);
+    for (const [url] of http.mock.calls) expect(url).toContain('&tag=tag&');
   });
 
   it('caches insights by period and reuses requests for the same period', async () => {
