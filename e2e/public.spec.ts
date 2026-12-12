@@ -33,8 +33,20 @@ async function mockApi(page: Page, failures: string[] = []) {
     if (path === '/news') json = news;
     if (path.startsWith('/news/')) json = { ...news[Number(path.slice(6)) - 1], content: 'Текст новости',
       tags: path === '/news/72' ? ['редкий'] : [] };
-    if (path === '/media') json = { items: [photo], page: 1, pages: 1, total: 1 };
+    if (path === '/media') {
+      const album = new URLSearchParams(search).get('kind') === 'photo' && !search.includes('game=');
+      const items = album ? [photo, { ...photo, id: '9', alt: 'Другая работа' }] : [photo];
+      json = { items, page: 1, pages: 1, total: items.length };
+    }
+    if (path === '/media/1') json = photo;
     if (path === '/media/9') json = { ...photo, id: '9', alt: 'Другая работа' };
+    if (path === '/insights') json = { selected_period: 'all', years: ['2026'], insights: {
+      date_range: '2026', map: { edges: [], nodes: ['утро', 'вечер', 'игра', 'герой', 'ура', 'мем-предсказание']
+        .map((word, i) => ({ word, count: i + 1, x: i * 30, y: 1, related: [] })) },
+    } };
+    if (path === '/lore') json = { games: [], entries: [1, 2, 3].map(source => ({
+      source, game: 'community', date: '2024-01-0' + source, title: 'История ' + source, text: 'Из чата',
+    })) };
     if (path === '/character-catalog') json = [character];
     const player = { slug: '1', name: 'Игрок', avatar: '/test-avatar.webp', characters: roles };
     if (path === '/players') json = [player];
@@ -56,13 +68,82 @@ test.afterEach(async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
-test('one failed preview leaves the rest of the homepage available', async ({ page }) => {
+test('one failed preview leaves the rest of the news feed available', async ({ page }) => {
   const calls = await mockApi(page, ['/news/1']);
-  await page.goto('/');
-  await page.locator('#news-title').evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.goto('/news');
   await expect.poll(() => calls.includes('/news/1')).toBe(true);
   await expect(page.getByRole('link', { name: 'Выпуск 2', exact: true })).toBeVisible();
   expect(calls.filter(path => path === '/news')).toHaveLength(1);
+});
+
+test('home opens the chosen photo and restores it after returning from the gallery', async ({ page }) => {
+  const calls = await mockApi(page);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Внизу ещё есть' }).click();
+  await expect(page.getByRole('heading', { name: 'Паймон на связи!' })).toBeVisible();
+  await expect(page.locator('.sparkles > span')).toHaveCount(3);
+  const photoLink = page.locator('#album a.album-target');
+  await expect(photoLink).toBeVisible();
+  const first = await photoLink.getAttribute('href');
+  await page.getByRole('button', { name: 'Следующая работа' }).click();
+  await expect(photoLink).not.toHaveAttribute('href', first!);
+  const selected = await photoLink.getAttribute('href');
+  expect(calls.some(path => path.startsWith('/news') || path.startsWith('/calendar'))).toBe(false);
+  await photoLink.click();
+  await expect(page.locator('.selected-art')).toBeVisible();
+  await page.goBack();
+  await expect(photoLink).toHaveAttribute('href', selected!);
+  await expect(photoLink).toBeInViewport();
+  await photoLink.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(photoLink).toHaveAttribute('href', first!);
+  await expect(photoLink).toBeFocused();
+});
+
+test('daily quiz can be played from a shared link and keeps the result after reload', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/#quiz');
+  const first = page.locator('.quiz-word').first();
+  await expect(first).toBeInViewport();
+  for (let round = 1; round <= 3; round++) {
+    await expect(page.locator('.quiz-progress')).toContainText('Раунд ' + round + ' из 3');
+    await first.click();
+    await expect(page.locator('.quiz-count')).toHaveCount(2);
+    await expect(page.locator('.quiz-word[data-outcome="winner"]')).toHaveCount(1);
+    if (round < 3) await page.getByRole('button', { name: 'Следующая пара' }).click();
+  }
+  await expect(page.locator('.quiz-progress')).toContainText('Верных ответов');
+  const score = await page.locator('.quiz-progress').innerText();
+  await page.reload();
+  await expect(page.locator('.quiz-progress')).toHaveText(score);
+  await expect(page.getByRole('button', { name: 'Скопировать результат' })).toBeVisible();
+  await expect(page.locator('.quiz-source a')).toHaveAttribute('href', /^\/insights\?word=.+/);
+});
+
+test('home isolates a failed album and navigates to the selected story', async ({ page }) => {
+  const failures = ['/media'];
+  const calls = await mockApi(page, failures);
+  await page.goto('/');
+  await page.locator('#album').scrollIntoViewIfNeeded();
+  await expect(page.getByText('Не удалось открыть альбом')).toBeVisible();
+  await page.locator('#quiz').scrollIntoViewIfNeeded();
+  await expect(page.locator('.quiz-word')).toHaveCount(2);
+  failures.length = 0;
+  await page.getByRole('button', { name: 'Попробовать снова' }).click();
+  await expect(page.locator('a.album-target')).toBeVisible();
+  await page.locator('#stories').scrollIntoViewIfNeeded();
+  const slider = page.getByRole('slider', { name: 'История по дате' });
+  await slider.press('Home');
+  await expect(page.locator('.story-entry')).toContainText('История 1');
+  await page.getByRole('button', { name: 'Следующая история' }).click();
+  await expect(page.locator('.story-entry')).toContainText('История 2');
+  await page.getByRole('link', { name: 'Открыть в лоре' }).click();
+  await expect(page).toHaveURL(/\/lore#2$/);
+  await expect(page.locator('[id="2"]')).toBeInViewport();
+  await page.goBack();
+  await expect(slider).toHaveValue('1');
+  await expect(slider).toBeInViewport();
+  expect(calls.filter(path => path.startsWith('/media?'))).toHaveLength(2);
 });
 
 test('loads nearby news, restores keyboard focus and avoids repeat reads', async ({ page }) => {

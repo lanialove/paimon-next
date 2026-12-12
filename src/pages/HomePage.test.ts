@@ -1,45 +1,59 @@
 import { expect, it } from 'vitest';
-import type { CalendarEvent, NewsItem } from '../data/types';
-import { selectHomeNews, upcomingHomeEvents } from './HomePage';
+import type { LoreEntry, MediaItem } from '../data/types';
+import { dailyAlbum, dailyPairs, homeDay, storyOfDay } from './homeDaily';
 
-it('puts active events in ending order, then upcoming events in starting order, and excludes expired or other games', () => {
-  const event = (id: string, start: string, end: string, game = 'Genshin Impact'): CalendarEvent => ({ id, title: id, kind: 'event', start, end, game });
-  const events = [event('later', '2026-12-05', '2026-12-10'), event('active-long', '2026-11-30', '2026-12-09'), event('expired', '2026-11-01', '2026-12-01'), event('active-short', '2026-12-01', '2026-12-03'), event('soon', '2026-12-03', '2026-12-04'), event('other', '2026-12-01', '2026-12-03', 'Zenless Zone Zero')];
-  expect(upcomingHomeEvents(events, 'Genshin Impact', new Date(2026, 11, 2, 12).getTime()).map(item => item.id)).toEqual(['active-short', 'active-long', 'soon']);
+const day = '2026-12-12';
+const photo = (id: string, author: string, tag: string): MediaItem => ({
+  id, kind: 'photo', alt: tag, image: '/' + id, tags: [tag], publishedAt: day,
+  author: { name: author, href: '/users/' + author },
 });
 
-it('selects three admin news followed by two latest publications of each game', () => {
-  const news: NewsItem[] = [];
-  for (let index = 1; index <= 5; index += 1) {
-    news.push({ id: `admin-${index}`, title: `Admin ${index}`, description: '', publishedAt: `2026-12-0${index}`, source: 'community' });
-  }
-  const games = ['genshin', 'hsr', 'zzz', 'hi3', 'petitplanet'];
-  for (const [index, gameCode] of games.entries()) {
-    news.push({ id: `${gameCode}-old`, title: 'Old', description: '', publishedAt: '2026-11-01', source: 'hoyolab', gameCode });
-    news.push({ id: `${gameCode}-third`, title: 'Third', description: '', publishedAt: '2026-11-20', source: 'hoyolab', gameCode });
-    news.push({ id: `${gameCode}-second`, title: 'Second', description: '', publishedAt: '2026-11-25', source: 'hoyolab', gameCode });
-    news.push({ id: `${gameCode}-new`, title: 'New', description: '', publishedAt: `2026-12-0${index + 2}`, source: 'hoyolab', gameCode });
-  }
-  expect(selectHomeNews(news).map(post => post.id)).toEqual([
-    'admin-5', 'admin-4', 'admin-3',
-    ...games.flatMap(gameCode => [`${gameCode}-new`, `${gameCode}-second`]),
-  ]);
+it('switches days at midnight in Moscow regardless of the device time zone', () => {
+  expect(homeDay(new Date('2026-12-11T20:59:59Z'))).toBe('2026-12-11');
+  expect(homeDay(new Date('2026-12-11T21:00:00Z'))).toBe(day);
 });
 
-it('fills missing games with the latest remaining news without restoring deleted posts', () => {
-  const games = ['genshin', 'hsr', 'zzz', 'hi3', 'petitplanet'];
-  const news: NewsItem[] = [];
-  for (const [index, gameCode] of games.entries()) {
-    for (const [postIndex, date] of ['2026-11-01', '2026-11-20', '2026-11-25', `2026-12-0${index + 2}`].entries()) {
-      news.push({
-        id: `${gameCode}-${postIndex}`, title: `${gameCode} ${postIndex}`, description: '',
-        publishedAt: date, source: 'hoyolab', gameCode,
-      });
-    }
-  }
-  const available = news.filter(post => post.gameCode !== 'hi3');
-  const selected = selectHomeNews(available);
-  expect(selected).toHaveLength(10);
-  expect(selected.filter(post => post.gameCode === 'hi3')).toEqual([]);
-  expect(selected.slice(-2).map(post => post.id)).toEqual(['genshin-1', 'hsr-1']);
+it('mixes authors and subjects before repeating a series, deduplicating the archive', () => {
+  const series = Array.from({ length: 10 }, (_, i) => photo(String(i), 'a', 'архив'));
+  const all = [...series, series[0], photo('11', 'b', 'арт'), photo('12', 'c', 'мем')];
+  const album = dailyAlbum(all, day);
+  expect(album).toHaveLength(7);
+  expect(new Set(album.map(item => item.id)).size).toBe(7);
+  expect(new Set(album.slice(0, 3).map(item => item.author?.name)).size).toBe(3);
+  expect(dailyAlbum(all.reverse(), day)).toEqual(album);
+  expect(dailyAlbum(all, '2026-12-13')).not.toEqual(album);
+});
+
+it('works with a single image and skips links, videos and missing images', () => {
+  const item = photo('1', 'a', 'арт');
+  expect(dailyAlbum([item, { ...item, id: '2', kind: 'link' }, { ...item, id: '3', kind: 'video' },
+    { ...item, id: '4', image: '' }], day)).toEqual([item]);
+  expect(dailyAlbum([], day)).toEqual([]);
+});
+
+it('draws the same three distinct pairs for everyone that day without mutating the map', () => {
+  const words = Array.from({ length: 32 }, (_, i) => ({ word: 'слово' + i, count: i + 1 }));
+  const pairs = dailyPairs(words, day);
+  expect(pairs).toHaveLength(3);
+  expect(new Set(pairs.flat().map(item => item.word)).size).toBe(6);
+  expect(dailyPairs([...words].reverse(), day)).toEqual(pairs);
+  expect(dailyPairs(words, '2026-12-13')).not.toEqual(pairs);
+  expect(words[0].word).toBe('слово0');
+});
+
+it('avoids ties, duplicate words and unverifiable counts even in a small map', () => {
+  const words = [{ word: 'привет', count: 10 }, { word: 'ура', count: 10 },
+    { word: 'Привет', count: 10 }, { word: ' ', count: 2 }, { word: 'мир', count: 0 }];
+  expect(dailyPairs(words, day)).toEqual([]);
+  const pairs = dailyPairs([...words, { word: 'пока', count: 1 }], day);
+  expect(pairs).toHaveLength(1);
+  expect(pairs[0].map(item => item.count).sort()).toEqual([1, 10]);
+});
+
+it('opens an anniversary first, otherwise selects an existing story for the day', () => {
+  const entries: LoreEntry[] = ['2023-12-11', '2024-12-12', '2025-12-15'].map((date, source) =>
+    ({ date, source, game: 'community', title: 'История', text: 'Текст', sourceUrl: '' }));
+  expect(storyOfDay(entries, day)).toBe(entries[1]);
+  expect(entries).toContain(storyOfDay(entries, '2026-12-13'));
+  expect(storyOfDay([], day)).toBeUndefined();
 });
