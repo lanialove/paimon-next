@@ -78,8 +78,9 @@ describe('galleryCatalog and game-character coupling', () => {
     const charsAndTag = normalizeGalleryQuery({ characters: ['furina', 'hsr-1408'], tags: ['мем'], sort: 'newest' });
     expect(items.filter(item => mediaItemMatches(item, charsAndTag, sampleTaxonomy)).map(i => i.id)).toEqual(['1']);
 
-    const zzzByInferredTag = normalizeGalleryQuery({ games: ['zzz'], sort: 'newest' });
-    expect(items.filter(item => mediaItemMatches(item, zzzByInferredTag, sampleTaxonomy)).map(i => i.id)).toEqual(['3']);
+    const zzzByGame = normalizeGalleryQuery({ games: ['zzz'], sort: 'newest' });
+    expect(items.filter(item => mediaItemMatches(item, zzzByGame, sampleTaxonomy)).map(i => i.id)).toEqual([]);
+    expect(mediaItemMatches({ ...items[2], gameCodes: ['zzz'] }, zzzByGame, sampleTaxonomy)).toBe(true);
   });
 
   it('formats date chips and summaries without middle dots', () => {

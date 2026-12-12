@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { useNewsReturn } from './newsReturn';
+import { Link, useLocation } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDownDoubleIcon, ArrowRight01Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react';
@@ -19,7 +20,7 @@ import {
   useHoverNudge,
 } from '../components/siteMotion';
 import { repository } from '../data/repository';
-import type { CalendarEvent, MediaItem, NewsDetails, NewsItem } from '../data/types';
+import type { CalendarEvent, MediaItem, NewsItem } from '../data/types';
 import hero1280 from '../assets/hero-1280.webp';
 import hero1920 from '../assets/hero-1920.webp';
 import hero2560 from '../assets/hero-2560.webp';
@@ -208,7 +209,9 @@ function HomeEvents() {
 
 export function HomePage({ openSearch }: { openSearch: () => void }) {
   const [media, setMedia] = useState<MediaItem[] | null>(null);
-  const [news, setNews] = useState<NewsDetails[] | null>(null);
+  const [news, setNews] = useState<NewsItem[] | null>(null);
+  const location = useLocation();
+  useNewsReturn(news !== null, location.key);
   const [mediaFailed, setMediaFailed] = useState(false);
   const [newsFailed, setNewsFailed] = useState(false);
   const [mediaRetry, setMediaRetry] = useState(0);
@@ -235,9 +238,8 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
     let active = true;
     setNewsFailed(false); setNews(null);
     repository.listNews()
-      .then(async posts => {
-        const details = await Promise.all(selectHomeNews(posts).map(post => repository.getNews(post.id)));
-        if (active) setNews(details.filter((post): post is NewsDetails => post !== null));
+      .then(posts => {
+        if (active) setNews(selectHomeNews(posts));
       }).catch(() => { if (active) setNewsFailed(true); });
     return () => { active = false; };
   }, [newsNear, newsRetry]);
@@ -266,7 +268,7 @@ export function HomePage({ openSearch }: { openSearch: () => void }) {
       {newsFailed ? <InlineState kind="error" title="Не удалось загрузить новости" description="Проверьте подключение и попробуйте ещё раз." onRetry={() => setNewsRetry(value => value + 1)} /> : news === null ? <div className="home-news-grid home-admin-news-grid">
         <span className="sr-only">Загружаем новости</span><NewsCardSkeleton /><NewsCardSkeleton /><NewsCardSkeleton />
       </div> : <>
-        {adminNews.length > 0 && <div className="home-news-grid home-admin-news-grid">{adminNews.map((post, index) => <motion.div key={post.id} className="home-reveal" {...revealOnScroll(reduced, (index % 3) * .07)}><NewsCard post={post} index={index + 10} heading="h3" /></motion.div>)}</div>}
+        {adminNews.length > 0 && <div className="home-news-grid home-admin-news-grid">{adminNews.map((post, index) => <motion.div key={post.id} className="home-reveal" {...revealOnScroll(reduced, (index % 3) * .07)}><NewsCard post={post} index={index} heading="h3" /></motion.div>)}</div>}
         {gameNews.length > 0 && <div className="home-news-grid home-game-news-grid">{gameNews.map((post, index) => <motion.div key={post.id} className="home-reveal" {...revealOnScroll(reduced, (index % 5) * .06)}><NewsCard post={post} index={index + 10} heading="h3" /></motion.div>)}</div>}
         {!news.length && <InlineState kind="empty" title="Пока нет новостей" />}
       </>}

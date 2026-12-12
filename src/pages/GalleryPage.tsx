@@ -47,7 +47,9 @@ export function GalleryPage() {
   const [pages, setPages] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreFailed, setLoadMoreFailed] = useState(false);
-  const [directItem, setDirectItem] = useState<MediaItem | null | undefined>(undefined);
+  const [direct, setDirect] = useState<{ id: string; item?: MediaItem | null }>();
+  const [detailRetry, setDetailRetry] = useState(0);
+  const queryController = useRef<AbortController | null>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -90,8 +92,11 @@ export function GalleryPage() {
 
   const querySignature = JSON.stringify(galleryQuery);
   const suffix = params.size ? '?' + params.toString() : '';
-  const selected = items?.find(item => item.id === id) ?? (directItem?.id === id ? directItem : null);
-  const notFound = Boolean(id && directItem === null && !selected);
+  const listed = items?.find(item => item.id === id);
+  const detail = id && direct?.id === id ? direct : undefined;
+  const selected = listed ?? detail?.item ?? null;
+  const notFound = !listed && detail?.item === null;
+  const detailFailed = !listed && detail && detail.item === undefined;
   const hasMore = Boolean(items && items.length > 0 && page < pages && !failed && !notFound);
   const needsTaxonomy = openPopover === 'filter' || selectedGames.length > 0 || selectedCharacters.length > 0 || selectedTags.length > 0;
 
@@ -114,6 +119,8 @@ export function GalleryPage() {
 
   useEffect(() => {
     const epoch = ++queryEpoch.current;
+    const controller = new AbortController();
+    queryController.current = controller;
     loadingMoreRef.current = false;
     setFailed(false);
     setLoadMoreFailed(false);
@@ -121,7 +128,7 @@ export function GalleryPage() {
     setItems(null);
     setPage(1);
     setPages(1);
-    repository.listMediaPage(galleryQuery, 1).then(result => {
+    repository.listMediaPage(galleryQuery, 1, controller.signal).then(result => {
       if (queryEpoch.current !== epoch) return;
       setItems(result.items);
       setPage(result.page);
@@ -129,19 +136,23 @@ export function GalleryPage() {
     }).catch(() => {
       if (queryEpoch.current === epoch) setFailed(true);
     });
-    return () => { queryEpoch.current += 1; };
+    return () => { queryEpoch.current += 1; controller.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [querySignature, attempt]);
 
   useEffect(() => {
     let active = true;
     document.title = id ? 'Материал — Paimon' : 'Галерея — Paimon';
-    setDirectItem(undefined);
-    if (id) repository.getMedia(id).then(result => {
-      if (active) setDirectItem(result);
-    }).catch(() => { if (active) setFailed(true); });
+    setDirect(undefined);
+    // A feed item already contains the full media payload. A deep link may
+    // refer to another page, or still work when the index is unavailable.
+    if (id && !listed && (items || failed)) {
+      repository.getMedia(id).then(item => {
+        if (active) setDirect({ id, item });
+      }).catch(() => { if (active) setDirect({ id }); });
+    }
     return () => { active = false; };
-  }, [id, attempt]);
+  }, [id, listed, Boolean(items), failed, detailRetry]);
 
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
@@ -273,7 +284,7 @@ export function GalleryPage() {
     loadingMoreRef.current = true;
     setLoadingMore(true);
     setLoadMoreFailed(false);
-    repository.listMediaPage(galleryQuery, page + 1).then(result => {
+    repository.listMediaPage(galleryQuery, page + 1, queryController.current?.signal).then(result => {
       if (queryEpoch.current !== epoch) return;
       setItems(current => {
         const existing = new Set((current ?? []).map(item => item.id));
@@ -306,19 +317,20 @@ export function GalleryPage() {
   return (
     <main id="main" className="gallery-page">
       <h1 className="sr-only">Галерея</h1>
-      {failed ? (
+      {detailFailed && <InlineState kind="error" title="Не удалось открыть материал" onRetry={() => setDetailRetry(value => value + 1)} />}
+      {failed && !id ? (
         <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} />
-      ) : !items ? (
+      ) : !items && !failed ? (
         <MediaGridSkeleton count={14} label="Загружаем галерею…" />
       ) : notFound ? (
         <PageState kind="missing" heading="h2" destination={{ to: '/media' + suffix, label: 'В галерею' }} />
-      ) : !items.length && !id ? (
+      ) : !items?.length && !id ? (
         <motion.div className="gallery-empty" {...emptyStateReveal(reduced)}>
           <h2>Ничего не нашлось</h2>
           <motion.button type="button" onClick={handleResetAllFilters} {...tapMotion(reduced)}>Сбросить фильтры</motion.button>
         </motion.div>
       ) : (
-        <MediaGrid virtual items={items} selected={selected} search={suffix} onView={() => setViewerOpen(true)} />
+        <MediaGrid virtual items={items ?? []} selected={selected} search={suffix} onView={() => setViewerOpen(true)} />
       )}
 
       {hasMore && (
@@ -336,15 +348,15 @@ export function GalleryPage() {
         </div>
       )}
 
-      {viewerOpen && selected && items && (
+      {viewerOpen && selected && (
         <Suspense fallback={null}>
           <ImageViewer
             item={selected}
-            items={items}
+            items={items ?? [selected]}
             onClose={() => setViewerOpen(false)}
             onSelect={item => {
               navigate('/media/' + item.id + suffix, { replace: true });
-              if (hasMore && !loadingMore && !loadMoreFailed) {
+              if (items && hasMore && !loadingMore && !loadMoreFailed) {
                 const viewable = items.filter(entry => entry.kind === 'photo' || entry.kind === 'video');
                 const index = viewable.findIndex(entry => entry.id === item.id);
                 if (index >= viewable.length - 4) loadMore();

@@ -299,14 +299,14 @@ export interface BotCommand {
 export interface PaimonRepository {
   getInsights(period: string): Promise<InsightsResponse>;
   getLore(): Promise<LorePage>;
-  listMediaPage(query: GalleryQuery, page?: number): Promise<Page<MediaItem>>;
+  listMediaPage(query: GalleryQuery, page?: number, signal?: AbortSignal): Promise<Page<MediaItem>>;
   listMedia(query: GalleryQuery): Promise<MediaItem[]>;
   getMedia(id: string): Promise<MediaItem | null>;
   listCharacterCatalog(): Promise<CatalogCharacter[]>;
   listTags(): Promise<TagInfo[]>;
   listGames(): Promise<GameInfo[]>;
   listNews(): Promise<NewsItem[]>;
-  getNews(id: string): Promise<NewsDetails | null>;
+  getNews(id: string, signal?: AbortSignal): Promise<NewsDetails | null>;
   listPlayers(): Promise<PlayerSummary[]>;
   getPlayer(slug: string): Promise<PlayerProfile | null>;
   listCanonicalCharacters(): Promise<CanonicalCharacter[]>;
@@ -314,7 +314,7 @@ export interface PaimonRepository {
   getCharacterCard(id: string): Promise<PlayerCharacterCard | null>;
   listTierlists(): Promise<TierListSummary[]>;
   getTierlist(id: string): Promise<TierList | null>;
-  search(query: string): Promise<SearchResponse>;
+  search(query: string, signal?: AbortSignal): Promise<SearchResponse>;
   listCalendarEvents(): Promise<CalendarEvent[]>;
   getCalendarVersion(game: string, date: string, bannerVersion?: string): Promise<CalendarVersion | null>;
   listBotCommands(): Promise<BotCommand[]>;

@@ -16,7 +16,9 @@ it('waits 300 ms, skips short input and ignores an older response after input ch
   vi.advanceTimersByTime(299);
   expect(search).not.toHaveBeenCalled();
   vi.advanceTimersByTime(1);
+  const signal = (search.mock.calls[0] as unknown[])[1] as AbortSignal;
   cancel();
+  expect(signal.aborted).toBe(true);
   scheduleSearch('новый', search, result, error);
   vi.advanceTimersByTime(300);
   await Promise.resolve();

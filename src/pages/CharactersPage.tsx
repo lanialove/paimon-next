@@ -1,3 +1,5 @@
+import { usePublicCharacters } from './usePublicCharacters';
+import { InlineState } from '../components/InlineState';
 import { PageState } from '../components/PageState';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router';
@@ -228,7 +230,7 @@ export function CharactersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { search } = useLocation();
   const [characters, setCharacters] = useState<CanonicalCharacter[]>();
-  const [linkedIds, setLinkedIds] = useState<ReadonlySet<string>>();
+  const [linkedIds, setLinkedIds] = useState<ReadonlySet<string> | null>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -252,6 +254,7 @@ export function CharactersPage() {
   const onlyLinked = searchParams.get('linked') === '1';
   const showAll = !onlyLinked;
   const sortFilter = normalizeCharacterSort(searchParams.get('sort'));
+  const needsPlayers = onlyLinked || sortFilter === 'linked';
   const filterTransitionKey = [
     selectedGames.join(','),
     filters.availability,
@@ -261,7 +264,9 @@ export function CharactersPage() {
     sortFilter,
   ].join('|');
   const found = useMemo(
-    () => characters && linkedIds ? selectCanonicalCharacters(characters, filters, linkedIds, showAll, sortFilter) : undefined,
+    () => characters && (!needsPlayers || linkedIds)
+      ? selectCanonicalCharacters(characters, filters, linkedIds ?? new Set(), showAll, sortFilter)
+      : undefined,
     [characters, linkedIds, searchParams],
   );
   const fullCatalogMatches = useMemo(
@@ -311,18 +316,24 @@ export function CharactersPage() {
   useEffect(() => {
     document.title = 'Персонажи — Paimon';
     let active = true;
-    Promise.all([repository.listCanonicalCharacters(), repository.listPlayers()]).then(([items, players]) => {
-      if (active) {
-        setCharacters(items);
-        setLinkedIds(new Set(players.flatMap(player => player.characters.map(character => character.catalogId)
-          .filter((id): id is string => Boolean(id)))));
-        setFailed(false);
-      }
-    }).catch(() => {
-      if (active) setFailed(true);
-    });
+    setFailed(false);
+    repository.listCanonicalCharacters().then(items => {
+      if (active) setCharacters(items);
+    }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [attempt]);
+
+  useEffect(() => {
+    if (!needsPlayers) return;
+    let active = true;
+    setLinkedIds(undefined);
+    repository.listPlayers().then(players => {
+      if (active) setLinkedIds(new Set(players.flatMap(player => player.characters.flatMap(
+        character => character.catalogId ? [character.catalogId] : [],
+      ))));
+    }).catch(() => { if (active) setLinkedIds(null); });
+    return () => { active = false; };
+  }, [needsPlayers, attempt]);
 
   function update(key: 'q' | 'type' | 'region' | 'linked' | 'sort', value: string) {
     const next = new URLSearchParams(searchParams);
@@ -474,7 +485,7 @@ export function CharactersPage() {
               className="catalog-picker"
               data-active={onlyLinked || undefined}
               aria-pressed={onlyLinked}
-              disabled={!found}
+              disabled={!characters}
               {...tapMotion(reduced, !found)}
               onClick={() => update('linked', onlyLinked ? '' : '1')}
             >
@@ -515,7 +526,11 @@ export function CharactersPage() {
       <motion.hr className="canonical-divider" aria-hidden="true" {...dividerReveal(reduced)} />
 
       {failed ? <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} />
-        : !found ? <CatalogSkeleton />
+        : needsPlayers && linkedIds === null ? (
+          <InlineState kind="error" title="Не удалось загрузить связи с игроками"
+            description="Можно сбросить фильтры и открыть весь каталог."
+            onRetry={() => setAttempt(value => value + 1)} />
+        ) : !found ? <CatalogSkeleton />
         : found.length ? (
           <motion.div key={filterTransitionKey} className="canonical-sections" {...filterGridReveal(reduced)}>
             {sections.map(section => (
@@ -704,6 +719,9 @@ function roleBirthday(character: PlayerCharacterCard) {
 function PlayerCardDetails({ character }: { character: PlayerCharacterCard }) {
   const reduced = useReducedMotion();
   const birthday = roleBirthday(character);
+  const publicIds = usePublicCharacters(Boolean(character.catalogId && character.gameCode));
+  const canonicalId = character.gameCode && character.catalogId && publicIds?.has(character.catalogId)
+    ? character.catalogId : undefined;
   const facts: Array<{ label: string; value: string }> = [
     ...(character.gameName ? [{ label: 'Игра', value: character.gameName }] : []),
     ...(birthday ? [{ label: 'День рождения', value: birthday }] : []),
@@ -736,9 +754,9 @@ function PlayerCardDetails({ character }: { character: PlayerCharacterCard }) {
               ))}
             </dl>
           )}
-          {(character.catalogId && character.gameCode || character.wikiUrl) && (
+          {(canonicalId || character.wikiUrl) && (
             <motion.div className="character-detail-actions" {...detailHeroReveal(reduced, 0.2)}>
-              {character.catalogId && character.gameCode && <Link className="character-action" to={'/characters/' + encodeURIComponent(character.catalogId)}>
+              {canonicalId && <Link className="character-action" to={'/characters/' + encodeURIComponent(canonicalId)}>
                 <HugeiconsIcon icon={BookOpen01Icon} size={18} aria-hidden="true" />Канонический персонаж
               </Link>}
               {character.wikiUrl && <a className="character-action" href={character.wikiUrl} target="_blank" rel="noreferrer">Открыть Wiki<HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" /></a>}

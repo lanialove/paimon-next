@@ -28,7 +28,7 @@ import {
 } from '../components/siteMotion';
 import { repository } from '../data/repository';
 import type { CalendarBannerItem, CalendarEvent, CalendarVersion } from '../data/types';
-import { CALENDAR_REFRESH_MS } from '../data/liveCalendar';
+import { scheduleCalendarRefresh } from './calendarRefresh';
 import { CalendarBannerImage } from './CalendarBannerImage';
 import { CalendarDetailDialog } from './CalendarDetailDialog';
 import { measureCard } from '../components/measureCard';
@@ -72,9 +72,8 @@ export function CalendarVersionTile({ game, date, bannerVersion, events, onShowB
         if (active) setState(current => data || current?.key !== key ? { key, data } : current);
       }).catch(() => undefined);
     };
-    refresh();
-    const timer = window.setInterval(refresh, CALENDAR_REFRESH_MS);
-    return () => { active = false; window.clearInterval(timer); };
+    const stop = scheduleCalendarRefresh(refresh);
+    return () => { active = false; stop(); };
   }, [game, date, bannerVersion, key]);
 
   const version = state?.key === key && state.data ? state.data : bannerVersion ? { version: bannerVersion } : null;

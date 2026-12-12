@@ -143,6 +143,28 @@ it('rolls over to an unpublished-in-Paimon version without borrowing dates or ar
   );
 });
 
+it('shares a schedule by day, clears failed reads and expires after 15 minutes', async () => {
+  vi.useFakeTimers();
+  try {
+    let count = 0;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (!url.endsWith('/versions/ys')) return { ok: true, json: async () => [] };
+      count++;
+      return { ok: count !== 1, json: async () => ({
+        version: '8.1', startTime: '2028-04-04T00:00:00', endTime: '2028-05-16T00:00:00',
+      }) };
+    }));
+    const load = () => getCalendarVersion('Genshin Impact', '2028-04-10');
+    expect(await load()).toBeNull();
+    await Promise.all([load(), load()]);
+    await expect(load()).resolves.toMatchObject({ version: '8.1' });
+    expect(count).toBe(2);
+    vi.advanceTimersByTime(CALENDAR_REFRESH_MS);
+    await load();
+    expect(count).toBe(3);
+  } finally { vi.useRealTimers(); }
+});
+
 it('extracts version overview for Zenless Zone Zero announcements and overview posts', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (url.endsWith('/calendar/versions/zzz')) {
