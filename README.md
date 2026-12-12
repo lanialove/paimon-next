@@ -43,10 +43,20 @@ Staff-версия запускается командой `npm run dev:staff --
 
 ### Браузерные E2E
 
+Отдельно можно проверить публичный сайт без БД и соседнего репозитория. [Сценарии](e2e/public.spec.ts) подставляют тестовые ответы HTTP и проверяют production-сборку в Chromium, Firefox и WebKit на ширине 1440 и 390 px. Порт 5178 должен быть свободен.
+
+```bash
+npm run build
+npx playwright install chromium firefox webkit
+npx playwright test -c playwright.public.config.ts
+```
+
+[Сравнение с предыдущей сборкой](docs/performance.md) описывает замеры нагрузки на API и ограничения текущего контракта.
+
 Для полноценных staff-сценариев нужны Python-зависимости соседнего `../muurrchik_tg_bot`,
 тестовая PostgreSQL и Chromium. `TEST_POSTGRES_DSN` и `E2E_BACKEND_DIR` позволяют задать
 другие расположения. Тесты сидируют только отдельную тестовую БД, поднимают backend на
-`localhost:8010` и production-preview staff на `localhost:5177`.
+`localhost:8010` и production-preview для staff на `localhost:5177` и публичного сайта на `localhost:5178`.
 
 ```bash
 npx playwright install chromium
@@ -55,7 +65,7 @@ npm run test:e2e
 
 Если Chromium не установлен, в Git Bash на Windows можно использовать установленный Chrome:
 `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`. Job `Browser E2E` в `deploy-staff.yml` запускает
-те же шесть сценариев для ролей, негативных операций и ширины 390 px перед production deploy,
+полный набор в Chromium, включая сценарии с реальным тестовым бэкендом и проверки публичного интерфейса,
 выбирает одноимённую backend-ветку или `master` и сохраняет traces/screenshots при ошибке.
 
 Используйте [`.env.example`](.env.example) как образец для локального `.env.local`. `VITE_LEGACY_SITE_URL` включает переходы к действующему сайту и принимает публичный адрес с протоколом и доменом. `VITE_API_BASE_URL` задаёт другой адрес API. По умолчанию общий адаптер в разработке использует прокси Vite `/api/v1`, а опубликованная сборка и игровые ленты обращаются к `https://murrlestia.ru/api/v1`.
