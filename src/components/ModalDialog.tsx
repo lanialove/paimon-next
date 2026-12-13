@@ -4,7 +4,7 @@ import { SITE_EASE } from './siteMotion';
 import './modal-dialog.css';
 
 type ModalDialogProps = {
-  size?: 'regular' | 'wide' | 'expanded';
+  size?: 'regular' | 'wide' | 'expanded' | 'feature';
   labelledBy?: string;
   descriptionId?: string;
   label?: string;

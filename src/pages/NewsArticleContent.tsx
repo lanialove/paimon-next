@@ -142,8 +142,36 @@ function ArticleZoom({ image, onClose }: { image: ZoomImage; onClose: () => void
   </ModalDialog>;
 }
 
-export function articleMedia(post: Pick<NewsDetails, 'coverImage' | 'coverAlt' | 'description'>) {
+export function articleMedia(
+  post: Pick<NewsDetails, 'coverImage' | 'coverAlt' | 'description'>,
+  options?: { omitMedia?: boolean },
+) {
+  const omitMedia = options?.omitMedia ?? false;
   return () => (tree: Root) => {
+    if (omitMedia) {
+      function stripImages(children: RootContent[]): RootContent[] {
+        const next: RootContent[] = [];
+        for (const node of children) {
+          if (node.type !== 'element') {
+            next.push(node);
+            continue;
+          }
+          if (node.tagName === 'h1') node.tagName = 'h2';
+          if (node.tagName === 'img') continue;
+          node.children = stripImages(node.children as RootContent[]) as typeof node.children;
+          if ((node.tagName === 'p' || node.tagName === 'a') && !node.children.some(
+            child => child.type === 'element' || (child.type === 'text' && child.value.trim()),
+          )) {
+            continue;
+          }
+          next.push(node);
+        }
+        return next;
+      }
+      tree.children = stripImages(tree.children);
+      return;
+    }
+
     const cover = webUrl(post.coverImage)?.href;
     let firstImage: Element | undefined;
     let hasBody = false;
@@ -197,17 +225,27 @@ export function ArticleTextSkeleton() {
   </div>;
 }
 
-export function NewsArticleContent({ post, content }: { post: NewsDetails; content: string }) {
+export function NewsArticleContent({
+  post,
+  content,
+  omitMedia = false,
+}: {
+  post: NewsDetails;
+  content: string;
+  omitMedia?: boolean;
+}) {
   const reduced = useReducedMotion();
   const [image, setImage] = useState<ZoomImage | null>(null);
-  const media = useMemo(() => articleMedia(post), [post]);
+  const media = useMemo(() => articleMedia(post, { omitMedia }), [post, omitMedia]);
   const components = useMemo<Components>(() => ({
     a: ({ href, children, node }) => <ArticleLink href={href}
       poster={typeof node?.properties.dataArticlePoster === 'string' ? node.properties.dataArticlePoster : undefined}>{children}</ArticleLink>,
-    img: ({ src, alt, node }) => <ArticleImage src={typeof src === 'string' ? src : undefined} alt={alt}
-      priority={node?.properties.dataArticlePriority === true} linked={node?.properties.dataArticleLinked === true}
-      optional={node?.properties.dataArticleOptional === true} onZoom={setImage} />,
-  }), []);
+    img: omitMedia
+      ? () => null
+      : ({ src, alt, node }) => <ArticleImage src={typeof src === 'string' ? src : undefined} alt={alt}
+        priority={node?.properties.dataArticlePriority === true} linked={node?.properties.dataArticleLinked === true}
+        optional={node?.properties.dataArticleOptional === true} onZoom={setImage} />,
+  }), [omitMedia]);
   return <motion.div className="community-article-body" {...detailHeroReveal(reduced, 0.16)}>
     <Suspense fallback={<ArticleTextSkeleton />}>
       <Markdown skipHtml rehypePlugins={[media]} components={components}>{content}</Markdown>

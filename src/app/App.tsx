@@ -8,6 +8,7 @@ import { SiteFooter } from './SiteFooter';
 import { Skeleton } from '../components/Skeleton';
 import { AccountSessionProvider } from '../data/accountSession';
 import { ScrollToTopButton } from '../components/ScrollToTopButton';
+import { UpdatePopoverHost } from '../components/updatePopover/UpdatePopoverHost';
 import {
   loadCalendarPage,
   loadCharactersPage,
@@ -57,6 +58,7 @@ class PageBoundary extends Component<{ children: ReactNode; pathname: string }, 
 
 export function App() {
   const [search, setSearch] = useState(false);
+  const [updateOpenSignal, setUpdateOpenSignal] = useState(0);
   const searchOrigin = useRef<HTMLElement | null>(null);
   function openSearch() {
     if (!search) searchOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -114,7 +116,10 @@ export function App() {
         <Route path="*" element={<main id="main" className="page-state-main"><PageState kind="missing" /></main>} />
       </Routes>
     </PageBoundary>
-    {!gallery && !calendar && !insights && !lore && <SiteFooter />}
+    {!gallery && !calendar && !insights && !lore && (
+      <SiteFooter onOpenUpdate={() => setUpdateOpenSignal(n => n + 1)} />
+    )}
+    <UpdatePopoverHost searchOpen={search} openSignal={updateOpenSignal} />
     <ScrollToTopButton />
   </AccountSessionProvider></MotionConfig>;
 }

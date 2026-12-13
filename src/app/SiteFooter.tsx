@@ -12,7 +12,7 @@ const footerGroups = [
   { label: 'Справка', entries: utilityEntries },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({ onOpenUpdate }: { onOpenUpdate?: () => void }) {
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
@@ -38,7 +38,18 @@ export function SiteFooter() {
         </div>
         <div className="site-footer-meta">
           <Link to="/help#data">Данные на сайте</Link>
-          <span>Версия {version}</span>
+          {onOpenUpdate ? (
+            <button
+              type="button"
+              className="site-footer-version"
+              aria-haspopup="dialog"
+              onClick={onOpenUpdate}
+            >
+              Версия {version}
+            </button>
+          ) : (
+            <span>Версия {version}</span>
+          )}
         </div>
       </div>
     </footer>
