@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router';
 import { useInView } from 'motion/react';
 import { InlineState } from '../components/InlineState';
+import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
 import { repository } from '../data/repository';
 import { dailyAlbum, dayNumber, homeDay } from './homeDaily';
@@ -18,6 +19,30 @@ async function loadAlbum(day: string, signal: AbortSignal) {
 
 const loadGames = () => import('./HomeGames');
 
+const newsLimit = 4;
+async function loadNews() {
+  const [{ HomeNews }, posts] = await Promise.all([import('./HomeNews'), repository.listNews()]);
+  return { HomeNews, posts: posts.slice(0, newsLimit) };
+}
+
+function NewsSkeleton() {
+  return <div aria-hidden="true">
+    <div className="home-news-grid">
+      {Array.from({ length: newsLimit }, (_, index) => <div key={index} className="home-news-story">
+        <div className="home-news-link">
+          <div className="home-news-art card-surface" ref={measureCard}><Skeleton fill /></div>
+          <div className="home-news-copy">
+            <Skeleton width="58%" height="1.25rem" />
+            <Skeleton width="100%" height="1em" />
+            <Skeleton width="78%" height="1em" />
+          </div>
+        </div>
+      </div>)}
+    </div>
+    <Skeleton className="home-news-all" shape="pill" width="12rem" height="2.85rem" />
+  </div>;
+}
+
 function GamesSkeleton() {
   return <div className="home-games-loading">
     <Skeleton width="min(100%, 38rem)" height={48} shape="pill" />
@@ -26,8 +51,26 @@ function GamesSkeleton() {
   </div>;
 }
 
-// Only keep the last local link, so Back returns to the chosen photo or game.
+// Only keep the last local link, so Back returns to the chosen item.
 let lastVisit: { key: string; section: string; href: string; item?: string } | undefined;
+
+function findLink(section: HTMLElement, href?: string) {
+  if (href) return Array.from(section.querySelectorAll('a')).find(link => link.href === href);
+}
+
+// The game schedule above the news can grow after we jump to the section.
+// Follow that layout change only while the reader hasn't scrolled away.
+function alignNews(section: HTMLElement, href?: string) {
+  let position = window.scrollY;
+  const observer = new ResizeObserver(() => {
+    if (window.scrollY !== position) return observer.disconnect();
+    const link = findLink(section, href);
+    (link ?? section).scrollIntoView({ behavior: 'instant', block: link ? 'center' : 'start' });
+    position = window.scrollY;
+  });
+  observer.observe(section.parentElement!);
+  return observer;
+}
 
 function HomeSection<T>({ id, title, load, error, skeleton, children }: {
   id: string;
@@ -41,7 +84,7 @@ function HomeSection<T>({ id, title, load, error, skeleton, children }: {
   const root = useRef<HTMLElement>(null);
   const [back] = useState(() => lastVisit?.key === key ? lastVisit : null);
   const returning = back?.section === id;
-  const near = useInView(root, { once: true, margin: '420px' });
+  const near = useInView(root, { once: true, margin: id === 'news' ? '120px' : '420px' });
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<{ value: T } | 'loading' | 'error'>('loading');
 
@@ -60,17 +103,23 @@ function HomeSection<T>({ id, title, load, error, skeleton, children }: {
 
   useEffect(() => {
     if (back ? !returning : hash !== '#' + id) return;
+    let observer: ResizeObserver | undefined;
     const frame = requestAnimationFrame(() => {
       if (back) lastVisit = undefined;
-      root.current?.scrollIntoView({ behavior: 'instant', block: id === 'album' ? 'center' : 'start' });
+      if (!root.current) return;
+      if (id === 'news') observer = alignNews(root.current, back?.href);
+      else root.current.scrollIntoView({ behavior: 'instant', block: id === 'album' ? 'center' : 'start' });
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
   }, [back, returning, hash, id]);
 
   useEffect(() => {
-    if (!returning || typeof state === 'string') return;
-    const links = root.current?.querySelectorAll('a');
-    Array.from(links ?? []).find(link => link.href === back.href)?.focus({ preventScroll: true });
+    if (!returning || typeof state === 'string' || !root.current) return;
+    const target = findLink(root.current, back.href);
+    target?.focus({ preventScroll: true });
   }, [back, returning, state]);
 
   return <section id={id} ref={root} className={'home-section home-' + id}
@@ -108,6 +157,10 @@ export function HomeSections() {
     <HomeSection id="games" title="Сейчас в игре" load={loadGames}
       error="Не удалось открыть расписание" skeleton={<GamesSkeleton />}>
       {({ HomeGames }, previous) => <HomeGames previous={previous} />}
+    </HomeSection>
+    <HomeSection id="news" title="Новости" load={loadNews}
+      error="Не удалось загрузить новости" skeleton={<NewsSkeleton />}>
+      {({ HomeNews, posts }) => <HomeNews posts={posts} />}
     </HomeSection>
   </div>;
 }
