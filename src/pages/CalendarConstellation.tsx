@@ -1,122 +1,249 @@
-import { useEffect, useId, useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { SITE_EASE } from '../components/siteMotion';
 
-type Star = readonly [x: number, y: number, driftX: number, driftY: number, radius: number, phase: number];
-type Strand = { stars: number[]; phase: number };
-type Figure = {
-  name: string;
-  period: number;
-  stars: Star[];
-  strands: Strand[];
-};
+type BackdropTheme = 'genshin' | 'hsr' | 'zzz' | 'petit' | 'default';
 
-const wing: Figure = {
-  name: 'wing', period: 13,
-  stars: [
-    [14, 102, 9, -18, 1.65, .68], [59, 76, -7, 17, 2.2, .47],
-    [115, 80, 14, -13, 3.25, .28], [165, 52, -12, 13, 1.8, .19],
-    [220, 46, -16, -18, 2.45, .08], [298, 20, -9, 18, 3.1, .53],
-    [194, 99, -13, 10, 2.1, .61], [253, 80, 16, -8, 1.85, .72],
-    [81, 43, -15, 11, 1.5, .82], [128, 24, 17, 3, 2.25, .91],
-  ],
-  strands: [
-    { stars: [0, 1, 2], phase: .62 }, { stars: [2, 3, 4, 5], phase: .21 },
-    { stars: [2, 6, 7, 5], phase: .67 }, { stars: [1, 8, 9, 3], phase: .9 },
-    { stars: [9, 4], phase: .39 },
-  ],
-};
-
-const sail: Figure = {
-  name: 'sail', period: 17,
-  stars: [
-    [15, 108, 6, -13, 1.8, .4], [69, 92, 12, 14, 2.5, .22],
-    [132, 71, -9, -15, 3.05, .13], [191, 23, 16, -8, 2.15, .55],
-    [247, 14, -10, 17, 2.7, .77], [210, 69, -11, 16, 1.7, .45],
-    [250, 89, 15, -12, 2.25, .7], [301, 79, -8, 20, 1.8, .35],
-    [151, 110, 13, -5, 2.1, .86], [98, 36, -15, 12, 1.65, .04],
-  ],
-  strands: [
-    { stars: [0, 1, 2, 3, 4], phase: .37 }, { stars: [4, 5, 2], phase: .72 },
-    { stars: [2, 8, 6, 7], phase: .16 }, { stars: [1, 9, 2], phase: .84 },
-    { stars: [5, 6], phase: .54 },
-  ],
-};
-
-// Paths and stars share the same poses so a growing thread follows its moving endpoints.
-function poses([x, y, dx, dy]: Star) {
-  return [[x, y], [x + dx, y + dy], [x - dy * .58, y + dx * .58], [x, y]];
+function resolveTheme(game: string): BackdropTheme {
+  switch (game) {
+    case 'Genshin Impact':
+      return 'genshin';
+    case 'Honkai: Star Rail':
+      return 'hsr';
+    case 'Zenless Zone Zero':
+      return 'zzz';
+    case 'Petit Planet':
+      return 'petit';
+    default:
+      return 'default';
+  }
 }
 
-function SkyFigure({ figure, moving }: { figure: Figure; moving: boolean }) {
-  const glowId = useId();
-  const positions = figure.stars.map(poses);
-  const drift = { duration: figure.period + 5, repeat: Infinity, times: [0, .35, .7, 1], ease: 'easeInOut' as const };
+function FourPointStar({ cx, cy, size, accent = false }: { cx: number; cy: number; size: number; accent?: boolean }) {
+  const inner = size * 0.24;
+  const d = [
+    `M ${cx} ${cy - size}`,
+    `Q ${cx + inner * 0.4} ${cy - inner * 0.4} ${cx + size} ${cy}`,
+    `Q ${cx + inner * 0.4} ${cy + inner * 0.4} ${cx} ${cy + size}`,
+    `Q ${cx - inner * 0.4} ${cy + inner * 0.4} ${cx - size} ${cy}`,
+    `Q ${cx - inner * 0.4} ${cy - inner * 0.4} ${cx} ${cy - size} Z`,
+  ].join(' ');
   return (
-    <svg className={'sky-figure sky-figure--' + figure.name} viewBox="0 0 320 132" focusable="false">
-      <defs>
-        <radialGradient id={glowId}>
-          <stop stopColor="currentColor" stopOpacity=".4" />
-          <stop offset=".35" stopColor="currentColor" stopOpacity=".12" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <g className="sky-threads">
-        {figure.strands.map(({ stars, phase }) => {
-          const paths = positions[0].map((_, pose) => 'M' + stars.map(index => positions[index][pose].join(',')).join(' L'));
-          return (
-            <motion.path key={stars.join('-')} d={paths[0]} opacity={.5}
-              animate={moving ? {
-                d: paths,
-              } : undefined}
-              transition={{
-                default: { duration: figure.period, delay: -phase * figure.period, repeat: Infinity,
-                  times: [0, .23, .66, .90, 1], ease: 'easeInOut' },
-                d: drift,
-              }}
-            />
-          );
-        })}
+    <g className={accent ? 'backdrop-accent-star' : 'backdrop-star'}>
+      <path d={d} />
+      <circle cx={cx} cy={cy} r={Math.max(1.4, size * 0.16)} className="backdrop-core" />
+    </g>
+  );
+}
+
+function GenshinScene() {
+  return (
+    <>
+      <svg className="calendar-motif calendar-motif--primary" viewBox="0 0 640 640" fill="none">
+        <g className="calendar-spin-slow" style={{ transformOrigin: '340px 300px' }}>
+          <circle cx="340" cy="300" r="250" className="backdrop-ring" />
+          <circle cx="340" cy="300" r="208" className="backdrop-ring backdrop-ring--dashed" />
+          <circle cx="340" cy="300" r="144" className="backdrop-ring backdrop-ring--soft" />
+          <path d="M 340 34 V 74 M 340 526 V 566 M 74 300 H 114 M 566 300 H 606" className="backdrop-stroke" />
+          <path d="M 164 124 L 190 150 M 490 450 L 516 476 M 516 124 L 490 150 M 190 450 L 164 476" className="backdrop-stroke backdrop-stroke--soft" />
+        </g>
+        <g className="calendar-spin-reverse" style={{ transformOrigin: '340px 300px' }}>
+          <circle cx="340" cy="300" r="176" className="backdrop-ring backdrop-ring--dotted" />
+          <circle cx="340" cy="124" r="5" className="backdrop-node" />
+          <circle cx="516" cy="300" r="4.5" className="backdrop-node" />
+          <circle cx="215" cy="425" r="3.5" className="backdrop-node backdrop-node--accent" />
+        </g>
+        <g className="calendar-float-slow">
+          <path d="M 142 206 L 236 148 L 340 176 L 452 136 L 520 228" className="backdrop-thread" />
+          <path d="M 340 176 L 392 268 L 486 356" className="backdrop-thread backdrop-thread--soft" />
+          <FourPointStar cx={236} cy={148} size={13} accent />
+          <FourPointStar cx={452} cy={136} size={16} />
+          <FourPointStar cx={392} cy={268} size={10} />
+          <circle cx="142" cy="206" r="3.5" className="backdrop-node" />
+          <circle cx="340" cy="176" r="4" className="backdrop-node backdrop-node--accent" />
+          <circle cx="520" cy="228" r="3.5" className="backdrop-node" />
+          <circle cx="486" cy="356" r="3" className="backdrop-node" />
+        </g>
+      </svg>
+      <svg className="calendar-motif calendar-motif--secondary" viewBox="0 0 420 420" fill="none">
+        <g className="calendar-float-alt">
+          <path d="M 48 310 L 128 242 L 214 276 L 310 198 L 352 248" className="backdrop-thread" />
+          <path d="M 128 242 L 164 166" className="backdrop-thread backdrop-thread--soft" />
+          <FourPointStar cx={128} cy={242} size={12} accent />
+          <FourPointStar cx={310} cy={198} size={14} />
+          <circle cx="48" cy="310" r="3" className="backdrop-node" />
+          <circle cx="214" cy="276" r="3.5" className="backdrop-node" />
+          <circle cx="164" cy="166" r="2.8" className="backdrop-node backdrop-node--accent" />
+          <circle cx="352" cy="248" r="3" className="backdrop-node" />
+        </g>
+      </svg>
+    </>
+  );
+}
+
+function StarRailScene() {
+  return (
+    <>
+      <svg className="calendar-motif calendar-motif--primary" viewBox="0 0 640 640" fill="none">
+        <g className="calendar-float-slow">
+          <ellipse cx="330" cy="300" rx="260" ry="96" transform="rotate(-24 330 300)" className="backdrop-ring" />
+          <ellipse cx="330" cy="300" rx="224" ry="74" transform="rotate(18 330 300)" className="backdrop-ring backdrop-ring--dashed" />
+          <ellipse cx="330" cy="300" rx="164" ry="52" transform="rotate(-52 330 300)" className="backdrop-ring backdrop-ring--soft" />
+        </g>
+        <g className="calendar-spin-slow" style={{ transformOrigin: '330px 300px' }}>
+          <circle cx="330" cy="300" r="196" className="backdrop-ring backdrop-ring--dotted" />
+          <polygon points="330,96 338,104 330,112 322,104" className="backdrop-accent-star" />
+          <polygon points="526,300 532,306 526,312 520,306" className="backdrop-star" />
+        </g>
+        <g className="calendar-pulse-soft">
+          <path d="M 104 422 Q 290 250 554 148" className="backdrop-thread" />
+          <polygon points="244,304 252,312 244,320 236,312" className="backdrop-star" />
+          <FourPointStar cx={426} cy={202} size={15} accent />
+          <FourPointStar cx={182} cy={176} size={10} />
+          <circle cx="484" cy="404" r="3" className="backdrop-node" />
+          <circle cx="132" cy="242" r="2.5" className="backdrop-node backdrop-node--accent" />
+        </g>
+      </svg>
+      <svg className="calendar-motif calendar-motif--secondary" viewBox="0 0 420 420" fill="none">
+        <g className="calendar-float-alt">
+          <ellipse cx="180" cy="240" rx="150" ry="48" transform="rotate(-20 180 240)" className="backdrop-ring backdrop-ring--soft" />
+          <FourPointStar cx={130} cy={210} size={13} accent />
+          <polygon points="264,174 272,182 264,190 256,182" className="backdrop-star" />
+          <circle cx="96" cy="288" r="2.5" className="backdrop-node" />
+          <circle cx="294" cy="252" r="3" className="backdrop-node backdrop-node--accent" />
+        </g>
+      </svg>
+    </>
+  );
+}
+
+function ZenlessScene() {
+  return (
+    <>
+      <svg className="calendar-motif calendar-motif--primary" viewBox="0 0 640 640" fill="none">
+        <g className="calendar-spin-slow" style={{ transformOrigin: '340px 300px' }}>
+          <circle cx="340" cy="300" r="238" strokeDasharray="48 16 14 16" className="backdrop-ring" />
+          <circle cx="340" cy="300" r="184" strokeDasharray="90 28" className="backdrop-ring backdrop-ring--soft" />
+          <circle cx="340" cy="300" r="126" className="backdrop-ring backdrop-ring--dotted" />
+        </g>
+        <g className="calendar-pulse-soft">
+          <path d="M 140 120 H 180 M 140 120 V 160 M 540 120 H 500 M 540 120 V 160 M 540 480 H 500 M 540 480 V 440" className="backdrop-stroke" />
+          <path d="M 326 300 H 354 M 340 286 V 314" className="backdrop-stroke backdrop-stroke--accent" />
+          <path d="M 178 438 L 222 438 L 238 408 L 258 462 L 278 424 L 298 438 L 418 438" className="backdrop-thread backdrop-thread--accent" />
+          <rect x="462" y="168" width="12" height="12" transform="rotate(45 468 174)" className="backdrop-stroke backdrop-stroke--accent" />
+          <circle cx="196" cy="210" r="4" className="backdrop-node backdrop-node--accent" />
+        </g>
+      </svg>
+      <svg className="calendar-motif calendar-motif--secondary" viewBox="0 0 420 420" fill="none">
+        <g className="calendar-float-alt">
+          <circle cx="170" cy="250" r="124" strokeDasharray="32 14" className="backdrop-ring backdrop-ring--soft" />
+          <path d="M 62 346 H 104 M 62 346 V 304 M 278 154 H 236 M 278 154 V 196" className="backdrop-stroke" />
+          <path d="M 156 250 H 184 M 170 236 V 264" className="backdrop-stroke backdrop-stroke--accent" />
+          <rect x="108" y="196" width="9" height="9" transform="rotate(45 112.5 200.5)" className="backdrop-node backdrop-node--accent" />
+        </g>
+      </svg>
+    </>
+  );
+}
+
+function PetitScene() {
+  return (
+    <>
+      <svg className="calendar-motif calendar-motif--primary" viewBox="0 0 640 640" fill="none">
+        <g className="calendar-float-slow">
+          <circle cx="400" cy="430" r="245" className="backdrop-ring" />
+          <circle cx="400" cy="430" r="205" className="backdrop-ring backdrop-ring--soft" />
+          <ellipse cx="350" cy="295" rx="228" ry="86" transform="rotate(-16 350 295)" className="backdrop-ring backdrop-ring--dotted" />
+          <path d="M 244 128 A 34 34 0 1 0 282 178 A 28 28 0 1 1 244 128 Z" className="backdrop-accent-star" />
+        </g>
+        <g className="calendar-pulse-soft">
+          <FourPointStar cx={188} cy={222} size={13} accent />
+          <FourPointStar cx={492} cy={176} size={11} />
+          <FourPointStar cx={292} cy={258} size={8} />
+          <circle cx="152" cy="316" r="5" className="backdrop-node" />
+          <circle cx="456" cy="238" r="6" className="backdrop-node backdrop-node--accent" />
+          <circle cx="232" cy="382" r="3.5" className="backdrop-node" />
+        </g>
+      </svg>
+      <svg className="calendar-motif calendar-motif--secondary" viewBox="0 0 420 420" fill="none">
+        <g className="calendar-float-alt">
+          <circle cx="170" cy="250" r="118" className="backdrop-ring backdrop-ring--dotted" />
+          <FourPointStar cx={126} cy={196} size={12} accent />
+          <circle cx="244" cy="222" r="5" className="backdrop-node" />
+          <circle cx="154" cy="310" r="4" className="backdrop-node backdrop-node--accent" />
+          <circle cx="272" cy="296" r="3" className="backdrop-node" />
+        </g>
+      </svg>
+    </>
+  );
+}
+
+function DefaultScene() {
+  return (
+    <svg className="calendar-motif calendar-motif--primary" viewBox="0 0 640 640" fill="none">
+      <g className="calendar-spin-slow" style={{ transformOrigin: '340px 300px' }}>
+        <circle cx="340" cy="300" r="220" className="backdrop-ring" />
+        <circle cx="340" cy="300" r="160" className="backdrop-ring backdrop-ring--dotted" />
       </g>
-      {figure.stars.map(([x, y, , , radius, phase], index) => (
-        <motion.g className="sky-node" key={x} initial={{ x, y, opacity: .8 }}
-          animate={moving ? {
-            x: positions[index].map(point => point[0]), y: positions[index].map(point => point[1]),
-            opacity: [.75, 1, .8, 1, .75, .75],
-          } : undefined}
-          transition={{
-            default: drift,
-            opacity: { duration: figure.period * .73, delay: -phase * figure.period, repeat: Infinity,
-              times: [0, .13, .45, .67, .88, 1], ease: 'easeInOut' },
-          }}
-        >
-          {radius >= 2.2 && (
-            <g transform={`scale(${radius / 2.4})`}>
-              <circle r="8" fill={`url(#${glowId})`} />
-              <path d="M0 -6.4 Q.35 -.7 4.5 0 Q.35 .7 0 6.4 Q-.35 .7 -4.5 0 Q-.35 -.7 0 -6.4Z" />
-            </g>
-          )}
-          <circle className="sky-core" r={radius * .72} />
-        </motion.g>
-      ))}
+      <g className="calendar-float-slow">
+        <FourPointStar cx={230} cy={176} size={13} accent />
+        <FourPointStar cx={458} cy={220} size={11} />
+        <circle cx="312" cy="364" r="3.5" className="backdrop-node" />
+      </g>
     </svg>
   );
 }
 
+function ThemeArtwork({ theme }: { theme: BackdropTheme }) {
+  switch (theme) {
+    case 'genshin':
+      return <GenshinScene />;
+    case 'hsr':
+      return <StarRailScene />;
+    case 'zzz':
+      return <ZenlessScene />;
+    case 'petit':
+      return <PetitScene />;
+    default:
+      return <DefaultScene />;
+  }
+}
+
 export function CalendarConstellation({ game }: { game: string }) {
-  const query = '(prefers-reduced-motion: no-preference)';
-  const [moving, setMoving] = useState(() => window.matchMedia(query).matches);
+  const reduced = useReducedMotion();
+  const theme = resolveTheme(game);
+  const [paused, setPaused] = useState(() => (typeof document !== 'undefined' ? document.visibilityState === 'hidden' : false));
+
   useEffect(() => {
-    const preference = window.matchMedia(query);
-    const sync = () => setMoving(preference.matches);
-    sync();
-    preference.addEventListener('change', sync);
-    return () => preference.removeEventListener('change', sync);
+    const syncVisibility = () => {
+      setPaused(document.visibilityState === 'hidden');
+    };
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => document.removeEventListener('visibilitychange', syncVisibility);
   }, []);
 
   return (
-    <div className="calendar-constellation" data-game={game} aria-hidden="true">
-      <SkyFigure key={'wing-' + moving} figure={wing} moving={moving} />
-      <SkyFigure key={'sail-' + moving} figure={sail} moving={moving} />
+    <div
+      className="calendar-constellation"
+      data-game={game}
+      data-theme={theme}
+      data-paused={paused || undefined}
+      aria-hidden="true"
+    >
+      <div className="calendar-backdrop-glow" />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={theme}
+          className="calendar-backdrop-stage"
+          initial={reduced ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduced ? undefined : { opacity: 0 }}
+          transition={reduced ? { duration: 0 } : { duration: 0.36, ease: SITE_EASE }}
+        >
+          <ThemeArtwork theme={theme} />
+        </motion.div>
+      </AnimatePresence>
+      <div className="calendar-backdrop-veil" />
     </div>
   );
 }
