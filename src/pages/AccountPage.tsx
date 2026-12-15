@@ -23,13 +23,10 @@ import {
 import { PageState } from '../components/PageState';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
-import { measureCard } from '../components/measureCard';
 import {
-  CARD_SPRING,
   CONTROL_SPRING,
   EXIT_EASE,
   SITE_DURATION,
-  cardHoverVariants,
   detailHeroReveal,
   detailSectionReveal,
   disclosureMotion,
@@ -49,7 +46,6 @@ import { legacyHref } from '../app/navigation';
 import './account.css';
 
 const MotionLink = motion.create(Link);
-const quickCardVariants = cardHoverVariants(-3);
 
 function AccountBanner({
   kind,
@@ -214,13 +210,8 @@ function QuickActionCard({
     return (
       <MotionLink
         to={to}
-        ref={measureCard}
-        className="account-quick-card card-surface"
-        initial="rest"
-        whileHover={reduced ? undefined : 'hover'}
-        whileTap={reduced ? undefined : 'tap'}
-        variants={quickCardVariants}
-        transition={CARD_SPRING}
+        className="account-quick-row"
+        whileTap={reduced ? undefined : { scale: 0.99 }}
         {...hoverProps}
       >
         {content}
@@ -230,13 +221,8 @@ function QuickActionCard({
   return (
     <motion.a
       href={href}
-      ref={measureCard}
-      className="account-quick-card card-surface"
-      initial="rest"
-      whileHover={reduced ? undefined : 'hover'}
-      whileTap={reduced ? undefined : 'tap'}
-      variants={quickCardVariants}
-      transition={CARD_SPRING}
+      className="account-quick-row"
+      whileTap={reduced ? undefined : { scale: 0.99 }}
       {...hoverProps}
     >
       {content}
@@ -253,11 +239,11 @@ function AccountSkeleton() {
           <Skeleton width="min(26rem, 85%)" height="3.2rem" />
           <Skeleton width="min(30rem, 95%)" height="1.1rem" />
         </header>
-        <section className="account-auth-panel card-surface" ref={measureCard}>
-          <Skeleton fill height="6.25rem" shape="card" />
+        <section className="account-auth-panel">
+          <Skeleton width="100%" height="5.25rem" />
           <Skeleton width="100%" height="1px" />
-          <Skeleton fill height="3.25rem" />
-          <Skeleton fill height="3.25rem" />
+          <Skeleton fill height="3rem" />
+          <Skeleton fill height="3rem" />
           <Skeleton width="8.5rem" height="2.85rem" shape="pill" />
         </section>
       </div>
@@ -350,7 +336,7 @@ export function AccountPage() {
             <p>{lead}</p>
           </motion.header>
 
-          <motion.section className="account-auth-panel card-surface" ref={measureCard} {...detailHeroReveal(reduced, 0.06)}>
+          <motion.section className="account-auth-panel" {...detailHeroReveal(reduced, 0.06)}>
             <AnimatePresence initial={false}>
               {error && (
                 <AccountBanner
@@ -608,20 +594,20 @@ export function AccountPage() {
 
   return (
     <main id="main" className="inner-page account-page account-cabinet">
-      <motion.section className="account-profile-card card-surface" ref={measureCard} {...pageHeroReveal(reduced, 0)}>
+      <motion.section className="account-profile-card" {...pageHeroReveal(reduced, 0)}>
         <AccountAvatarBadge url={user.avatarUrl} name={displayName} />
         <div className="account-profile-copy">
           <span className="section-kicker">Личный кабинет</span>
           <h1>{displayName}</h1>
           <div className="account-method-badges">
             {methods.telegram && (
-              <span className="account-method-pill" data-active="true">
-                <HugeiconsIcon icon={TelegramIcon} size={14} aria-hidden="true" />
+              <span className="account-method-item" data-active="true">
+                <HugeiconsIcon icon={TelegramIcon} size={15} aria-hidden="true" />
                 <span>Telegram подключён</span>
               </span>
             )}
-            <span className="account-method-pill" data-active={methods.password || undefined}>
-              <HugeiconsIcon icon={Key01Icon} size={14} aria-hidden="true" />
+            <span className="account-method-item" data-active={methods.password || undefined}>
+              <HugeiconsIcon icon={Key01Icon} size={15} aria-hidden="true" />
               <span>{methods.password ? `Логин: ${methods.login}` : 'Резервный пароль не задан'}</span>
             </span>
           </div>
@@ -663,7 +649,7 @@ export function AccountPage() {
       </motion.section>
 
       <motion.section className="account-manage-grid" {...detailSectionReveal(reduced, 0.1)}>
-        <div className="account-panel card-surface" ref={measureCard}>
+        <div className="account-panel">
           <button
             type="button"
             className="account-panel-trigger"
@@ -757,7 +743,7 @@ export function AccountPage() {
           </AnimatePresence>
         </div>
 
-        <div className="account-panel account-sessions-panel card-surface" ref={measureCard}>
+        <div className="account-panel account-sessions-panel">
           <div className="account-sessions-head">
             <span className="account-panel-icon" aria-hidden="true">
               <HugeiconsIcon icon={Shield01Icon} size={20} />
