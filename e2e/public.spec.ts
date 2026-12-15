@@ -356,7 +356,7 @@ async function mockFreshUpdate(page: Page, publishedAt: string) {
   }));
 }
 
-test('update popover opens for fresh #обновление on desktop, persists seen state, and reopens from footer', async ({ page }) => {
+test('update popover opens for fresh #обновление with adaptive corners, persists seen state, and reopens from footer', async ({ page }) => {
   const today = new Date().toISOString().slice(0, 10);
   await mockFreshUpdate(page, today);
 
@@ -367,8 +367,15 @@ test('update popover opens for fresh #обновление on desktop, persists 
   await expect(dialog.getByText('Первый пункт изменений.')).toBeVisible();
   await expect(dialog.locator('.update-popover-body img')).toHaveCount(0);
   await expect(dialog.getByRole('link', { name: 'Читать в Летописи' })).toHaveAttribute('href', '/news/101');
-  const radiusPx = await dialog.locator('.modal-dialog__surface').evaluate(el => Number.parseFloat(getComputedStyle(el).borderTopLeftRadius));
-  expect(radiusPx).toBeGreaterThanOrEqual(40);
+  const surface = dialog.locator('.modal-dialog__surface');
+  // Firefox and WebKit use circular corners. The mobile sheet is narrower than the desktop panel.
+  await expect.poll(() => surface.evaluate(el => {
+    const style = getComputedStyle(el);
+    const token = (name: string) => Number.parseFloat(style.getPropertyValue(name));
+    const side = Math.min(el.offsetWidth, el.offsetHeight);
+    const arc = Math.max(token('--card-radius-min'), Math.min(token('--card-radius-max'), side * token('--card-arc-ratio')));
+    return Math.abs(Number.parseFloat(style.borderTopLeftRadius) - arc * token('--card-squircle-factor'));
+  })).toBeLessThan(0.5);
 
   await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(dialog).toBeHidden();
