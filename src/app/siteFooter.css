@@ -94,7 +94,7 @@
 }
 
 @media (max-width: 960px) {
-  .site-footer-meta { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .site-footer-meta { padding-bottom: var(--mobile-page-bottom); padding-inline-end: 3.5rem; }
 }
 
 @media (max-width: 47rem) {

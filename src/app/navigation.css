@@ -49,6 +49,14 @@
   backdrop-filter: var(--nav-backdrop);
 }
 
+@media (max-width: 960px) {
+  .mobile-menu.header-pill {
+    background: var(--nav-glass);
+    box-shadow: var(--nav-shadow);
+    backdrop-filter: var(--nav-backdrop);
+  }
+}
+
 .header-brand {
   display: flex;
   align-items: center;
@@ -68,7 +76,8 @@
   min-height: 44px;
   color: var(--heading);
   font-size: .95rem;
-  font-weight: 550;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-ui);
   white-space: nowrap;
   text-shadow: 0 1px 3px var(--bg);
 }
@@ -119,6 +128,7 @@
   padding-inline: clamp(var(--space-4), 1.05vw, var(--space-6));
   font-size: clamp(var(--text-base), 1vw, var(--text-lg));
   font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-ui);
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -307,7 +317,7 @@
 @media (max-width: 960px) {
   .desktop-header { display: none; }
 
-  .site-header { --nav-control: 44px; }
+  .site-header { --nav-control: var(--mobile-nav-size); }
 
   .mobile-menu, .mobile-find {
     display: grid;
@@ -333,7 +343,7 @@
     padding: 12px;
     border-radius: var(--popover-radius);
     corner-shape: squircle;
-    max-height: calc(100dvh - 140px);
+    max-height: calc(100dvh - var(--mobile-top-clearance) - var(--mobile-bar-clearance));
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--line-strong) transparent;
@@ -371,7 +381,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    bottom: calc(12px + env(safe-area-inset-bottom));
+    bottom: var(--mobile-bar-offset);
     left: 50%;
     translate: -50%;
   }
@@ -385,10 +395,10 @@
   }
   .mobile-tabs a[aria-current] { background: var(--pill); color: var(--bg); }
   .mobile-tabs a[aria-current]:active { background: var(--pill-pressed); color: var(--bg); }
-  .mobile-find { width: 52px; height: 52px; }
-  .search-field { height: 52px; padding-inline-end: var(--space-1); }
+  .mobile-find { width: var(--mobile-bar-height); height: var(--mobile-bar-height); }
+  .search-field { height: var(--mobile-bar-height); padding-inline-end: var(--space-1); }
 
-  .site-search { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); inset-inline: var(--gutter); width: auto; }
+  .site-search { position: fixed; bottom: var(--mobile-bar-offset); inset-inline: var(--gutter); width: auto; }
   .results-pane { top: auto; bottom: calc(100% + 8px); }
 }
 

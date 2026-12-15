@@ -9,14 +9,20 @@
 .players-page h2 {
   color: var(--heading);
   font-weight: var(--weight-heading);
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-heading);
   margin: 0;
   overflow-wrap: break-word;
   text-wrap: balance;
 }
 
-.players-page h1 { font-size: var(--text-3xl); line-height: 1.1; }
-.players-page h2 { font-size: var(--text-xl); line-height: 1.25; }
+.players-page h1 { font-size: var(--text-3xl); line-height: var(--leading-tight); }
+.players-page h2 { font-size: var(--text-xl); line-height: var(--leading-snug); }
+.player-profile h1 {
+  font-family: var(--display);
+  font-weight: var(--weight-regular);
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-tight);
+}
 .players-page p { text-wrap: pretty; }
 .players-page ul { list-style: none; margin: 0; padding: 0; }
 
@@ -250,9 +256,9 @@
   max-width: 100%;
   color: var(--heading);
   font-size: clamp(1.125rem, 1.5vw, 1.3125rem);
-  font-weight: var(--weight-heading);
-  line-height: 1.14;
-  letter-spacing: -0.018em;
+  font-weight: var(--weight-semibold);
+  line-height: 1.16;
+  letter-spacing: var(--tracking-heading);
 }
 
 .player-catalog-role {
@@ -762,7 +768,13 @@ a.player-character:hover,
 
 @media (max-width: 960px) {
   .players-page {
-    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+    padding-bottom: var(--mobile-page-bottom);
+  }
+  .player-profile {
+    padding-top: var(--mobile-top-clearance);
+  }
+  .player-back {
+    margin-bottom: 1.25rem;
   }
 
   .players-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -770,7 +782,7 @@ a.player-character:hover,
 
 @media (max-width: 650px) {
   .players-catalog {
-    padding-top: calc(var(--nav-top) + var(--nav-height) + 1rem);
+    padding-top: var(--mobile-top-clearance);
   }
 
   .players-list { grid-template-columns: minmax(0, 1fr); }
@@ -791,11 +803,11 @@ a.player-character:hover,
   .player-catalog-card:not(:has(.player-catalog-foot)) { min-height: 82px; }
 
   .player-profile h1 {
-    font-size: var(--text-2xl);
+    font-size: clamp(2rem, 8.5vw, 2.65rem);
   }
 
   .player-profile .player-back + h1 {
-    font-size: 2rem;
+    font-size: clamp(2rem, 8.5vw, 2.65rem);
   }
 }
 

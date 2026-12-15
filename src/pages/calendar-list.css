@@ -95,8 +95,8 @@
   display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem; flex-wrap: wrap;
 }
 .calendar-version-main { flex: 1 1 12rem; min-width: 0; display: grid; justify-items: start; gap: .7rem; }
-.calendar-version-number { display: inline-flex; align-items: center; min-height: 2rem; padding: .3rem .8rem; border-radius: var(--radius-pill); color: var(--ink-inverse); background: var(--pill); font-size: var(--text-md); font-weight: var(--weight-heading); }
-.calendar-version-title { font-size: var(--text-3xl); font-weight: var(--weight-heading); line-height: 1.03; letter-spacing: -.035em; text-wrap: balance; overflow-wrap: anywhere; }
+.calendar-version-number { display: inline-flex; align-items: center; min-height: 2rem; padding: .3rem .8rem; border-radius: var(--radius-pill); color: var(--ink-inverse); background: var(--pill); font-size: var(--text-md); font-weight: var(--weight-heading); font-variant-numeric: tabular-nums; }
+.calendar-version-title { font-size: var(--text-3xl); font-weight: var(--weight-bold); line-height: var(--leading-tight); letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
 .calendar-version-more { flex: none; margin-left: auto; gap: .4rem; white-space: nowrap; }
 .calendar-version-track, .calendar-card-track { display: block; width: 100%; height: .28rem; border-radius: var(--radius-pill); background: oklch(100% 0 0 / .25); overflow: hidden; }
 .calendar-version-track::before, .calendar-card-track::before { display: block; content: ''; width: max(3px, var(--remaining)); height: 100%; border-radius: inherit; background: var(--progress-color, var(--accent)); }
@@ -123,7 +123,7 @@
 .calendar-card[data-layout='showcase'] .calendar-card-copy { background: linear-gradient(0deg, oklch(0% 0 0 / .88), transparent 75%); }
 .calendar-card-bottom { display: grid; gap: .55rem; }
 .calendar-card-copy strong { font-size: clamp(1rem, 1.5vw, 1.2rem); font-weight: var(--weight-heading); line-height: 1.2; overflow-wrap: anywhere; }
-.calendar-card-date { font-size: var(--text-sm); }
+.calendar-card-date { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .calendar-card-progress { display: flex; align-items: center; gap: .35rem; color: var(--progress-color, var(--accent)); }
 .calendar-card-progress[data-urgent] { --progress-color: oklch(70% .20 24); }
 .calendar-card-progress svg { flex: none; }
@@ -235,7 +235,7 @@
 .calendar-birthday-row img { width: 3.5rem; height: 3.5rem; border-radius: 50%; object-fit: cover; }
 .calendar-birthday-avatar img { width: 100%; height: 100%; }
 .calendar-birthday-row strong { font-weight: var(--weight-heading); }
-.calendar-birthday-row time { color: var(--muted); margin-left: auto; }
+.calendar-birthday-row time { color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) {
   .calendar-lineup-cast { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); gap: .9rem .5rem; }
   .calendar-birthdays { display: grid; }

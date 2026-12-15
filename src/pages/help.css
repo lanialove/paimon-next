@@ -39,14 +39,14 @@
   padding: .4rem;
   color: var(--muted);
   font-size: .94rem;
-  font-weight: 530;
+  font-weight: var(--weight-medium);
 }
 
 .help-topic-link svg { color: var(--muted); flex: none; }
 
 .help-topic-link[aria-current] {
   color: var(--heading);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .help-topic-link[aria-current] svg { color: var(--accent); }
@@ -74,7 +74,7 @@
 
 .help-topic-children a[aria-current] {
   color: var(--heading);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .help-menu-toggle,
@@ -86,9 +86,9 @@
   margin: 0;
   color: var(--heading);
   font-size: clamp(2.15rem, 4vw, 3.35rem);
-  font-weight: 590;
-  letter-spacing: -.042em;
-  line-height: 1.12;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.032em;
+  line-height: var(--leading-tight);
   text-wrap: balance;
 }
 
@@ -161,8 +161,8 @@
 .help-article :is(h2, h3) {
   margin: 0 0 .65rem;
   color: var(--heading);
-  font-weight: 570;
-  letter-spacing: -.018em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-heading);
   line-height: 1.3;
 }
 
@@ -235,7 +235,7 @@
 .help-results-list strong {
   color: var(--heading);
   font-size: 1rem;
-  font-weight: 560;
+  font-weight: var(--weight-semibold);
   line-height: 1.35;
 }
 
@@ -260,7 +260,7 @@
   gap: .75rem;
 }
 
-.help-section-links a { font-weight: 560; }
+.help-section-links a { font-weight: var(--weight-semibold); }
 
 .help-results-list a {
   display: block;
@@ -286,7 +286,7 @@
   margin: 0;
   color: var(--heading);
   font-size: .98rem;
-  font-weight: 580;
+  font-weight: var(--weight-semibold);
   line-height: 1.35;
 }
 
@@ -329,7 +329,7 @@
 }
 
 @media (max-width: 767px) {
-  .help-page { padding-top: calc(var(--nav-height) + var(--nav-top) + .45rem); }
+  .help-page { padding-top: var(--mobile-top-clearance); padding-bottom: var(--mobile-page-bottom); }
   .help-layout { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
   .help-sidebar { position: static; max-height: none; overflow: visible; padding: 0; }
   .help-sidebar:not([data-open]) .help-topics,
