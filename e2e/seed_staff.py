@@ -12,6 +12,7 @@ sys.path.insert(0, str(BACKEND_DIR))
 import tests.postgres_support as support
 from database.staff_auth import create_staff_account
 from database.password_auth import set_user_password
+from database.news import create_news
 
 queries = support.queries
 queries.db(
@@ -101,4 +102,13 @@ for index, (tag_name, catalog_id, caption) in enumerate([
         tag['id'], 100 + index, first['tg_id'], 'photo', chat_id=200,
         media_file_id=file_id, media_file_unique_id=file_id + '-unique', caption=caption,
     )
+news_filename = 'd' * 32 + '.webp'
+uploads_dir = cache_dir / 'uploads'
+uploads_dir.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(BACKEND_DIR / 'web' / 'static' / 'tierlists' / 'characters' / 'furina.webp', uploads_dir / news_filename)
+news_image = '/media/news/' + news_filename
+create_news(
+    930003, 'E2E News Media', 'Summary', f'Текст\n\n![Кадр]({news_image})', True,
+    cover_image=news_image, cover_alt='Кадр', tags=['e2e'],
+)
 print('E2E staff database seeded')

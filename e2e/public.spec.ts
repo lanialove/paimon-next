@@ -32,7 +32,10 @@ async function mockApi(page: Page, failures: string[] = []) {
     let json: unknown = [];
     if (path === '/api/auth/session') json = { authenticated: false };
     if (path === '/news') json = news;
-    if (path.startsWith('/news/')) json = { ...news[Number(path.slice(6)) - 1], content: 'Текст новости',
+    if (path === '/news/dimensions') json = { ...news[0], id: 'dimensions',
+      content: 'Текст новости\n\n![Кадр](https://murrlestia.ru/media/news/e2e-cover.webp)', tags: [],
+      media: [{ url: 'https://murrlestia.ru/media/news/e2e-cover.webp', width: 1200, height: 600 }] };
+    if (path.startsWith('/news/') && path !== '/news/dimensions') json = { ...news[Number(path.slice(6)) - 1], content: 'Текст новости',
       tags: path === '/news/72' ? ['редкий'] : [] };
     if (path === '/media') {
       const album = new URLSearchParams(search).get('kind') === 'photo' && !search.includes('game=');
@@ -153,6 +156,24 @@ test('home shows active banners, opens details and returns to the selected game'
   await page.goBack();
   await expect(rail).toHaveAttribute('aria-pressed', 'true');
   await expect(calendar).toBeFocused();
+});
+
+test('article reserves server-provided image dimensions before the file loads', async ({ page }) => {
+  await mockApi(page);
+  let releaseImage!: () => void;
+  const imageGate = new Promise<void>(resolve => { releaseImage = resolve; });
+  await page.route('https://murrlestia.ru/media/news/e2e-cover.webp', async route => {
+    await imageGate;
+    await route.fulfill({ path: 'public/assets/media-01.webp', contentType: 'image/webp' });
+  });
+  await page.goto('/news/dimensions', { waitUntil: 'domcontentloaded' });
+  const image = page.locator('.community-article-image img');
+  await expect(image).toHaveAttribute('width', '1200');
+  await expect(image).toHaveAttribute('height', '600');
+  await expect.poll(() => page.locator('.community-article-image').evaluate(element =>
+    (element as HTMLElement).style.getPropertyValue('--article-image-width'))).toBe('1200px');
+  releaseImage();
+  await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
 
 test('loads nearby news, restores keyboard focus and avoids repeat reads', async ({ page }) => {
