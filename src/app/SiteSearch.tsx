@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Skeleton } from '../components/Skeleton';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon, Search01Icon } from '@hugeicons/core-free-icons';
+import { Cancel01Icon, CancelCircleIcon, Search01Icon } from '@hugeicons/core-free-icons';
 import { allEntries, homeEntry, navHref } from './navigation';
 import { botCommandCategories, botCommands, commandHref } from '../data/botCommands';
 import { repository } from '../data/repository';
@@ -147,6 +147,9 @@ export function SiteSearch({ close }: { close: (restoreFocus?: boolean) => void 
     [visible],
   );
   const searching = term.length >= 2 && (searchState === 'loading' || lore?.term !== term);
+  const failure = searchState === 'error'
+    ? lore?.failed ? 'Поиск по материалам и лору временно недоступен.' : 'Поиск по материалам временно недоступен.'
+    : lore?.failed ? 'Поиск по лору временно недоступен.' : null;
 
   function updateQuery(value: string) { setFilter('Все'); setQuery(value); }
   return <div ref={root} className="site-search" role="search" data-search-open onKeyDown={event => {
@@ -170,17 +173,16 @@ export function SiteSearch({ close }: { close: (restoreFocus?: boolean) => void 
       <div className="search-field nav-glass">
         <HugeiconsIcon icon={Search01Icon} size={20} aria-hidden="true" />
         <input ref={input} autoFocus type="search" value={query} onChange={event => updateQuery(event.target.value)} aria-label="Поиск по сайту" placeholder="Поиск по сайту" />
-        {query && <button type="button" aria-label="Очистить запрос" onClick={() => { updateQuery(''); input.current?.focus(); }}><HugeiconsIcon icon={Cancel01Icon} size={17} aria-hidden="true" /></button>}
+        {query && <button type="button" aria-label="Очистить запрос" onClick={() => { updateQuery(''); input.current?.focus(); }}><HugeiconsIcon icon={CancelCircleIcon} size={17} aria-hidden="true" /></button>}
         <button type="button" className="search-close" aria-label="Закрыть поиск" onClick={() => close()}><HugeiconsIcon icon={Cancel01Icon} size={17} aria-hidden="true" /></button>
       </div>
       <div className="results-pane surface-panel">
         {!term && history.length > 0 && <section className="search-recent"><div className="search-recent-heading"><h2>Недавние запросы</h2><button type="button" onClick={() => { setHistory([]); try { localStorage.removeItem('paimon-search-history'); } catch { /* storage is optional */ } }}>Очистить историю</button></div><div>{history.map(value => <button key={value} type="button" onClick={() => { updateQuery(value); input.current?.focus(); }}>{value}</button>)}</div></section>}
         {!term && <h2 className="search-quick-heading">Быстрые переходы</h2>}
         {term && filters.length > 1 && <div className="search-filters" aria-label="Тип результатов">{filters.map(name => <button type="button" key={name} aria-pressed={filter === name} onClick={() => setFilter(name)}>{name}</button>)}</div>}
-        {searchState === 'error' && <p className="search-status" role="status">Поиск по материалам временно недоступен. <button onClick={() => setRetry(value => value + 1)}>Попробовать снова</button></p>}
-        {lore?.failed && <p className="search-status" role="status">Поиск по лору временно недоступен. <button onClick={() => setRetry(value => value + 1)}>Попробовать снова</button></p>}
+        {failure && <p className="search-status" role="status">{failure} <button onClick={() => setRetry(value => value + 1)}>Попробовать снова</button></p>}
         {searching && <div className="search-loading" role="status"><span className="sr-only">Ищем</span><Skeleton width="45%" height="1rem" /><Skeleton width="80%" height="2rem" /><Skeleton width="65%" height="2rem" /></div>}
-        {!searching && !lore?.failed && !visible.length && term && searchState !== 'error' && <p className="search-status" role="status">Ничего не нашлось. Попробуйте другой запрос.</p>}
+        {!searching && !failure && !visible.length && term && <p className="search-status" role="status">Ничего не нашлось. Попробуйте другой запрос.</p>}
         {groups.map(group => <section key={group}><h2>{group}</h2>
           {visible.filter(item => item.group === group).map(item => item.href.startsWith('/') ?
             <Link key={item.group + item.href} to={item.href} onClick={() => { remember(); close(false); }}><span>{item.title}</span>{item.subtitle && <small>{item.subtitle}</small>}</Link> :

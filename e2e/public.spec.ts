@@ -321,6 +321,22 @@ test('lore outages leave other results available and retry uses cached search', 
   expect(calls.filter(path => path.startsWith('/search?'))).toHaveLength(1);
 });
 
+test('offline search keeps local links and offers a single retry and a working clear button', async ({ page }) => {
+  await mockApi(page, ['/lore', '/search']);
+  await page.goto('/');
+  await expect(page.locator('#hello')).toBeAttached();
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('searchbox', { name: 'Поиск по сайту' });
+  await field.fill('новости');
+  await expect(page.locator('.search-status')).toContainText('по материалам и лору');
+  await expect(page.locator('.search-status button')).toHaveCount(1);
+  await expect(page.locator('.results-pane a[href="/news"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Очистить запрос' }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  await expect(page.locator('.search-status')).toHaveCount(0);
+});
+
 test('players and calendar work when the browser denies storage', async ({ page }) => {
   await mockApi(page);
   await page.addInitScript(() => {
