@@ -63,8 +63,6 @@ import './players.css';
 
 const MotionLink = motion.create(Link);
 const playerCardVariants = cardHoverVariants(-3);
-const profileCardVariants = cardHoverVariants(-2.5);
-const workCardVariants = cardHoverVariants(-3);
 const avatarZoomVariants = mediaZoomVariants(1.05);
 const workMediaVariants = mediaZoomVariants(1.04);
 
@@ -611,18 +609,13 @@ function ProfileRowLink({ href, className, reduced, children }: {
 }) {
   const { hoverProps, nudgeAnimate } = useHoverNudge(reduced ?? null, 3);
   if (!href) {
-    return <div className={className} ref={measureCard}>{children}</div>;
+    return <div className={className}>{children}</div>;
   }
   return (
     <MotionLink
       to={href}
-      ref={measureCard}
       className={className}
-      initial="rest"
-      whileHover={reduced ? undefined : 'hover'}
-      whileTap={reduced ? undefined : 'tap'}
-      variants={profileCardVariants}
-      transition={CARD_SPRING}
+      whileTap={reduced ? undefined : { scale: 0.99 }}
       {...hoverProps}
     >
       {children}
@@ -647,15 +640,17 @@ function PlayerCharacterItem({
   const { hoverProps: mainHover, nudgeAnimate: mainNudge } = useHoverNudge(reduced, 3);
   const { hoverProps: canonHover, nudgeAnimate: canonNudge } = useHoverNudge(reduced, 3);
   const isPrimary = Boolean(character.primary);
-  const cardClass = 'player-role-card card-surface' + (isPrimary ? ' player-role-card--primary' : '');
+  const rowClass = 'player-role-entry' + (isPrimary ? ' player-role-entry--primary' : '');
   const mainBody = (
     <>
       <PlayerPortrait name={character.name} src={character.portrait} eager={index < 2} />
       <span className="player-character-info">
-        <span className="player-role-kicker-row">
-          {isPrimary && <span className="player-character-label">Основная роль</span>}
-          {character.gameName && <span className="player-role-game">{character.gameName}</span>}
-        </span>
+        {(isPrimary || character.gameName) && (
+          <span className="player-role-kicker-row">
+            {isPrimary && <span className="player-character-label">Основная роль</span>}
+            {character.gameName && <span className="player-role-game">{character.gameName}</span>}
+          </span>
+        )}
         <strong>{character.name}</strong>
         {character.description && <span className="player-card-meta">{character.description}</span>}
       </span>
@@ -669,16 +664,12 @@ function PlayerCharacterItem({
 
   return (
     <motion.li className={isPrimary ? 'player-role-item--primary' : undefined} {...cardReveal(reduced, index, 2)}>
-      <div className={cardClass} ref={measureCard}>
+      <div className={rowClass}>
         {character.href ? (
           <MotionLink
             to={character.href}
             className="player-character"
-            initial="rest"
-            whileHover={reduced ? undefined : 'hover'}
-            whileTap={reduced ? undefined : 'tap'}
-            variants={profileCardVariants}
-            transition={CARD_SPRING}
+            whileTap={reduced ? undefined : { scale: 0.99 }}
             {...mainHover}
           >
             {mainBody}
@@ -719,13 +710,10 @@ function PlayerWorkCard({
     <motion.li {...cardReveal(reduced, index, 3)}>
       <MotionLink
         to={'/media/' + item.id}
-        ref={measureCard}
-        className="player-work card-surface"
+        className="player-work"
         initial="rest"
         whileHover={reduced ? undefined : 'hover'}
-        whileTap={reduced ? undefined : 'tap'}
-        variants={workCardVariants}
-        transition={CARD_SPRING}
+        whileTap={reduced ? undefined : { scale: 0.99 }}
         {...hoverProps}
       >
         <span className="player-work-media">
@@ -759,7 +747,7 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
 
   return (
     <div className="player-profile-shell">
-      <section className="player-hero card-surface" ref={measureCard} data-tier={titleTier}>
+      <section className="player-hero" data-tier={titleTier}>
         <header className="player-identity">
           <motion.div className="player-identity-avatar" {...detailPortraitReveal(reduced)}>
             <PlayerPortrait name={name} src={avatar} priority />
@@ -772,13 +760,13 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
             {hasMeta && (
               <div className="player-meta-strip">
                 {birthday && (
-                  <span className="player-meta-chip">
+                  <span className="player-meta-item">
                     <HugeiconsIcon icon={BirthdayCakeIcon} size={15} aria-hidden="true" />
                     <span>День рождения: {birthday}</span>
                   </span>
                 )}
                 {!!games?.length && games.map(game => (
-                  <span key={game} className="player-meta-chip">
+                  <span key={game} className="player-meta-item">
                     <GameAvatar name={game} eager />
                     <span>{game}</span>
                   </span>
@@ -837,7 +825,7 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                   <ul className="player-related">
                     {tierlists.map(tierlist => (
                       <li key={tierlist.href ?? tierlist.title}>
-                        <ProfileRowLink href={tierlist.href} className="player-related-card card-surface" reduced={reduced}>
+                        <ProfileRowLink href={tierlist.href} className="player-related-row" reduced={reduced}>
                           <span className="player-related-icon" aria-hidden="true">
                             <HugeiconsIcon icon={RankingIcon} size={18} />
                           </span>
@@ -863,7 +851,7 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                       const formatted = formatNewsDate(post.publishedAt);
                       return (
                         <li key={post.id}>
-                          <ProfileRowLink href={'/news/' + encodeURIComponent(post.id)} className="player-related-card card-surface" reduced={reduced}>
+                          <ProfileRowLink href={'/news/' + encodeURIComponent(post.id)} className="player-related-row" reduced={reduced}>
                             <span className="player-related-icon" aria-hidden="true">
                               <HugeiconsIcon icon={News01Icon} size={18} />
                             </span>
@@ -886,13 +874,10 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
           )}
         </div>
       ) : (
-        <div className="player-profile-empty">
-          <InlineState
-            kind="empty"
-            title="Пока нет персонажей и публикаций"
-            description="Когда участник добавит роли, работы в галерее или тирлисты, они появятся здесь."
-          />
-        </div>
+        <section className="player-profile-empty" aria-label="Пустой профиль">
+          <h2>Пока нет персонажей и публикаций</h2>
+          <p>Когда участник добавит роли, работы в галерее или тирлисты, они появятся здесь.</p>
+        </section>
       )}
     </div>
   );
@@ -935,7 +920,7 @@ function PlayerProfileSkeleton() {
   return (
     <div className="player-profile-shell player-profile-skeleton" aria-busy="true">
       <span className="sr-only" role="status">Загружаем профиль…</span>
-      <div className="player-hero card-surface" ref={measureCard} aria-hidden="true">
+      <div className="player-hero" aria-hidden="true">
         <div className="player-identity">
           <span className="player-portrait"><Skeleton fill shape="circle" /></span>
           <div className="player-identity-copy">
