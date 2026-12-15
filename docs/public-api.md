@@ -4,7 +4,7 @@
 
 | Путь после `/api/v1` | Данные и параметры |
 | --- | --- |
-| `/media` | `MediaPage` с `items`, `page`, `pages`, `total`. У материалов есть `gameCodes`, а при наличии размеров — `width` и `height`. Одиночные фильтры `kind`, `date_from`, `date_to`, `sort`, `page`; повторяемые `tag` и `game` работают как OR на сервере. |
+| `/media` | `MediaPage` с `items`, `page`, `pages`, `total`. У материалов есть `gameCodes`, при наличии размеров — `width` и `height`, а у файлов — `thumbnailUrl` с WebP-превью до 960 px; `image` по-прежнему ведёт на оригинал. Одиночные фильтры `kind`, `date_from`, `date_to`, `sort`, `page`; повторяемые `tag` и `game` работают как OR на сервере. |
 | `/media/{usage_id}` | Один `MediaItem`, числовой ID в адресе. |
 | `/news`, `/news/{news_id}` | Список `NewsItem` и полная новость `NewsDetails`. Список содержит метаданные публикации и допускает `authorSlug`, `source`, `gameCode` и `gameName`. Детальная запись добавляет Markdown `content`, `coverImage`, `coverAlt` и `tags`. |
 | `/players`, `/players/{slug}` | Список `PlayerSummary` и `PlayerProfile` со связанными персонажами, тирлистами, медиа и новостями. |

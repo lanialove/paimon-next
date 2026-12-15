@@ -95,6 +95,8 @@ for index, (tag_name, catalog_id, caption) in enumerate([
         (tag['id'], catalog_id),
     ).close()
     file_id = f'e2e-gallery-file-{index}'
+    media_path = cache_dir / (hashlib.sha256(file_id.encode()).hexdigest() + '.webp')
+    shutil.copyfile(BACKEND_DIR / 'web' / 'static' / 'tierlists' / 'characters' / 'furina.webp', media_path)
     queries.log_tag_usage(
         tag['id'], 100 + index, first['tg_id'], 'photo', chat_id=200,
         media_file_id=file_id, media_file_unique_id=file_id + '-unique', caption=caption,
