@@ -21,27 +21,33 @@ export function StaffLogin({ onAuthenticated }: { onAuthenticated: () => Promise
   const next = safeReturnPath(searchParams.get('next') || (location.pathname !== '/login'
     ? location.pathname + location.search : '/'));
   const [preauth, setPreauth] = useState('');
+  const [preauthAttempt, setPreauthAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const preauthRequest = useRef<ReturnType<typeof createStaffPreauth> | null>(null);
 
   useEffect(() => {
     let active = true;
+    setError('');
     preauthRequest.current ??= createStaffPreauth();
     preauthRequest.current.then(token => {
       if (active) setPreauth(token.preauthToken);
     }).catch((reason: unknown) => {
+      preauthRequest.current = null;
       if (active) setError(reason instanceof Error ? reason.message : 'Не удалось подготовить вход');
     });
     return () => { active = false; };
-  }, []);
+  }, [preauthAttempt]);
 
   return <main id="main" className="staff-auth-page">
     <section className="staff-auth-card staff-panel">
       <div className="staff-auth-brand"><img src="/assets/paimon-logo.svg" alt="" width="42" height="42" /><span>Murrlestia</span><small>Staff</small></div>
       <span className="staff-kicker">Рабочий аккаунт</span><h1>Вход для команды</h1>
       <p className="staff-auth-intro">Войдите с данными рабочего аккаунта, выданными администратором.</p>
-      <AuthError message={error} />
+      {error && <p className="staff-auth-error" role="alert">
+        {error}
+        {!preauth && <> <button className="staff-text-button" type="button" onClick={() => setPreauthAttempt(value => value + 1)}>Повторить</button></>}
+      </p>}
       <form className="staff-auth-form" onSubmit={event => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);

@@ -231,7 +231,7 @@ export const InsightGraph = forwardRef<InsightGraphHandle, InsightGraphProps>(fu
 
   useEffect(() => {
     const element = container.current;
-    if (!element) return;
+    if (!element || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(([entry]) => {
       const nextW = entry.contentRect.width;
       const nextH = entry.contentRect.height;
@@ -513,7 +513,7 @@ export const InsightGraph = forwardRef<InsightGraphHandle, InsightGraphProps>(fu
 
   function onPointerDown(event: React.PointerEvent<SVGSVGElement>) {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* capture is optional */ }
     pointers.current.set(event.pointerId, coords(event));
     if (pointers.current.size === 1) {
       gesture.current = {

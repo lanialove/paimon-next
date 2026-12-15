@@ -8,6 +8,7 @@ import { botCommandCategories, botCommands, commandHref } from '../data/botComma
 import { repository } from '../data/repository';
 import type { SearchResponse } from '../data/types';
 import { scheduleSearch } from './scheduleSearch';
+import { isExternalHref, safeExternalHref } from '../utils/safe';
 
 type Result = { href: string; title: string; subtitle?: string; group: string; terms: string };
 
@@ -126,7 +127,7 @@ export function SiteSearch({ close }: { close: (restoreFocus?: boolean) => void 
   return <div ref={root} className="site-search" role="search" data-search-open onKeyDown={event => {
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); return; }
       if (event.key === 'ArrowDown' && event.target === input.current) {
-        const first = event.currentTarget.querySelector<HTMLElement>('.results-pane a, .search-recent button');
+        const first = event.currentTarget.querySelector<HTMLElement>('.search-recent-list button, .results-pane a');
         if (first) { event.preventDefault(); first.focus(); }
       }
       if (event.key === 'Enter' && event.target === input.current && term) {
@@ -142,16 +143,21 @@ export function SiteSearch({ close }: { close: (restoreFocus?: boolean) => void 
         <button type="button" className="search-close" aria-label="Закрыть поиск" onClick={() => close()}><HugeiconsIcon icon={Cancel01Icon} size={17} aria-hidden="true" /></button>
       </div>
       <div className="results-pane surface-panel">
-        {!term && history.length > 0 && <section className="search-recent"><div className="search-recent-heading"><h2>Недавние запросы</h2><button type="button" onClick={() => { setHistory([]); try { localStorage.removeItem('paimon-search-history'); } catch { /* storage is optional */ } }}>Очистить историю</button></div><div>{history.map(value => <button key={value} type="button" onClick={() => { updateQuery(value); input.current?.focus(); }}>{value}</button>)}</div></section>}
+        {!term && history.length > 0 && <section className="search-recent"><div className="search-recent-heading"><h2>Недавние запросы</h2><button type="button" onClick={() => { setHistory([]); try { localStorage.removeItem('paimon-search-history'); } catch { /* storage is optional */ } }}>Очистить историю</button></div><div className="search-recent-list">{history.map(value => <button key={value} type="button" onClick={() => { updateQuery(value); input.current?.focus(); }}>{value}</button>)}</div></section>}
         {!term && <h2 className="search-quick-heading">Быстрые переходы</h2>}
         {term && filters.length > 1 && <div className="search-filters" aria-label="Тип результатов">{filters.map(name => <button type="button" key={name} aria-pressed={filter === name} onClick={() => setFilter(name)}>{name}</button>)}</div>}
-        {searchState === 'error' && <p className="search-status" role="status">Поиск по материалам временно недоступен. <button onClick={() => setRetry(value => value + 1)}>Попробовать снова</button></p>}
+        {searchState === 'error' && <p className="search-status" role="status">Поиск по материалам временно недоступен. <button type="button" onClick={() => setRetry(value => value + 1)}>Попробовать снова</button></p>}
         {searching && <div className="search-loading" role="status"><span className="sr-only">Ищем</span><Skeleton width="45%" height="1rem" /><Skeleton width="80%" height="2rem" /><Skeleton width="65%" height="2rem" /></div>}
         {!searching && !visible.length && term && searchState !== 'error' && <p className="search-status" role="status">Ничего не нашлось. Попробуйте другой запрос.</p>}
         {groups.map(group => <section key={group}><h2>{group}</h2>
-          {visible.filter(item => item.group === group).map(item => item.href.startsWith('/') ?
-            <Link key={item.group + item.href} to={item.href} onClick={() => { remember(); close(false); }}><span>{item.title}</span>{item.subtitle && <small>{item.subtitle}</small>}</Link> :
-            <a key={item.group + item.href} href={item.href} onClick={() => { remember(); close(false); }}><span>{item.title}</span>{item.subtitle && <small>{item.subtitle}</small>}</a>)}
+          {visible.filter(item => item.group === group).map(item => {
+            if (item.href.startsWith('/') && !item.href.startsWith('//')) {
+              return <Link key={item.group + item.href} to={item.href} onClick={() => { remember(); close(false); }}><span>{item.title}</span>{item.subtitle && <small>{item.subtitle}</small>}</Link>;
+            }
+            const safeHref = safeExternalHref(item.href);
+            if (!safeHref) return null;
+            return <a key={item.group + item.href} href={safeHref} target={isExternalHref(safeHref) ? '_blank' : undefined} rel={isExternalHref(safeHref) ? 'noopener noreferrer' : undefined} onClick={() => { remember(); close(false); }}><span>{item.title}</span>{item.subtitle && <small>{item.subtitle}</small>}</a>;
+          })}
         </section>)}
       </div>
     </div>;

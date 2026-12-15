@@ -45,6 +45,32 @@ async function mockApi(page: Page, failures: string[] = []) {
     const player = { slug: '1', name: 'Игрок', avatar: '/test-avatar.webp', characters: roles };
     if (path === '/players') json = [player];
     if (path === '/players/1') json = { ...player, media: [], tierlists: [], news: [] };
+    const tierlistSummary = {
+      id: 1, title: 'Топ героев', authorNote: 'Личный рейтинг',
+      owner: { id: 1, name: 'Игрок', href: '/users/1' },
+      games: ['Genshin Impact'], rankedCount: 1, totalCount: 1,
+      updatedAt: '2026-12-10T12:00:00Z', href: '/tierlists/1',
+      previewRows: [{ tier: 'S', characters: [character] }],
+    };
+    if (path === '/tierlists') json = [tierlistSummary];
+    if (path === '/tierlists/1') json = {
+      ...tierlistSummary,
+      entries: [{ characterId: 'one', tier: 'S', position: 0, character }],
+      tierDescriptions: { S: 'Любимые персонажи' },
+    };
+    if (path === '/insights') json = {
+      years: ['2026'], selected_period: 'all',
+      insights: {
+        messages: 120, words: 40, authors: 5, date_range: '2026', first_date: '2026-01-01', last_date: '2026-12-10',
+        map: {
+          nodes: [
+            { word: 'паймон', count: 50, x: 0.3, y: 0.4, community: 0, related: [{ word: 'молитвы', count: 15, score: 0.8 }] },
+            { word: 'молитвы', count: 30, x: 0.7, y: 0.6, community: 1, related: [{ word: 'паймон', count: 15, score: 0.8 }] },
+          ],
+          edges: [{ source: 'паймон', target: 'молитвы', count: 15, score: 0.8 }],
+        },
+      },
+    };
     if (path === '/search') json = { query: new URLSearchParams(search).get('q'),
       groups: { news: [{ kind: 'news', id: '1', title: 'Новость из поиска', href: '/news/1' }] } };
     if (path.startsWith('/characters/')) json = roles[Number(path.split('/').pop()) - 1];
@@ -321,4 +347,107 @@ test('game switch reuses fresh schedules despite a failed third feed', async ({ 
     await expect(page.locator('.calendar-version')).toBeVisible();
   }
   expect(calls.filter(path => path.startsWith('/calendar/versions/'))).toEqual(['/calendar/versions/ys', '/calendar/versions/sr']);
+});
+
+test('gallery viewer resets on browser back so clicking a tile does not reopen fullscreen', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/media');
+  const tile = page.locator('.art-tile').first();
+  await tile.getByRole('link').click();
+  await expect(page.locator('.selected-art')).toBeVisible();
+  await page.getByRole('button', { name: 'Открыть изображение на весь экран' }).click();
+  await expect(page.locator('dialog.image-viewer[open]')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/media$/);
+  await expect(page.locator('dialog.image-viewer[open]')).toHaveCount(0);
+  await tile.getByRole('link').click();
+  await expect(page.locator('.selected-art')).toBeVisible();
+  await expect(page.locator('dialog.image-viewer[open]')).toHaveCount(0);
+});
+
+test('search ArrowDown focuses the first recent query chip instead of clear history', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+  await expect(page.locator('#hello')).toBeAttached();
+  await page.evaluate(() => localStorage.setItem('paimon-search-history', JSON.stringify(['паймон'])));
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('searchbox', { name: 'Поиск по сайту' });
+  await expect(field).toBeFocused();
+  await field.press('ArrowDown');
+  await expect(page.locator('.search-recent-list button', { hasText: 'паймон' })).toBeFocused();
+});
+
+test('wishes and 404 routes update document title', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/wishes');
+  await expect(page.getByRole('heading', { name: 'Молитвы' })).toBeVisible();
+  await expect(page).toHaveTitle('Молитвы — Paimon');
+  await page.goto('/no-such-page-here');
+  await expect(page.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible();
+  await expect(page).toHaveTitle('Страница не найдена — Paimon');
+});
+
+test('tierlists, commands, help, and insights routes render cleanly', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/tierlists');
+  await expect(page.getByRole('link', { name: /Топ героев/ })).toBeVisible();
+  await page.getByRole('link', { name: /Топ героев/ }).click();
+  await expect(page.getByRole('heading', { name: 'Топ героев' })).toBeVisible();
+  await expect(page.getByText('Личный рейтинг')).toBeVisible();
+  await page.goto('/commands');
+  await expect(page.getByRole('heading', { name: /Команды/ })).toBeVisible();
+  await page.goto('/help');
+  await expect(page.getByRole('searchbox', { name: 'Поиск по справке' })).toBeVisible();
+  await page.goto('/insights');
+  await expect(page.locator('#main svg').first()).toBeVisible();
+});
+
+test('account exposes internal wishes link and sends empty current_password on initial password setup', async ({ page }) => {
+  await mockApi(page);
+  let submittedBody: Record<string, unknown> | null = null;
+  await page.route('**/api/auth/session', route => route.fulfill({
+    json: {
+      authenticated: true,
+      csrfToken: 'test-csrf',
+      user: { id: 1, tag: 'Игрок', slug: '1', avatarUrl: null },
+      methods: { telegram: true, password: false, login: null },
+    },
+  }));
+  await page.route('**/api/auth/password/set', async route => {
+    submittedBody = JSON.parse(route.request().postData() ?? '{}');
+    await route.fulfill({
+      json: {
+        session: {
+          authenticated: true,
+          csrfToken: 'test-csrf',
+          user: { id: 1, tag: 'Игрок', slug: '1', avatarUrl: null },
+          methods: { telegram: true, password: true, login: 'traveler' },
+        },
+      },
+    });
+  });
+  await page.goto('/account');
+  const wishesLink = page.locator('#main').getByRole('link', { name: 'Молитвы' });
+  await expect(wishesLink).toHaveAttribute('href', '/wishes');
+  await page.locator('summary', { hasText: 'Логин и пароль' }).click();
+  await page.getByLabel('Логин').fill('traveler');
+  await page.getByLabel('Пароль', { exact: true }).fill('very-strong-password-15');
+  await page.getByLabel('Повторите пароль').fill('very-strong-password-15');
+  await page.getByRole('button', { name: 'Сохранить пароль' }).click();
+  await expect(page.getByRole('status')).toContainText('Пароль сохранён.');
+  expect(submittedBody).toMatchObject({ login: 'traveler', current_password: '' });
+});
+
+test('calendar timeline date picker exposes aria-controls and restores focus on Escape', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/calendar?view=timeline');
+  const trigger = page.locator('.calendar-jump');
+  await expect(trigger).toBeVisible();
+  const controlsId = await trigger.getAttribute('aria-controls');
+  expect(controlsId).toBeTruthy();
+  await trigger.click();
+  await expect(page.locator('#' + controlsId)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#' + controlsId)).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });

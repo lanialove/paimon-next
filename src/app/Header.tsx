@@ -1,5 +1,6 @@
 import { createElement, lazy, Suspense, useEffect, useId, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { BrandLink } from '../components/BrandLink';
+import { safeMatchMedia } from '../utils/safe';
 import { Link, NavLink, useLocation } from 'react-router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -113,7 +114,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) return;
     const trigger = searchTrigger.current;
     if (trigger?.isConnected) trigger.focus();
-    else document.querySelector<HTMLButtonElement>(window.matchMedia('(max-width: 960px)').matches ? '.mobile-find' : '.utility-find')?.focus();
+    else document.querySelector<HTMLButtonElement>(safeMatchMedia('(max-width: 960px)')?.matches ? '.mobile-find' : '.utility-find')?.focus();
   }); }
 
   useEffect(() => { dismiss(); }, [pathname, search]);
@@ -185,7 +186,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
           })}
         </nav>
         <div className="right-nav">
-          <motion.div layoutId="search-pill" className="header-actions header-pill">
+          <div className="header-actions header-pill">
             {[adminEntry, ...utilityEntries].map(link => <Destination key={link.href} entry={link} className="icon-button">
               <UtilityIcon entry={link} active={link.internal === true && (pathname === link.href || pathname.startsWith(link.href + '/'))} /><span className="sr-only">{link.label}</span><span aria-hidden="true" className="icon-tip">{link.label}</span>
             </Destination>)}
@@ -193,7 +194,7 @@ export function Header({search, openSearch, closeSearch}: { search:boolean; open
               <HugeiconsIcon icon={Search01Icon} size={17} aria-hidden="true" />
               <span aria-hidden="true" className="icon-tip">Поиск</span>
             </motion.button>
-          </motion.div>
+          </div>
           <Destination entry={accountDestination} className="account-link">
             <AccountAvatar url={session?.authenticated ? session.user.avatarUrl : null} />
             <span className="sr-only">{accountDestination.label}</span>

@@ -21,6 +21,7 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
+import { safeExternalHref } from '../utils/safe';
 import type { LoreGame, LorePage as LorePageData } from '../data/types';
 import { measureCard } from '../components/measureCard';
 import { Skeleton } from '../components/Skeleton';
@@ -603,17 +604,19 @@ export function LorePage() {
                                       </span>
                                     </div>
                                     <div className="lore-card-actions">
-                                      <motion.a
-                                        className="lore-action"
-                                        href={entry.sourceUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        aria-label={`Открыть исходное сообщение «${entry.title}»`}
-                                        title="Исходное сообщение"
-                                        {...tapMotion(reduced)}
-                                      >
-                                        <HugeiconsIcon icon={ArrowUpRight01Icon} size={18} aria-hidden="true" />
-                                      </motion.a>
+                                      {safeExternalHref(entry.sourceUrl) && (
+                                        <motion.a
+                                          className="lore-action"
+                                          href={safeExternalHref(entry.sourceUrl)}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          aria-label={`Открыть исходное сообщение «${entry.title}»`}
+                                          title="Исходное сообщение"
+                                          {...tapMotion(reduced)}
+                                        >
+                                          <HugeiconsIcon icon={ArrowUpRight01Icon} size={18} aria-hidden="true" />
+                                        </motion.a>
+                                      )}
                                       <motion.button
                                         type="button"
                                         className="lore-action"

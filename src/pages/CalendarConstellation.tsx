@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { motion } from 'motion/react';
+import { safeMatchMedia } from '../utils/safe';
 
 type Star = readonly [x: number, y: number, driftX: number, driftY: number, radius: number, phase: number];
 type Strand = { stars: number[]; phase: number };
@@ -104,9 +105,10 @@ function SkyFigure({ figure, moving }: { figure: Figure; moving: boolean }) {
 
 export function CalendarConstellation({ game }: { game: string }) {
   const query = '(prefers-reduced-motion: no-preference)';
-  const [moving, setMoving] = useState(() => window.matchMedia(query).matches);
+  const [moving, setMoving] = useState(() => safeMatchMedia(query)?.matches ?? false);
   useEffect(() => {
-    const preference = window.matchMedia(query);
+    const preference = safeMatchMedia(query);
+    if (!preference) return;
     const sync = () => setMoving(preference.matches);
     sync();
     preference.addEventListener('change', sync);

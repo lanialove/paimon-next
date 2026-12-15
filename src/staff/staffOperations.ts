@@ -91,8 +91,8 @@ export type StaffCharacterPage = {
 export function getStaffPlayers(signal?: AbortSignal) {
   return staffRequest<{ players: StaffPlayerSummary[]; games: StaffGame[] }>('/players', { signal });
 }
-export function getStaffPlayer(id: number) {
-  return staffRequest<{ player: StaffPlayer; games: StaffGame[]; titles: { id: number; name: string }[]; characters: StaffCharacterSummary[] }>(`/players/${id}`);
+export function getStaffPlayer(id: number, signal?: AbortSignal) {
+  return staffRequest<{ player: StaffPlayer; games: StaffGame[]; titles: { id: number; name: string }[]; characters: StaffCharacterSummary[] }>(`/players/${id}`, { signal });
 }
 export function updateStaffPlayer(id: number, input: StaffPlayer, csrf: string) {
   return staffRequest<ReturnType<typeof getStaffPlayer> extends Promise<infer T> ? T : never>(`/players/${id}`, {
@@ -111,25 +111,20 @@ export function deleteStaffPlayerTitle(id: number, titleId: number, csrf: string
 export function getStaffCharacters(search = '', signal?: AbortSignal) {
   return staffRequest<StaffCharacterPage>(`/characters${search ? `?${search}` : ''}`, { signal });
 }
-export function getStaffCharacterOptions() {
-  return staffRequest<StaffCharacterOptions>('/characters/options');
+export function getStaffCharacterOptions(signal?: AbortSignal) {
+  return staffRequest<StaffCharacterOptions>('/characters/options', { signal });
 }
 export function searchStaffCatalogOptions(query: string, signal?: AbortSignal) {
   return staffRequest<{ options: StaffCatalogOption[] }>(`/characters/catalog-options?q=${encodeURIComponent(query)}`, { signal });
 }
-export function getStaffCharacter(id: number) {
-  return staffRequest<{ character: StaffCharacter } & StaffCharacterOptions>(`/characters/${id}`);
+export function getStaffCharacter(id: number, signal?: AbortSignal) {
+  return staffRequest<{ character: StaffCharacter } & StaffCharacterOptions>(`/characters/${id}`, { signal });
 }
 export function createStaffCharacter(form: FormData, csrf: string) {
   return staffRequest<{ character: StaffCharacter } & StaffCharacterOptions>('/characters', { method: 'POST', body: form, csrf });
 }
 export function updateStaffCharacter(id: number, form: FormData, csrf: string) {
   return staffRequest<{ character: StaffCharacter } & StaffCharacterOptions>(`/characters/${id}`, { method: 'PATCH', body: form, csrf });
-}
-export function assignStaffCharacter(id: number, ownerUserId: number, isPrimary: boolean, csrf: string) {
-  return staffRequest<{ character: StaffCharacter } & StaffCharacterOptions>(`/characters/${id}/assign`, {
-    method: 'PATCH', body: { ownerUserId, isPrimary }, csrf,
-  });
 }
 export function deleteStaffCharacter(id: number, csrf: string) {
   return staffRequest<{ deleted: true }>(`/characters/${id}`, { method: 'DELETE', csrf });
@@ -161,11 +156,11 @@ export type StaffAffiliationCharacter = {
   affiliationNames: string | null;
   memberships: { id: number; name: string }[];
 };
-export function getStaffTags(search = '') {
-  return staffRequest<{ tags: StaffTag[]; tagOptions: StaffTag[]; characters: StaffTagCharacter[] }>(`/tags${search}`);
+export function getStaffTags(search = '', signal?: AbortSignal) {
+  return staffRequest<{ tags: StaffTag[]; tagOptions: StaffTag[]; characters: StaffTagCharacter[] }>(`/tags${search}`, { signal });
 }
-export function getStaffTag(id: number) {
-  return staffRequest<{ tag: StaffTag; characters: StaffTagCharacter[] }>(`/tags/${id}`);
+export function getStaffTag(id: number, signal?: AbortSignal) {
+  return staffRequest<{ tag: StaffTag; characters: StaffTagCharacter[] }>(`/tags/${id}`, { signal });
 }
 export function setStaffTagStatus(id: number, status: StaffTag['status'], csrf: string) {
   return staffRequest<{ tag: StaffTag; characters: StaffTagCharacter[] }>(`/tags/${id}/status`, { method: 'PATCH', body: { status }, csrf });
@@ -182,8 +177,8 @@ export function deleteStaffTagAlias(id: number, csrf: string) {
 export function assignStaffTagCharacter(tagId: number, characterId: number, csrf: string) {
   return staffRequest<{ id: number; alias: string }>('/tags/characters', { method: 'POST', body: { tagId, characterId }, csrf });
 }
-export function getStaffAffiliations(search = '') {
-  return staffRequest<{ affiliations: StaffAffiliation[]; options: StaffAffiliation[]; characters: StaffAffiliationCharacter[] }>(`/affiliations${search}`);
+export function getStaffAffiliations(search = '', signal?: AbortSignal) {
+  return staffRequest<{ affiliations: StaffAffiliation[]; options: StaffAffiliation[]; characters: StaffAffiliationCharacter[] }>(`/affiliations${search}`, { signal });
 }
 export function saveStaffAffiliation(input: { name: string; parentId: number | null }, csrf: string, id?: number) {
   return staffRequest<{ id: number; name: string; parentId: number | null }>(`/affiliations${id ? `/${id}` : ''}`, { method: id ? 'PATCH' : 'POST', body: input, csrf });
@@ -248,8 +243,8 @@ export type StaffHelpRequestDetails = {
   request: StaffHelpRequest & { updatedAt: string; expiresAt: string | null };
   offers: StaffHelpOffer[];
 };
-export function getStaffHelpRequest(id: number) {
-  return staffRequest<StaffHelpRequestDetails>(`/assistance/requests/${id}`);
+export function getStaffHelpRequest(id: number, signal?: AbortSignal) {
+  return staffRequest<StaffHelpRequestDetails>(`/assistance/requests/${id}`, { signal });
 }
 export function reassignStaffHelpRequest(id: number, helperUserId: number, csrf: string) {
   return staffRequest<{ id: number; helperId: number; status: string }>(`/assistance/requests/${id}/helper`, {
@@ -301,10 +296,10 @@ export type StaffWishes = {
   rewardRules: StaffWishRewardRule[];
   rewardGrants: StaffWishGrant[];
 };
-export function getStaffWishes(bannerId?: number, gameCode = 'genshin') {
+export function getStaffWishes(bannerId?: number, gameCode = 'genshin', signal?: AbortSignal) {
   const query = new URLSearchParams({ game: gameCode });
   if (bannerId) query.set('banner', String(bannerId));
-  return staffRequest<StaffWishes>(`/wishes?${query}`);
+  return staffRequest<StaffWishes>(`/wishes?${query}`, { signal });
 }
 export function syncStaffWishes(gameCode: string, csrf: string) {
   return staffRequest<Record<string, { created?: number; updated?: number; skipped?: number; unmapped?: number; error?: string }>>('/wishes/sync', {

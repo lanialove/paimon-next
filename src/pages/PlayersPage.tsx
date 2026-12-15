@@ -18,6 +18,7 @@ import {
   UserStar01Icon,
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
+import { formatDateSafe } from '../utils/safe';
 import type { PlayerProfile, PlayerSummary } from '../data/types';
 import { CatalogPicker, type CatalogPickerOption as CatalogOption } from '../components/CatalogPicker';
 import { MediaPreview } from '../components/MediaPreview';
@@ -790,7 +791,7 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                       <span>
                         <strong>{post.title}</strong>
                         <time className="player-card-meta" dateTime={post.publishedAt}>
-                          {newsDate.format(new Date(post.publishedAt))}
+                          {formatDateSafe(post.publishedAt, newsDate, '')}
                         </time>
                       </span>
                     </ProfileItem>

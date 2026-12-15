@@ -42,8 +42,8 @@ export function listStaffNews() {
   return staffRequest<StaffNews[]>('/news');
 }
 
-export function getStaffNews(newsId: string) {
-  return staffRequest<StaffNews>(`/news/${newsId}`);
+export function getStaffNews(newsId: string, signal?: AbortSignal) {
+  return staffRequest<StaffNews>(`/news/${encodeURIComponent(newsId)}`, { signal });
 }
 
 export function createStaffNews(csrf: string, form: FormData) {

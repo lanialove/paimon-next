@@ -1,4 +1,5 @@
 import { usePublicCharacters } from './usePublicCharacters';
+import { safeExternalHref } from '../utils/safe';
 import { InlineState } from '../components/InlineState';
 import { PageState } from '../components/PageState';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -100,10 +101,11 @@ function CharacterImage({ character, large = false, eager = false, priority = fa
   eager?: boolean;
   priority?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string>();
+  const failed = Boolean(character.image && failedSrc === character.image);
   const imageNode = character.image && !failed
     ? <SmoothImage src={character.image} alt={character.name} width={large ? 560 : 320} height={large ? 560 : 320}
-      loading={eager || priority ? 'eager' : 'lazy'} priority={priority} onError={() => setFailed(true)} />
+      loading={eager || priority ? 'eager' : 'lazy'} priority={priority} onError={() => setFailedSrc(character.image)} />
     : <span className="canonical-image-fallback" aria-hidden="true">{Array.from(character.name)[0]?.toLocaleUpperCase('ru')}</span>;
 
   return (
@@ -605,8 +607,8 @@ function DetailSkeleton() {
   );
 }
 
-function DetailMessage({ failed, missing }: { failed: boolean; missing: boolean }) {
-  if (failed) return <PageState kind="error" />;
+function DetailMessage({ failed, missing, onRetry }: { failed: boolean; missing: boolean; onRetry: () => void }) {
+  if (failed) return <PageState kind="error" onRetry={onRetry} />;
   if (missing) return <PageState kind="missing" destination={{ to: "/characters", label: "К персонажам" }} />;
   return <DetailSkeleton />;
 }
@@ -754,12 +756,12 @@ function PlayerCardDetails({ character }: { character: PlayerCharacterCard }) {
               ))}
             </dl>
           )}
-          {(canonicalId || character.wikiUrl) && (
+          {(canonicalId || safeExternalHref(character.wikiUrl)) && (
             <motion.div className="character-detail-actions" {...detailHeroReveal(reduced, 0.2)}>
               {canonicalId && <Link className="character-action" to={'/characters/' + encodeURIComponent(canonicalId)}>
                 <HugeiconsIcon icon={BookOpen01Icon} size={18} aria-hidden="true" />Канонический персонаж
               </Link>}
-              {character.wikiUrl && <a className="character-action" href={character.wikiUrl} target="_blank" rel="noreferrer">Открыть Wiki<HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" /></a>}
+              {safeExternalHref(character.wikiUrl) && <a className="character-action" href={safeExternalHref(character.wikiUrl)} target="_blank" rel="noopener noreferrer">Открыть Wiki<HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" /></a>}
             </motion.div>
           )}
         </div>
@@ -777,14 +779,17 @@ function CharacterDetailPage({ id, canonical }: { id: string; canonical: boolean
   const { state } = useLocation();
   const [character, setCharacter] = useState<CharacterDetails | null>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const catalogSearch = typeof state?.catalogSearch === 'string' && state.catalogSearch.startsWith('?') ? state.catalogSearch : '';
 
   useEffect(() => {
     let active = true;
+    setFailed(false);
+    setCharacter(undefined);
     const request = canonical ? repository.getCanonicalCharacter(id) : repository.getCharacterCard(id);
     request.then(item => { if (active) setCharacter(item); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [id, canonical]);
+  }, [id, canonical, attempt]);
 
   useEffect(() => {
     document.title = (character?.name ?? (character === null ? 'Персонаж не найден' : 'Персонаж')) + ' — Paimon';
@@ -808,7 +813,7 @@ function CharacterDetailPage({ id, canonical }: { id: string; canonical: boolean
         {canonical ? 'Персонажи' : 'Профиль игрока'}
       </MotionLink>
       {failed || character === null || character === undefined
-        ? <DetailMessage failed={failed} missing={character === null} />
+        ? <DetailMessage failed={failed} missing={character === null} onRetry={() => setAttempt(value => value + 1)} />
         : 'owners' in character ? <CanonicalDetails character={character} /> : <PlayerCardDetails character={character} />}
     </main>
   );

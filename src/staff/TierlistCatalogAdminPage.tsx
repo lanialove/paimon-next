@@ -38,6 +38,7 @@ export function StaffTierlistCatalogPage({ csrf, onSessionExpired }: PageProps) 
   const query = searchParams.get('q') || '';
   const game = searchParams.get('game') || '';
   const load = useCallback(async () => {
+    setError('');
     try { setData(await listTierlistCatalog()); } catch (reason) {
       if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось загрузить каталог');
@@ -52,11 +53,15 @@ export function StaffTierlistCatalogPage({ csrf, onSessionExpired }: PageProps) 
   async function remove() {
     if (!deleting) return;
     setBusy(true);
+    setError('');
     try { await deleteTierlistCatalogCharacter(csrf, deleting.id); setDeleting(null); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Не удалось скрыть персонажа'); }
+    catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
+      setError(reason instanceof Error ? reason.message : 'Не удалось скрыть персонажа');
+    }
     finally { setBusy(false); }
   }
-  if (!data && error) return <PageState kind="error" />;
+  if (!data && error) return <PageState kind="error" onRetry={() => void load()} />;
   if (!data) return <Skeleton height="30rem" />;
   const characters = data.characters.filter(character => (!game || character.game === game)
     && `${character.name} ${character.id}`.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru')));
@@ -67,7 +72,7 @@ export function StaffTierlistCatalogPage({ csrf, onSessionExpired }: PageProps) 
     <section className="staff-panel staff-catalog-list"><div className="staff-table-wrap"><table className="staff-table"><thead><tr><th>Персонаж</th><th>Игра</th><th>Регион</th><th>Стихия</th><th>Тип</th><th>Редкость</th><th><span className="sr-only">Действия</span></th></tr></thead><tbody>{characters.map(character => <tr key={character.id}>
       <td data-label="Персонаж"><div className="staff-catalog-character"><SmoothImage src={character.image} alt="" width={256} height={256} /><div><strong>{character.name}</strong><code>{character.id}</code></div></div></td><td data-label="Игра">{data.games.find(item => item.code === character.game)?.name || character.game}</td><td data-label="Регион">{character.region.name}</td><td data-label="Стихия">{character.element.name}</td><td data-label="Тип">{{ playable: 'Игровой', upcoming: 'Скоро', npc: 'NPC' }[character.availability || 'playable']}</td><td data-label="Редкость">{character.rarity === null ? '—' : `${character.rarity}★`}</td><td data-label="Действия"><div className="staff-account-actions"><Link aria-label={`Изменить ${character.name}`} to={`/tierlist-catalog/${character.id}/edit`}><HugeiconsIcon icon={PencilEdit01Icon} size={17} /></Link><button className="staff-danger-action" type="button" aria-label={`Скрыть ${character.name}`} onClick={() => setDeleting(character)}><HugeiconsIcon icon={Delete02Icon} size={17} /></button></div></td>
     </tr>)}</tbody></table></div></section>
-    {deleting && <ModalDialog label="Скрыть персонажа каталога" onClose={() => { if (!busy) setDeleting(null); }}><div className="staff-delete-dialog"><h2>Скрыть {deleting.name}?</h2><p>Персонаж исчезнет из редактора тирлистов. Уже сохранённые раскладки не будут удалены.</p><div className="staff-delete-actions"><button className="staff-secondary-button" type="button" onClick={() => setDeleting(null)}>Отмена</button><button className="staff-danger-button" disabled={busy} type="button" onClick={() => void remove()}>Скрыть персонажа</button></div></div></ModalDialog>}
+    {deleting && <ModalDialog label="Скрыть персонажа каталога" onClose={() => { if (!busy) setDeleting(null); }}><div className="staff-delete-dialog"><h2>Скрыть {deleting.name}?</h2><p>Персонаж исчезнет из редактора тирлистов. Уже сохранённые раскладки не будут удалены.</p><div className="staff-delete-actions"><button className="staff-secondary-button" disabled={busy} type="button" autoFocus onClick={() => setDeleting(null)}>Отмена</button><button className="staff-danger-button" disabled={busy} type="button" onClick={() => void remove()}>Скрыть персонажа</button></div></div></ModalDialog>}
   </div>;
 }
 
@@ -79,18 +84,31 @@ export function StaffTierlistCatalogEditor({ csrf, onSessionExpired }: PageProps
   const [json, setJson] = useState(isNew ? JSON.stringify(newCatalogCharacter(), null, 2) : '');
   const [version, setVersion] = useState(0);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (isNew) return;
-    getTierlistCatalogCharacter(id).then(result => {
+    if (isNew) {
+      const fresh = newCatalogCharacter();
+      setCharacter(fresh);
+      setJson(JSON.stringify(fresh, null, 2));
+      setVersion(0);
+      setError('');
+      return;
+    }
+    const controller = new AbortController();
+    setCharacter(null);
+    setError('');
+    getTierlistCatalogCharacter(id, controller.signal).then(result => {
       setCharacter(result.character);
       setJson(JSON.stringify(result.character, null, 2));
       setVersion(result.version);
     }).catch((reason: unknown) => {
+      if (reason instanceof DOMException && reason.name === 'AbortError') return;
       if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось загрузить персонажа');
     });
-  }, [id, isNew, onSessionExpired]);
+    return () => controller.abort();
+  }, [id, isNew, attempt, onSessionExpired]);
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -102,10 +120,13 @@ export function StaffTierlistCatalogEditor({ csrf, onSessionExpired }: PageProps
       if (isNew) await createTierlistCatalogCharacter(csrf, form);
       else { form.set('version', String(version)); await updateTierlistCatalogCharacter(csrf, id, form); }
       navigate('/tierlist-catalog');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Не удалось сохранить персонажа'); }
+    } catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
+      setError(reason instanceof Error ? reason.message : 'Не удалось сохранить персонажа');
+    }
     finally { setBusy(false); }
   }
-  if (!character && error) return <PageState kind="error" />;
+  if (!character && error) return <PageState kind="error" onRetry={() => setAttempt(value => value + 1)} />;
   if (!character) return <Skeleton height="30rem" />;
   return <div className="staff-content-page"><TierlistTabs />
     <header className="staff-page-heading"><div><span className="staff-kicker">Каталог тирлистов</span><h1>{isNew ? 'Новый персонаж' : character.name}</h1><p>ID существующей записи, игровые свойства и изображение.</p></div><Link className="staff-secondary-button" to="/tierlist-catalog">К каталогу</Link></header>
@@ -119,18 +140,29 @@ export function StaffTierlistCatalogJson({ csrf, onSessionExpired }: PageProps) 
   const [version, setVersion] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    getTierlistCatalogJson().then(result => { setJson(result.json); setVersion(result.version); setLoaded(true); })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Не удалось загрузить JSON'));
-  }, [onSessionExpired]);
+    const controller = new AbortController();
+    setError('');
+    getTierlistCatalogJson(controller.signal).then(result => { setJson(result.json); setVersion(result.version); setLoaded(true); })
+      .catch((reason: unknown) => {
+        if (reason instanceof DOMException && reason.name === 'AbortError') return;
+        if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
+        setError(reason instanceof Error ? reason.message : 'Не удалось загрузить JSON');
+      });
+    return () => controller.abort();
+  }, [attempt, onSessionExpired]);
   async function save() {
     setBusy(true);
     setError('');
     setNotice('');
     try { await saveTierlistCatalogJson(csrf, json, version); const current = await getTierlistCatalogJson(); setJson(current.json); setVersion(current.version); setNotice('Каталог сохранён'); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Не удалось сохранить каталог'); }
+    catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
+      setError(reason instanceof Error ? reason.message : 'Не удалось сохранить каталог');
+    }
     finally { setBusy(false); }
   }
   function download() {
@@ -138,8 +170,10 @@ export function StaffTierlistCatalogJson({ csrf, onSessionExpired }: PageProps) 
     const anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = 'tierlist_characters.json';
+    document.body.append(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  return <div className="staff-content-page"><TierlistTabs /><header className="staff-page-heading"><div><span className="staff-kicker">Массовое редактирование</span><h1>JSON каталога</h1><p>Порядок объектов определяет порядок персонажей. Отсутствующие записи будут скрыты.</p></div><Link className="staff-secondary-button" to="/tierlist-catalog">К каталогу</Link></header>{error && <p className="staff-inline-error" role="alert">{error}</p>}{notice && <p className="staff-auth-notice" role="status">{notice}</p>}{loaded ? <section className="staff-panel staff-catalog-json-editor"><div className="staff-editor-actions"><button className="staff-secondary-button" type="button" onClick={() => { try { setJson(JSON.stringify(JSON.parse(json), null, 2)); } catch { setError('Проверьте синтаксис JSON'); } }}>Форматировать</button><button className="staff-secondary-button" type="button" onClick={download}><HugeiconsIcon icon={Download01Icon} size={17} />Скачать</button><button className="button button-light" disabled={busy} type="button" onClick={() => void save()}>Сохранить весь каталог</button></div><textarea className="staff-json-textarea" value={json} onChange={event => setJson(event.target.value)} rows={36} spellCheck={false} /><small>Версия: {version}</small></section> : <Skeleton height="35rem" />}</div>;
+  return <div className="staff-content-page"><TierlistTabs /><header className="staff-page-heading"><div><span className="staff-kicker">Массовое редактирование</span><h1>JSON каталога</h1><p>Порядок объектов определяет порядок персонажей. Отсутствующие записи будут скрыты.</p></div><Link className="staff-secondary-button" to="/tierlist-catalog">К каталогу</Link></header>{error && <p className="staff-inline-error" role="alert">{error}{!loaded && <button type="button" onClick={() => setAttempt(value => value + 1)}>Повторить</button>}</p>}{notice && <p className="staff-auth-notice" role="status">{notice}</p>}{loaded ? <section className="staff-panel staff-catalog-json-editor"><div className="staff-editor-actions"><button className="staff-secondary-button" type="button" onClick={() => { try { setJson(JSON.stringify(JSON.parse(json), null, 2)); setError(''); } catch { setError('Проверьте синтаксис JSON'); } }}>Форматировать</button><button className="staff-secondary-button" type="button" onClick={download}><HugeiconsIcon icon={Download01Icon} size={17} />Скачать</button><button className="button button-light" disabled={busy} type="button" onClick={() => void save()}>Сохранить весь каталог</button></div><textarea className="staff-json-textarea" value={json} onChange={event => setJson(event.target.value)} rows={36} spellCheck={false} /><small>Версия: {version}</small></section> : !error ? <Skeleton height="35rem" /> : null}</div>;
 }

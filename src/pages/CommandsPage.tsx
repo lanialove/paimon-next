@@ -168,6 +168,7 @@ export function CommandsPage() {
   const pendingAnchor = useRef<string | null>(null);
   const [commands, setCommands] = useState<BotCommand[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CommandFilter>('all');
   const [selected, setSelected] = useState<BotCommand | null>(null);
@@ -179,13 +180,14 @@ export function CommandsPage() {
 
   useEffect(() => {
     let active = true;
+    setFailed(false);
     repository.listBotCommands().then(list => {
       if (active) setCommands(list);
     }, () => {
       if (active) setFailed(true);
     });
     return () => { active = false; };
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -299,7 +301,7 @@ export function CommandsPage() {
       </motion.label>)}
     </motion.fieldset>
 
-    {failed && <PageState kind="error" heading="h2" />}
+    {failed && <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} />}
     {!failed && !commands && <CommandsLoadingSkeleton />}
     {commands && visible.length === 0 && <motion.div className="commands-empty" role="status" {...emptyStateReveal(reduced)}>
       <p>Ничего не нашлось</p>

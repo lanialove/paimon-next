@@ -51,6 +51,9 @@ export function GalleryPage() {
   const [detailRetry, setDetailRetry] = useState(0);
   const queryController = useRef<AbortController | null>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
+  useEffect(() => {
+    if (!id) setViewerOpen(false);
+  }, [id]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [openPopover, setOpenPopover] = useState<GalleryOpenPopover>(null);

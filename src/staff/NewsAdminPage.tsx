@@ -8,6 +8,7 @@ import { PageState } from '../components/PageState';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
 import { StaffApiError } from './staffApi';
+import { formatDateSafe, safeExternalHref } from '../utils/safe';
 import {
   createStaffNews, deleteStaffNews, getStaffNews, listStaffNews, syncStaffNews,
   updateStaffNews, type StaffNews,
@@ -65,6 +66,7 @@ export function StaffNewsPage({ csrf, onSessionExpired }: ContentPageProps) {
       setNotice('Новость удалена');
       await load();
     } catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось удалить новость');
     } finally { setBusy(false); }
   }
@@ -78,6 +80,7 @@ export function StaffNewsPage({ csrf, onSessionExpired }: ContentPageProps) {
       setNotice(`HoYoverse: добавлено ${result.created}, обновлено ${result.updated}`);
       await load();
     } catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось синхронизировать новости');
     } finally { setBusy(false); }
   }
@@ -96,7 +99,7 @@ export function StaffNewsPage({ csrf, onSessionExpired }: ContentPageProps) {
     <section className="staff-panel staff-news-list">{visible.length ? <div className="staff-table-wrap"><table className="staff-table"><thead><tr><th>Публикация</th><th>Статус</th><th>Дата</th><th><span className="sr-only">Действия</span></th></tr></thead><tbody>{visible.map(post => <tr key={post.id}>
       <td data-label="Публикация"><div className="staff-news-title-cell">{post.coverImage && <div className="staff-news-thumb"><SmoothImage src={post.coverImage} alt="" width={96} height={64} /></div>}<div><strong>{post.title}</strong><span>{post.summary}</span>{post.tags.length > 0 && <div className="staff-news-tags">{post.tags.map(tag => <span key={tag}>#{tag}</span>)}</div>}</div></div></td>
       <td data-label="Статус"><span className="staff-status" data-active={post.isPublished}>{post.isPublished ? 'Опубликована' : 'Черновик'}</span></td>
-      <td data-label="Дата">{post.publishedAt ? <time dateTime={post.publishedAt}>{dateFormatter.format(new Date(post.publishedAt))}</time> : 'Не публиковалась'}</td>
+      <td data-label="Дата">{post.publishedAt ? <time dateTime={post.publishedAt}>{formatDateSafe(post.publishedAt, dateFormatter, 'Не публиковалась')}</time> : 'Не публиковалась'}</td>
       <td data-label="Действия"><div className="staff-account-actions"><Link aria-label={`Изменить ${post.title}`} to={`/news/${post.id}/edit`}><HugeiconsIcon icon={PencilEdit01Icon} size={17} /></Link><button className="staff-danger-action" type="button" aria-label={`Удалить ${post.title}`} onClick={() => setDeleting(post)}><HugeiconsIcon icon={Delete02Icon} size={17} /></button></div></td>
     </tr>)}</tbody></table></div> : <p className="staff-empty">Новости по выбранным условиям не найдены.</p>}</section>
     {deleting && <ModalDialog label="Удалить новость" onClose={() => { if (!busy) setDeleting(null); }}><div className="staff-delete-dialog"><h2>Удалить «{deleting.title}»?</h2><p>Публикация исчезнет с сайта. Локальная обложка также будет удалена.</p><div className="staff-delete-actions"><button className="staff-secondary-button" disabled={busy} type="button" onClick={() => setDeleting(null)}>Отмена</button><button className="staff-danger-button" disabled={busy} type="button" onClick={() => void remove()}>Удалить новость</button></div></div></ModalDialog>}
@@ -109,20 +112,31 @@ export function StaffNewsEditor({ csrf, onSessionExpired }: ContentPageProps) {
   const navigate = useNavigate();
   const [post, setPost] = useState<StaffNews | null>(isNew ? emptyNews() : null);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
   const [content, setContent] = useState('');
 
   useEffect(() => {
-    if (isNew) return;
-    getStaffNews(id).then(result => {
+    if (isNew) {
+      setPost(emptyNews());
+      setContent('');
+      setError('');
+      return;
+    }
+    const controller = new AbortController();
+    setPost(null);
+    setError('');
+    getStaffNews(id, controller.signal).then(result => {
       setPost(result);
       setContent(result.content);
     }).catch((reason: unknown) => {
+      if (reason instanceof DOMException && reason.name === 'AbortError') return;
       if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось загрузить новость');
     });
-  }, [id, isNew, onSessionExpired]);
+    return () => controller.abort();
+  }, [id, isNew, attempt, onSessionExpired]);
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -134,15 +148,17 @@ export function StaffNewsEditor({ csrf, onSessionExpired }: ContentPageProps) {
       else await createStaffNews(csrf, form);
       navigate('/news');
     } catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось сохранить новость');
     } finally { setBusy(false); }
   }
 
-  if (!post && error) return <PageState kind="error" />;
+  if (!post && error) return <PageState kind="error" onRetry={() => setAttempt(value => value + 1)} />;
   if (!post) return <NewsSkeleton />;
+  const safeExternalUrl = safeExternalHref(post.externalUrl);
   return <div className="staff-content-page staff-news-editor-page">
     <header className="staff-page-heading"><div><span className="staff-kicker">Новости</span><h1>{isNew ? 'Новая публикация' : 'Редактирование'}</h1><p>Заполните текст для ленты и полной страницы новости.</p></div><Link className="staff-secondary-button" to="/news">К списку</Link></header>
-    {post.externalUrl && <p className="staff-auth-notice">Импортировано из HoYoverse. <a href={post.externalUrl} target="_blank" rel="noreferrer">Открыть оригинал</a></p>}
+    {safeExternalUrl && <p className="staff-auth-notice">Импортировано из HoYoverse. <a href={safeExternalUrl} target="_blank" rel="noopener noreferrer">Открыть оригинал</a></p>}
     {error && <p className="staff-inline-error" role="alert">{error}</p>}
     <form className="staff-panel staff-news-editor" onSubmit={save}>
       <div className="staff-editor-main">

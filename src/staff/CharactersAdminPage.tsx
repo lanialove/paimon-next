@@ -7,6 +7,7 @@ import { SmoothImage } from '../components/SmoothImage';
 import { StaffApiError } from './staffApi';
 import { DirectoryTabs } from './DirectoryTabs';
 import { StaffSearchSelect, type StaffSearchSelectOption } from './StaffSearchSelect';
+import { StaffConfirmDialog, type StaffConfirmState } from './StaffConfirmDialog';
 import {
   createStaffCharacter, deleteStaffCharacter, deleteStaffPosition,
   getStaffCharacter, getStaffCharacterOptions, getStaffCharacters, getStaffPositions,
@@ -21,6 +22,8 @@ const ownerName = (owner: { id: number; tag: string | null }) => owner.tag || `�
 export function CharactersAdminPage({ csrf, onSessionExpired }: PageProps) {
   const [data, setData] = useState<StaffCharacterPage>();
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [confirmState, setConfirmState] = useState<StaffConfirmState | null>(null);
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const requestQuery = params.toString();
@@ -43,24 +46,36 @@ export function CharactersAdminPage({ csrf, onSessionExpired }: PageProps) {
     if (key !== 'page') next.delete('page');
     setParams(next, { replace: key !== 'page' });
   };
-  const remove = async (character: StaffCharacterSummary) => {
-    if (!window.confirm(`Удалить карточку «${character.name}»?`)) return;
-    setError('');
-    try {
-      await deleteStaffCharacter(character.id, csrf);
-      if (data?.characters.length === 1 && data.page > 1) update('page', String(data.page - 1));
-      else await load();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Не удалось удалить карточку'); }
+  const remove = (character: StaffCharacterSummary) => {
+    setConfirmState({
+      title: `Удалить карточку «${character.name}»?`,
+      confirmLabel: 'Удалить карточку',
+      onConfirm: async () => {
+        setBusy(true);
+        setError('');
+        try {
+          await deleteStaffCharacter(character.id, csrf);
+          if (data?.characters.length === 1 && data.page > 1) update('page', String(data.page - 1));
+          else await load();
+        } catch (reason) {
+          if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
+          setError(reason instanceof Error ? reason.message : 'Не удалось удалить карточку');
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
   return <div className="staff-content-page"><DirectoryTabs />
     <header className="staff-page-heading"><div><span className="staff-kicker">Сообщество</span><h1>Карточки персонажей</h1><p>Пользовательские роли связаны с каноническим каталогом, но сохраняют владельца, имя, историю и фотографию.</p></div><Link className="button button-light" to="/characters/new"><HugeiconsIcon icon={Add01Icon} size={18} />Добавить карточку</Link></header>
     <div className="staff-filter-bar staff-panel"><div className="staff-filter-group staff-news-search"><label htmlFor="staff-characters-q">Поиск</label><input id="staff-characters-q" type="search" value={query} placeholder="Персонаж, владелец или игра" onChange={event => update('q', event.target.value)} /></div><div className="staff-filter-group"><label htmlFor="staff-characters-page-size">На странице</label><select id="staff-characters-page-size" value={params.get('page_size') ?? '25'} onChange={event => update('page_size', event.target.value)}>{[10, 25, 50, 100].map(value => <option key={value} value={value}>{value}</option>)}</select></div><span className="staff-filter-count">Найдено: {data?.total ?? 0}</span></div>
-    {error && <p className="staff-inline-error" role="alert">{error}<button onClick={() => void load()}>Повторить</button></p>}
+    {error && <p className="staff-inline-error" role="alert">{error}<button type="button" onClick={() => void load()}>Повторить</button></p>}
     {!data && !error ? <Skeleton height="30rem" /> : data ? <section className="staff-panel staff-catalog-list"><div className="staff-table-wrap"><table className="staff-table"><thead><tr><th>Персонаж</th><th>Владелец</th><th>Канонический</th><th>Должность</th><th>Статус</th><th><span className="sr-only">Действия</span></th></tr></thead><tbody>{data.characters.map(character => <tr key={character.id}>
-      <td data-label="Персонаж"><div className="staff-catalog-character">{character.photo && <SmoothImage src={character.photo} alt="" width={256} height={256} />}<div><strong>{character.name}</strong><span>{character.position || 'Без должности'}</span></div></div></td><td data-label="Владелец">{ownerName(character.owner)}</td><td data-label="Канонический">{character.gameName || character.catalogId || 'Не привязан'}</td><td data-label="Должность">{character.position || '—'}</td><td data-label="Статус">{character.isPrimary ? 'Основной' : 'Дополнительный'}</td><td data-label="Действия"><div className="staff-account-actions"><Link aria-label={`Изменить ${character.name}`} to={`/characters/${character.id}/edit`}><HugeiconsIcon icon={PencilEdit01Icon} size={17} /></Link><button className="staff-danger-action" aria-label={`Удалить ${character.name}`} onClick={() => void remove(character)}><HugeiconsIcon icon={Delete02Icon} size={17} /></button></div></td>
+      <td data-label="Персонаж"><div className="staff-catalog-character">{character.photo && <SmoothImage src={character.photo} alt="" width={256} height={256} />}<div><strong>{character.name}</strong><span>{character.position || 'Без должности'}</span></div></div></td><td data-label="Владелец">{ownerName(character.owner)}</td><td data-label="Канонический">{character.gameName || character.catalogId || 'Не привязан'}</td><td data-label="Должность">{character.position || '—'}</td><td data-label="Статус">{character.isPrimary ? 'Основной' : 'Дополнительный'}</td><td data-label="Действия"><div className="staff-account-actions"><Link aria-label={`Изменить ${character.name}`} to={`/characters/${character.id}/edit`}><HugeiconsIcon icon={PencilEdit01Icon} size={17} /></Link><button type="button" className="staff-danger-action" disabled={busy} aria-label={`Удалить ${character.name}`} onClick={() => remove(character)}><HugeiconsIcon icon={Delete02Icon} size={17} /></button></div></td>
     </tr>)}</tbody></table>{!data.characters.length && <p className="staff-empty">Карточки не найдены.</p>}</div>
-      {data.pages > 1 && <nav className="staff-pagination" aria-label="Страницы карточек"><button className="staff-secondary-button" disabled={data.page <= 1} onClick={() => update('page', String(data.page - 1))}>Назад</button><span>Страница {data.page} из {data.pages}</span><button className="staff-secondary-button" disabled={data.page >= data.pages} onClick={() => update('page', String(data.page + 1))}>Вперёд</button></nav>}
+      {data.pages > 1 && <nav className="staff-pagination" aria-label="Страницы карточек"><button type="button" className="staff-secondary-button" disabled={data.page <= 1} onClick={() => update('page', String(data.page - 1))}>Назад</button><span>Страница {data.page} из {data.pages}</span><button type="button" className="staff-secondary-button" disabled={data.page >= data.pages} onClick={() => update('page', String(data.page + 1))}>Вперёд</button></nav>}
     </section> : null}
+    <StaffConfirmDialog state={confirmState} busy={busy} onClose={() => setConfirmState(null)} />
   </div>;
 }
 
@@ -88,22 +103,27 @@ export function CharacterEditor({ csrf, onSessionExpired }: PageProps) {
   const [removePhoto, setRemovePhoto] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setError('');
     try {
       if (isNew) {
-        const data = await getStaffCharacterOptions();
+        const data = await getStaffCharacterOptions(signal);
         setOptions(data); setForm(blankCharacter(data)); setSelectedCatalog(undefined);
       } else {
-        const data = await getStaffCharacter(characterId);
+        const data = await getStaffCharacter(characterId, signal);
         setOptions(data); setForm(data.character); setSelectedCatalog(data.catalog[0] ? catalogSelectOption(data.catalog[0]) : undefined);
       }
     } catch (reason) {
+      if (reason instanceof DOMException && reason.name === 'AbortError') return;
       if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось загрузить карточку');
     }
   }, [characterId, isNew, onSessionExpired]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
   const loadCatalogOptions = useCallback(async (search: string, signal: AbortSignal) => {
     const result = await searchStaffCatalogOptions(search, signal);
     return result.options.map(catalogSelectOption);
@@ -129,10 +149,13 @@ export function CharacterEditor({ csrf, onSessionExpired }: PageProps) {
         await updateStaffCharacter(characterId, payload, csrf);
       }
       navigate('/characters');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Не удалось сохранить карточку'); }
+    } catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
+      setError(reason instanceof Error ? reason.message : 'Не удалось сохранить карточку');
+    }
     finally { setBusy(false); }
   };
-  if (!options || !form) return <div className="staff-content-page"><DirectoryTabs />{error ? <p className="staff-inline-error">{error}</p> : <Skeleton height="34rem" />}</div>;
+  if (!options || !form) return <div className="staff-content-page"><DirectoryTabs />{error ? <p className="staff-inline-error" role="alert">{error}<button type="button" onClick={() => void load()}>Повторить</button></p> : <Skeleton height="34rem" />}</div>;
   return <div className="staff-content-page"><DirectoryTabs />
     <header className="staff-page-heading"><div><span className="staff-kicker">Карточки персонажей</span><h1>{isNew ? 'Новая карточка' : form.name}</h1><p>Игровые свойства и день рождения наследуются из канонического каталога.</p></div><Link className="staff-secondary-button" to="/characters"><HugeiconsIcon icon={ArrowLeft01Icon} size={16} />К карточкам</Link></header>
     {error && <p className="staff-inline-error" role="alert">{error}</p>}
@@ -175,7 +198,9 @@ export function PositionsAdminPage({ csrf, onSessionExpired }: PageProps) {
   const [editing, setEditing] = useState<StaffPosition | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [confirmState, setConfirmState] = useState<StaffConfirmState | null>(null);
   const load = useCallback(async () => {
+    setError('');
     try { setPositions(await getStaffPositions()); } catch (reason) {
       if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось загрузить должности');
@@ -186,18 +211,31 @@ export function PositionsAdminPage({ csrf, onSessionExpired }: PageProps) {
     event.preventDefault();
     setBusy(true); setError('');
     try { await saveStaffPosition(name, csrf, editing?.id); setName(''); setEditing(null); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Не удалось сохранить должность'); }
+    catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
+      setError(reason instanceof Error ? reason.message : 'Не удалось сохранить должность');
+    }
     finally { setBusy(false); }
   };
-  const remove = async (position: StaffPosition) => {
-    if (!window.confirm(`Удалить должность «${position.name}»? Она будет снята с карточек.`)) return;
-    setBusy(true); setError('');
-    try { await deleteStaffPosition(position.id, csrf); await load(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Не удалось удалить должность'); }
-    finally { setBusy(false); }
+  const remove = (position: StaffPosition) => {
+    setConfirmState({
+      title: `Удалить должность «${position.name}»?`,
+      description: 'Она будет снята с карточек персонажей.',
+      confirmLabel: 'Удалить должность',
+      onConfirm: async () => {
+        setBusy(true); setError('');
+        try { await deleteStaffPosition(position.id, csrf); await load(); }
+        catch (reason) {
+          if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
+          setError(reason instanceof Error ? reason.message : 'Не удалось удалить должность');
+        }
+        finally { setBusy(false); }
+      },
+    });
   };
-  return <div className="staff-content-page"><DirectoryTabs /><header className="staff-page-heading"><div><span className="staff-kicker">Справочники</span><h1>Должности</h1><p>Единый список должностей для пользовательских карточек персонажей.</p></div></header>{error && <p className="staff-inline-error">{error}</p>}
+  return <div className="staff-content-page"><DirectoryTabs /><header className="staff-page-heading"><div><span className="staff-kicker">Справочники</span><h1>Должности</h1><p>Единый список должностей для пользовательских карточек персонажей.</p></div></header>{error && <p className="staff-inline-error" role="alert">{error}<button type="button" onClick={() => void load()}>Повторить</button></p>}
     <section className="staff-panel staff-directory-section"><form className="staff-inline-form" onSubmit={save}><label>{editing ? 'Изменить должность' : 'Новая должность'}<input required maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label><button className="button button-light" disabled={busy}>{editing ? 'Сохранить' : 'Добавить'}</button>{editing && <button className="staff-secondary-button" type="button" onClick={() => { setEditing(null); setName(''); }}>Отмена</button>}</form></section>
-    {!positions ? <Skeleton height="20rem" /> : <section className="staff-panel staff-catalog-list"><div className="staff-table-wrap"><table className="staff-table"><thead><tr><th>Название</th><th><span className="sr-only">Действия</span></th></tr></thead><tbody>{positions.map(position => <tr key={position.id}><td data-label="Название"><strong className="staff-action-name">{position.name}</strong></td><td data-label="Действия"><div className="staff-account-actions"><button aria-label={`Изменить ${position.name}`} onClick={() => { setEditing(position); setName(position.name); }}><HugeiconsIcon icon={PencilEdit01Icon} size={17} /></button><button className="staff-danger-action" aria-label={`Удалить ${position.name}`} onClick={() => void remove(position)}><HugeiconsIcon icon={Delete02Icon} size={17} /></button></div></td></tr>)}</tbody></table>{!positions.length && <p className="staff-empty">Должностей пока нет.</p>}</div></section>}
+    {!positions && !error ? <Skeleton height="20rem" /> : positions ? <section className="staff-panel staff-catalog-list"><div className="staff-table-wrap"><table className="staff-table"><thead><tr><th>Название</th><th><span className="sr-only">Действия</span></th></tr></thead><tbody>{positions.map(position => <tr key={position.id}><td data-label="Название"><strong className="staff-action-name">{position.name}</strong></td><td data-label="Действия"><div className="staff-account-actions"><button type="button" aria-label={`Изменить ${position.name}`} onClick={() => { setEditing(position); setName(position.name); }}><HugeiconsIcon icon={PencilEdit01Icon} size={17} /></button><button type="button" className="staff-danger-action" disabled={busy} aria-label={`Удалить ${position.name}`} onClick={() => remove(position)}><HugeiconsIcon icon={Delete02Icon} size={17} /></button></div></td></tr>)}</tbody></table>{!positions.length && <p className="staff-empty">Должностей пока нет.</p>}</div></section> : null}
+    <StaffConfirmDialog state={confirmState} busy={busy} onClose={() => setConfirmState(null)} />
   </div>;
 }

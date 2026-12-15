@@ -40,6 +40,7 @@ export function AccountPage() {
   const reduced = useReducedMotion();
   const { session, failed, refresh, setSession } = useAccountSession();
   const [preauth, setPreauth] = useState('');
+  const [preauthAttempt, setPreauthAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -62,12 +63,13 @@ export function AccountPage() {
   }, []);
   useEffect(() => {
     if (!session || session.authenticated || preauth || failed || preauthRequest.current) return;
+    setError('');
     preauthRequest.current = createPreauth()
       .then(token => setPreauth(token.preauthToken))
-      .catch(() => setError('Не удалось подготовить вход. Обновите страницу и повторите попытку.'))
+      .catch(() => setError('Не удалось подготовить вход. Повторите попытку.'))
       .finally(() => { preauthRequest.current = null; });
     void preauthRequest.current;
-  }, [session, preauth, failed]);
+  }, [session, preauth, failed, preauthAttempt]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -94,7 +96,10 @@ export function AccountPage() {
       </motion.header>
       <motion.section className="account-auth-panel card-surface" {...detailHeroReveal(reduced, 0.08)}>
         <AnimatePresence initial={false}>
-          {error && <motion.p key="error" className="account-error" role="alert" {...popoverMotion(reduced, -6)}>{error}</motion.p>}
+          {error && <motion.p key="error" className="account-error" role="alert" {...popoverMotion(reduced, -6)}>
+            {error}
+            {!preauth && <> <button className="account-text-button" type="button" onClick={() => setPreauthAttempt(value => value + 1)}>Повторить</button></>}
+          </motion.p>}
           {notice && <motion.p key="notice" className="account-success" role="status" {...popoverMotion(reduced, -6)}>{notice}</motion.p>}
         </AnimatePresence>
         <AnimatePresence mode="wait" initial={false}>
@@ -190,7 +195,6 @@ export function AccountPage() {
   }
 
   const { user, methods, csrfToken } = session;
-  const wishesHref = legacyHref('/wishes');
   const editorHref = legacyHref('/tierlists/mine');
   return <main id="main" className="inner-page account-page">
     <motion.header className="account-heading" {...pageHeroReveal(reduced, 0)}>
@@ -205,7 +209,7 @@ export function AccountPage() {
     <motion.div className="account-quick-links" {...toolbarReveal(reduced, 0.08)}>
       <MotionLink className="button button-light" to={`/users/${user.slug}`} data-motion-control="" {...tapMotion(reduced)}>Мой профиль</MotionLink>
       {editorHref && <motion.a className="button account-secondary-action" href={editorHref} data-motion-control="" {...tapMotion(reduced)}>Мои тирлисты</motion.a>}
-      {wishesHref && <motion.a className="button account-secondary-action" href={wishesHref} data-motion-control="" {...tapMotion(reduced)}>Молитвы</motion.a>}
+      <MotionLink className="button account-secondary-action" to="/wishes" data-motion-control="" {...tapMotion(reduced)}>Молитвы</MotionLink>
     </motion.div>
     <motion.section className="account-settings-grid" {...detailSectionReveal(reduced, 0.12)}>
       <details className="account-settings-panel card-surface">
@@ -216,8 +220,8 @@ export function AccountPage() {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
           void run(async () => {
-            const result = await setAccountPassword(csrfToken, String(data.get('login')),
-              String(data.get('newPassword')), String(data.get('confirmPassword')), String(data.get('currentPassword')));
+            const result = await setAccountPassword(csrfToken, String(data.get('login') ?? ''),
+              String(data.get('newPassword') ?? ''), String(data.get('confirmPassword') ?? ''), String(data.get('currentPassword') ?? ''));
             setSession(result.session);
             setNotice('Пароль сохранён.');
           });
