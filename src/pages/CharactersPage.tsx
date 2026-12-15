@@ -80,7 +80,6 @@ import './characters.css';
 
 const MotionLink = motion.create(Link);
 const characterCardVariants = cardHoverVariants(-4);
-const characterMediaCardVariants = cardHoverVariants(-3);
 const characterImageVariants = mediaZoomVariants(1.045);
 const mediaThumbVariants = mediaZoomVariants(1.04);
 
@@ -186,13 +185,10 @@ function CharacterMediaCard({
     <motion.li {...cardReveal(reduced, index, 4)}>
       <MotionLink
         to={'/media/' + encodeURIComponent(item.id)}
-        className="character-media-card card-surface"
-        ref={measureCard}
+        className="character-media-card"
         initial="rest"
         whileHover={reduced ? undefined : 'hover'}
-        whileTap={reduced ? undefined : 'tap'}
-        variants={characterMediaCardVariants}
-        transition={CARD_SPRING}
+        whileTap={reduced ? undefined : { scale: 0.99 }}
         {...hoverProps}
       >
         <span className="character-media-preview">
@@ -244,11 +240,7 @@ function CatalogSkeleton() {
       <ul className="canonical-grid" aria-hidden="true">
         {Array.from({ length: 12 }, (_, index) => (
           <li key={index} className="canonical-card canonical-card-skeleton card-surface">
-            <Skeleton className="canonical-card-image" aspectRatio="1 / 1.12" />
-            <span className="canonical-card-copy">
-              <Skeleton width="68%" height="1.05rem" />
-              <Skeleton width="44%" height="0.82rem" />
-            </span>
+            <Skeleton className="canonical-card-image" aspectRatio="3 / 4" />
           </li>
         ))}
       </ul>
@@ -683,19 +675,16 @@ function DetailSkeleton() {
   return (
     <div className="character-detail-skeleton" aria-busy="true">
       <span className="sr-only" role="status">Загружаем персонажа…</span>
-      <div className="character-hero card-surface" aria-hidden="true">
+      <div className="character-hero" aria-hidden="true">
         <Skeleton className="character-hero-skeleton-media" aspectRatio="1" />
         <div className="character-hero-skeleton-copy">
           <Skeleton width="36%" height="0.9rem" />
           <Skeleton width="72%" height="3.2rem" />
-          <div className="character-hero-skeleton-chips">
-            <Skeleton width="6.5rem" height="2rem" />
-            <Skeleton width="4.5rem" height="2rem" />
-          </div>
+          <Skeleton width="45%" height="1.1rem" />
           <div className="character-hero-skeleton-facts">
-            <Skeleton width="100%" height="3.5rem" />
-            <Skeleton width="100%" height="3.5rem" />
-            <Skeleton width="100%" height="3.5rem" />
+            <Skeleton width="100%" height="2.6rem" />
+            <Skeleton width="100%" height="2.6rem" />
+            <Skeleton width="100%" height="2.6rem" />
           </div>
         </div>
       </div>
@@ -723,8 +712,7 @@ function CanonicalOwnerCard({
   const { hoverProps, nudgeAnimate } = useHoverNudge(reduced, 3);
   return (
     <motion.li
-      className="character-owner-card card-surface"
-      ref={measureCard}
+      className="character-owner-entry"
       {...cardReveal(reduced, index, 2)}
     >
       {owner.characterHref && (
@@ -737,7 +725,7 @@ function CanonicalOwnerCard({
             <span className="character-role-kicker">
               <small>Карточка роли</small>
               {owner.isPrimary && (
-                <span className="character-primary-pill">
+                <span className="character-primary-label">
                   <HugeiconsIcon icon={StarIcon} size={12} aria-hidden="true" />
                   Основная
                 </span>
@@ -751,7 +739,7 @@ function CanonicalOwnerCard({
         </MotionLink>
       )}
       <Link to={owner.href} className="character-player-link">
-        <HugeiconsIcon icon={UserCircleIcon} size={17} aria-hidden="true" />
+        <HugeiconsIcon icon={UserCircleIcon} size={16} aria-hidden="true" />
         <span>{owner.name}</span>
       </Link>
     </motion.li>
@@ -779,14 +767,14 @@ function CanonicalDetails({ character }: { character: CanonicalCharacterDetails 
 
   return (
     <>
-      <header className="character-hero card-surface" ref={measureCard}>
+      <header className="character-hero">
         <motion.div className="character-hero-media" {...detailPortraitReveal(reduced)}>
           <CharacterImage character={character} large priority />
         </motion.div>
         <div className="character-hero-copy">
           <motion.div className="character-kicker-row" {...detailHeroReveal(reduced, 0.04)}>
             <span className="character-eyebrow">Канонический персонаж</span>
-            <span className="character-game-pill">
+            <span className="character-game-inline">
               <GameMark name={gameName} />
               <span>{gameName}</span>
             </span>
@@ -795,7 +783,7 @@ function CanonicalDetails({ character }: { character: CanonicalCharacterDetails 
           {(element || character.rarity != null || character.availability !== 'playable') && (
             <motion.div className="character-attr-row" {...detailHeroReveal(reduced, 0.11)}>
               {element && (
-                <span className="character-attr-chip">
+                <span className="character-attr-item">
                   {element.id !== 'other' && (
                     <CharacterElementIcon game={character.game} element={element} decorative className="character-attr-element" />
                   )}
@@ -803,13 +791,13 @@ function CanonicalDetails({ character }: { character: CanonicalCharacterDetails 
                 </span>
               )}
               {character.rarity != null && (
-                <span className="character-attr-chip character-attr-rarity">
+                <span className="character-attr-item character-attr-rarity">
                   <HugeiconsIcon icon={StarIcon} size={14} aria-hidden="true" />
                   <span>{`${character.rarity}★`}</span>
                 </span>
               )}
               {character.availability !== 'playable' && (
-                <span className="character-attr-chip character-attr-status">
+                <span className="character-attr-item character-attr-status">
                   {AVAILABILITY_LABELS[character.availability]}
                 </span>
               )}
@@ -847,12 +835,7 @@ function CanonicalDetails({ character }: { character: CanonicalCharacterDetails 
               ))}
             </ul>
           ) : (
-            <InlineState
-              kind="empty"
-              compact
-              title="Пока никто не выбрал этого персонажа"
-              description="Когда участник сообщества привяжет игровую роль, она появится в этом списке."
-            />
+            <p className="character-empty-note">Пока никто не выбрал этого персонажа.</p>
           )}
         </motion.section>
         <CharacterTags tags={character.tags} />
@@ -886,7 +869,7 @@ function PlayerCardDetails({ character }: { character: PlayerCharacterCard }) {
 
   return (
     <>
-      <header className="role-hero card-surface" ref={measureCard}>
+      <header className="role-hero">
         <motion.div className="role-hero-media" {...detailPortraitReveal(reduced)}>
           <CharacterImage character={{ name: character.name, image: character.photo ?? '' }} large rolePhoto priority />
         </motion.div>
@@ -894,7 +877,7 @@ function PlayerCardDetails({ character }: { character: PlayerCharacterCard }) {
           <motion.div className="character-kicker-row" {...detailHeroReveal(reduced, 0.04)}>
             <span className="character-eyebrow">Роль участника</span>
             {character.isPrimary && (
-              <span className="role-primary-badge">
+              <span className="role-primary-label">
                 <HugeiconsIcon icon={StarIcon} size={13} aria-hidden="true" />
                 <span>Основная роль</span>
               </span>
@@ -902,11 +885,11 @@ function PlayerCardDetails({ character }: { character: PlayerCharacterCard }) {
           </motion.div>
           <motion.h1 {...detailHeroReveal(reduced, 0.08)}>{character.name}</motion.h1>
           <motion.div className="role-owner-row" {...detailHeroReveal(reduced, 0.11)}>
-            <Link to={character.owner.href} className="role-owner-pill">
+            <Link to={character.owner.href} className="role-owner-link">
               <HugeiconsIcon icon={UserCircleIcon} size={18} aria-hidden="true" />
               <span className="role-owner-label">Владелец</span>
               <strong>{character.owner.name}</strong>
-              <HugeiconsIcon icon={ArrowRight01Icon} size={16} aria-hidden="true" />
+              <HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
             </Link>
           </motion.div>
           {character.description && (

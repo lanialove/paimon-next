@@ -9,7 +9,7 @@
 .characters-page h2 {
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-heading);
-  color: var(--text);
+  color: var(--heading);
 }
 
 .canonical-catalog {
@@ -31,14 +31,14 @@
   gap: 0.95rem;
   min-height: 3.3rem;
   padding: 0 1.2rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-pill);
   background: var(--surface);
-  transition: border-color var(--duration-base) var(--ease-out), background-color var(--duration-base) var(--ease-out);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .canonical-search-field:focus-within {
-  border-color: var(--accent-soft);
+  border-color: var(--accent-line);
   background: var(--surface-raised);
 }
 
@@ -53,7 +53,7 @@
   border: 0;
   padding: 0;
   background: transparent;
-  color: var(--text);
+  color: var(--heading);
   font: inherit;
   font-size: 1rem;
   outline: none;
@@ -71,15 +71,15 @@
   height: 2rem;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--surface-overlay);
-  color: var(--text-soft);
+  background: var(--surface-raised);
+  color: var(--muted);
   cursor: pointer;
-  transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+  transition: color 150ms ease, background-color 150ms ease;
 }
 
 .canonical-search-field button:hover {
-  color: var(--text);
-  background: var(--surface-strong);
+  color: var(--heading);
+  background: var(--hover);
 }
 
 .canonical-filters {
@@ -107,20 +107,20 @@
   gap: 0.4rem;
   min-height: 2.35rem;
   padding: 0 0.88rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--text-soft);
+  color: var(--muted);
   font-size: 0.875rem;
   font-weight: var(--weight-medium);
   cursor: pointer;
-  transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
 }
 
 .canonical-reset:hover {
-  border-color: var(--border-strong);
+  border-color: var(--line-strong);
   background: var(--surface);
-  color: var(--text);
+  color: var(--heading);
 }
 
 .canonical-element-option-icon {
@@ -134,7 +134,7 @@
 
 .canonical-divider {
   border: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
   margin: 1.5rem 0 1.8rem;
   transform-origin: left center;
 }
@@ -146,7 +146,7 @@
 
 .canonical-game-heading {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 0.9rem;
   margin-bottom: 1.15rem;
@@ -169,7 +169,7 @@
   overflow: hidden;
   flex: none;
   background: var(--surface-raised);
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline-strong);
 }
 
 .canonical-game-heading .calendar-menu-avatar img {
@@ -188,12 +188,8 @@
 
 .canonical-game-count {
   flex: none;
-  padding: 0.24rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--text-muted);
-  font-size: 0.78rem;
+  color: var(--muted);
+  font-size: 0.88rem;
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
@@ -206,45 +202,31 @@
   padding: 0;
 }
 
+/* Full-bleed portrait cards: pure optical darkening over bottom edge, zero gray bottom box */
 .canonical-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+  display: block;
+  aspect-ratio: 3 / 4;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--card-radius, var(--radius-lg));
   corner-shape: squircle;
-  background: var(--surface);
+  background: var(--bg);
   color: var(--text);
   text-decoration: none;
-  transition: border-color var(--duration-base) var(--ease-out), background-color var(--duration-base) var(--ease-out);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .canonical-card:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-raised);
+  border-color: var(--hairline-hover);
 }
 
 .canonical-card-stage {
   position: relative;
   display: block;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 34%, oklch(1 0 0 / 0.045), transparent 72%);
-}
-
-.canonical-card-stage::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 44%;
-  pointer-events: none;
-  background: linear-gradient(180deg, transparent 0%, var(--surface) 100%);
-  transition: background-color var(--duration-base) var(--ease-out);
-}
-
-.canonical-card:hover .canonical-card-stage::after {
-  background: linear-gradient(180deg, transparent 0%, var(--surface-raised) 100%);
 }
 
 .canonical-card-image {
@@ -252,7 +234,7 @@
   display: grid;
   place-items: center;
   width: 100%;
-  aspect-ratio: 1 / 1.12;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -288,9 +270,9 @@
   justify-content: center;
   width: 1.75rem;
   height: 1.75rem;
-  border: 1px solid oklch(1 0 0 / 0.12);
+  border: 1px solid oklch(1 0 0 / 0.14);
   border-radius: var(--radius-pill);
-  background: oklch(0.14 0.01 255 / 0.72);
+  background: oklch(0.1 0.008 255 / 0.68);
   backdrop-filter: blur(8px);
 }
 
@@ -303,10 +285,10 @@
   display: inline-flex;
   align-items: center;
   padding: 0.2rem 0.55rem;
-  border: 1px solid var(--accent-soft);
+  border: 1px solid var(--accent-line);
   border-radius: var(--radius-pill);
-  background: oklch(0.16 0.02 255 / 0.8);
-  color: var(--accent);
+  background: oklch(0.1 0.015 255 / 0.78);
+  color: var(--accent-bright);
   font-size: 0.69rem;
   font-weight: var(--weight-semibold);
   letter-spacing: 0.04em;
@@ -319,27 +301,35 @@
   place-items: center;
   width: 100%;
   height: 100%;
-  color: var(--text-muted);
+  color: var(--muted);
   font-family: var(--display);
   font-size: clamp(2.1rem, 4vw, 3rem);
   font-weight: var(--weight-regular);
-  background: radial-gradient(circle at 50% 38%, oklch(1 0 0 / 0.05), transparent 68%);
+  background: radial-gradient(circle at 50% 38%, oklch(1 0 0 / 0.045), transparent 68%);
 }
 
 .canonical-card-copy {
-  position: relative;
+  position: absolute;
+  inset: auto 0 0 0;
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: 0.28rem;
-  padding: 0.35rem 0.85rem 0.85rem;
+  gap: 0.25rem;
+  padding: 3.35rem 0.85rem 0.8rem;
+  background: linear-gradient(
+    to top,
+    oklch(0.02 0.004 260 / 0.90) 0%,
+    oklch(0.02 0.004 260 / 0.62) 48%,
+    transparent 100%
+  );
+  text-shadow: 0 1px 10px oklch(0 0 0 / 0.85);
 }
 
 .canonical-card-copy strong {
-  color: var(--text);
-  font-size: 0.96rem;
+  color: var(--heading);
+  font-size: 0.98rem;
   font-weight: var(--weight-semibold);
-  line-height: 1.26;
+  line-height: 1.24;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -349,16 +339,16 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.32rem 0.65rem;
-  min-height: 1.2rem;
-  color: var(--text-muted);
+  gap: 0.28rem 0.65rem;
+  min-height: 1.15rem;
+  color: var(--text);
   font-size: 0.77rem;
-  line-height: 1.3;
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
 
 .canonical-rarity {
-  color: var(--accent);
+  color: var(--accent-bright);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.01em;
 }
@@ -367,11 +357,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.28rem;
-  color: var(--text-soft);
+  color: var(--text);
 }
 
 .canonical-birthday svg {
-  color: var(--text-muted);
+  color: var(--muted);
   flex: none;
 }
 
@@ -407,7 +397,7 @@
 .canonical-message-actions button {
   min-height: 2.55rem;
   padding: 0 1.05rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text);
@@ -415,14 +405,15 @@
   font-size: 0.9rem;
   font-weight: var(--weight-medium);
   cursor: pointer;
-  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .canonical-message-actions button:hover {
-  border-color: var(--border-strong);
+  border-color: var(--line-strong);
   background: var(--surface-raised);
 }
 
+/* Detail Pages (/characters/:id and /character-cards/:id) — Open editorial negative space */
 .character-detail-page {
   max-width: var(--wide);
 }
@@ -437,20 +428,20 @@
   gap: 0.48rem;
   min-height: 2.75rem;
   padding: 0 1.08rem 0 0.88rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
   background: var(--surface-raised);
-  color: var(--text-soft);
+  color: var(--text);
   text-decoration: none;
   font-size: 0.92rem;
   font-weight: var(--weight-medium);
-  transition: border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
 }
 
 .character-back:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-overlay);
-  color: var(--text);
+  border-color: var(--hairline-hover);
+  background: var(--hover);
+  color: var(--heading);
 }
 
 .character-icon-nudge {
@@ -462,16 +453,12 @@
 
 .character-hero,
 .role-hero {
-  --card-radius: var(--radius-lg);
   display: grid;
-  grid-template-columns: minmax(15rem, 21.5rem) minmax(0, 1fr);
-  gap: clamp(1.5rem, 3.6vw, 3rem);
+  grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr);
+  gap: clamp(1.75rem, 4.2vw, 3.75rem);
   align-items: center;
-  padding: clamp(1.35rem, 3.2vw, 2.35rem);
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius);
-  corner-shape: squircle;
-  background: var(--surface);
+  padding-bottom: clamp(2rem, 4vw, 3rem);
+  border-bottom: 1px solid var(--line);
 }
 
 .character-hero-media,
@@ -489,16 +476,6 @@
   overflow: hidden;
   border-radius: var(--radius-md);
   corner-shape: squircle;
-  background: radial-gradient(circle at 50% 42%, oklch(1 0 0 / 0.055), transparent 72%);
-}
-
-.canonical-detail-image::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0 0;
-  height: 28%;
-  pointer-events: none;
-  background: linear-gradient(180deg, transparent 0%, var(--surface) 100%);
 }
 
 .canonical-detail-image img {
@@ -515,10 +492,9 @@
   width: 100%;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   corner-shape: squircle;
-  background: var(--surface-overlay);
+  background: var(--surface);
 }
 
 .role-detail-image img {
@@ -530,7 +506,7 @@
 
 .character-hero-copy {
   display: grid;
-  gap: 0.95rem;
+  gap: 1.05rem;
   min-width: 0;
   align-content: center;
 }
@@ -539,103 +515,91 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.55rem 0.85rem;
+  gap: 0.45rem 1.1rem;
 }
 
 .character-eyebrow {
-  color: var(--accent);
+  color: var(--accent-bright);
   font-size: 0.78rem;
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-kicker);
   text-transform: uppercase;
 }
 
-.character-game-pill {
+.character-game-inline {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.24rem 0.72rem 0.24rem 0.34rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--text-soft);
-  font-size: 0.82rem;
+  color: var(--text);
+  font-size: 0.88rem;
   font-weight: var(--weight-medium);
 }
 
-.character-game-pill .calendar-menu-avatar {
+.character-game-inline .calendar-menu-avatar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.3rem;
+  height: 1.3rem;
   border-radius: var(--radius-pill);
   overflow: hidden;
   flex: none;
 }
 
-.character-game-pill .calendar-menu-avatar img {
+.character-game-inline .calendar-menu-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.role-primary-badge {
+.role-primary-label {
   display: inline-flex;
   align-items: center;
   gap: 0.34rem;
-  padding: 0.24rem 0.68rem;
-  border: 1px solid var(--accent-soft);
-  border-radius: var(--radius-pill);
-  background: var(--accent-dim);
-  color: var(--accent);
+  color: var(--accent-bright);
   font-size: 0.78rem;
   font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .character-hero-copy h1 {
   font-family: var(--display);
-  font-size: clamp(2.15rem, 4.4vw, 3.35rem);
+  font-size: clamp(2.25rem, 4.6vw, 3.65rem);
   font-weight: var(--weight-regular);
   letter-spacing: var(--tracking-display);
   line-height: var(--leading-tight);
-  color: var(--text);
+  color: var(--heading);
 }
 
 .character-attr-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.45rem 1.35rem;
 }
 
-.character-attr-chip {
+.character-attr-item {
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
-  min-height: 2.1rem;
-  padding: 0 0.78rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--text-soft);
-  font-size: 0.84rem;
+  color: var(--text);
+  font-size: 0.92rem;
   font-weight: var(--weight-medium);
 }
 
 .character-attr-element {
-  width: 1.12rem;
-  height: 1.12rem;
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
 .character-attr-rarity {
-  color: var(--accent);
-  border-color: var(--accent-soft);
-  background: var(--accent-dim);
+  color: var(--accent-bright);
 }
 
 .character-attr-status {
-  color: var(--text);
+  color: var(--heading);
 }
 
 .role-owner-row {
@@ -643,73 +607,63 @@
   flex-wrap: wrap;
 }
 
-.role-owner-pill {
+.role-owner-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 2.55rem;
-  padding: 0 0.9rem 0 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--text-soft);
-  text-decoration: none;
-  font-size: 0.9rem;
-  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
-}
-
-.role-owner-pill:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-overlay);
+  gap: 0.48rem;
   color: var(--text);
+  text-decoration: none;
+  font-size: 0.94rem;
+  transition: color 150ms ease;
 }
 
-.role-owner-pill svg:first-child {
+.role-owner-link:hover {
+  color: var(--heading);
+}
+
+.role-owner-link svg:first-child {
   color: var(--accent);
 }
 
 .role-owner-label {
-  color: var(--text-muted);
-  font-size: 0.82rem;
+  color: var(--muted);
 }
 
-.role-owner-pill strong {
-  color: var(--text);
+.role-owner-link strong {
+  color: var(--heading);
   font-weight: var(--weight-semibold);
 }
 
 .role-story {
   max-width: var(--measure);
-  color: var(--text-soft);
+  color: var(--text);
   font-size: 0.98rem;
   line-height: var(--leading-relaxed);
   white-space: pre-line;
 }
 
+/* Open editorial key-value facts with top hairlines only */
 .character-facts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
-  gap: 0.65rem;
-  margin-top: 0.2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 2.25rem;
+  margin-top: 0.35rem;
 }
 
 .character-fact {
   display: grid;
-  gap: 0.22rem;
+  gap: 0.24rem;
   align-content: start;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  corner-shape: squircle;
-  background: var(--surface-raised);
+  padding-top: 0.72rem;
+  border-top: 1px solid var(--line);
 }
 
 .character-fact dt {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  color: var(--text-muted);
-  font-size: 0.78rem;
+  gap: 0.36rem;
+  color: var(--muted);
+  font-size: 0.8rem;
   font-weight: var(--weight-medium);
 }
 
@@ -720,10 +674,10 @@
 
 .character-fact dd {
   margin: 0;
-  color: var(--text);
-  font-size: 0.94rem;
+  color: var(--heading);
+  font-size: 0.95rem;
   font-weight: var(--weight-medium);
-  line-height: 1.38;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -731,53 +685,54 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.65rem;
-  margin-top: 0.25rem;
+  margin-top: 0.35rem;
 }
 
 .character-action {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.7rem;
+  min-height: 2.65rem;
   padding: 0 1.05rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--text);
+  background: transparent;
+  color: var(--heading);
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: var(--weight-medium);
-  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
 
 .character-action:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-overlay);
+  border-color: var(--line-strong);
+  background: var(--tint);
 }
 
 .character-action-primary {
-  border-color: var(--accent-soft);
-  background: var(--accent-dim);
-  color: var(--accent);
+  border-color: var(--accent-line);
+  color: var(--accent-bright);
 }
 
 .character-action-primary:hover {
   border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--text);
+  background: var(--accent-wash);
+  color: var(--heading);
 }
 
 .character-detail-content {
   display: grid;
-  gap: clamp(2rem, 4vw, 3rem);
-  margin-top: clamp(2rem, 4vw, 3rem);
+  gap: clamp(2.5rem, 4.5vw, 3.5rem);
+  margin-top: clamp(2.25rem, 4.5vw, 3.5rem);
 }
 
 .character-section-head {
   display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  margin-bottom: 1rem;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 1.1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .character-section-head h2 {
@@ -786,60 +741,57 @@
 }
 
 .character-section-count {
-  padding: 0.16rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--text-muted);
-  font-size: 0.78rem;
+  color: var(--muted);
+  font-size: 0.88rem;
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
 
+.character-empty-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: var(--leading-normal);
+}
+
+/* Owners list — open hairline entries without card-in-card wrapping */
 .character-owner-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
-  gap: 0.85rem;
+  gap: 1rem 2.25rem;
   list-style: none;
   padding: 0;
 }
 
-.character-owner-card {
+.character-owner-entry {
   display: grid;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius, var(--radius-lg));
-  corner-shape: squircle;
-  background: var(--surface);
-  overflow: hidden;
-  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
-}
-
-.character-owner-card:hover {
-  border-color: var(--border-strong);
+  gap: 0.35rem;
+  padding-bottom: 0.95rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .character-role-link,
 .character-player-link {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.92rem 1.08rem;
-  color: var(--text);
+  gap: 0.55rem;
+  color: var(--heading);
   text-decoration: none;
-  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+  transition: color 150ms ease;
 }
 
 .character-role-link {
   justify-content: space-between;
+  padding: 0.2rem 0;
 }
 
-.character-role-link:hover {
-  background: var(--surface-raised);
+.character-role-link:hover strong {
+  color: var(--accent-bright);
 }
 
 .character-role-copy {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.16rem;
   min-width: 0;
 }
 
@@ -847,46 +799,41 @@
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: 0.5rem;
 }
 
 .character-role-kicker small {
-  color: var(--text-muted);
-  font-size: 0.75rem;
+  color: var(--muted);
+  font-size: 0.76rem;
 }
 
-.character-primary-pill {
+.character-primary-label {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.1rem 0.46rem;
-  border-radius: var(--radius-pill);
-  background: var(--accent-dim);
-  color: var(--accent);
-  font-size: 0.7rem;
+  color: var(--accent-bright);
+  font-size: 0.74rem;
   font-weight: var(--weight-semibold);
 }
 
 .character-role-copy strong {
-  color: var(--text);
-  font-size: 1rem;
+  color: var(--heading);
+  font-size: 1.04rem;
   font-weight: var(--weight-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color 150ms ease;
 }
 
 .character-player-link {
-  border-top: 1px solid var(--border);
-  background: var(--surface-raised);
-  color: var(--text-soft);
+  color: var(--muted);
   font-size: 0.88rem;
   font-weight: var(--weight-medium);
 }
 
 .character-player-link:hover {
-  color: var(--text);
-  background: var(--surface-overlay);
+  color: var(--heading);
 }
 
 .character-player-link svg {
@@ -894,26 +841,23 @@
   flex: none;
 }
 
+/* Open inline tag links without card borders */
 .character-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.45rem 1.15rem;
 }
 
 .character-tag-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.36rem;
-  min-height: 2.2rem;
-  padding: 0 0.88rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--text-soft);
+  gap: 0.34rem;
+  min-height: 2rem;
+  color: var(--text);
   text-decoration: none;
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   font-weight: var(--weight-medium);
-  transition: border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
+  transition: color 150ms ease;
 }
 
 .character-tag-chip svg {
@@ -922,36 +866,24 @@
 }
 
 .character-tag-chip:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-raised);
-  color: var(--text);
+  color: var(--heading);
 }
 
+/* Media previews directly on --bg */
 .character-media-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.9rem;
+  gap: clamp(0.9rem, 1.8vw, 1.35rem);
   list-style: none;
   padding: 0;
 }
 
 .character-media-card {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.55rem;
   height: 100%;
-  padding: 0.65rem;
-  border: 1px solid var(--border);
-  border-radius: var(--card-radius, var(--radius-lg));
-  corner-shape: squircle;
-  background: var(--surface);
   color: var(--text);
   text-decoration: none;
-  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
-}
-
-.character-media-card:hover {
-  border-color: var(--border-strong);
-  background: var(--surface-raised);
 }
 
 .character-media-preview {
@@ -960,7 +892,7 @@
   border-radius: var(--art-radius, var(--radius-md));
   corner-shape: squircle;
   aspect-ratio: 4 / 3;
-  background: var(--surface-overlay);
+  background: var(--surface);
 }
 
 .character-media-preview-inner {
@@ -984,9 +916,14 @@
   justify-content: space-between;
   gap: 0.5rem;
   min-width: 0;
-  color: var(--text-soft);
-  font-size: 0.88rem;
+  color: var(--muted);
+  font-size: 0.9rem;
   line-height: 1.35;
+  transition: color 150ms ease;
+}
+
+.character-media-card:hover .character-media-caption {
+  color: var(--heading);
 }
 
 .character-media-title {
@@ -1010,15 +947,10 @@
   align-content: center;
 }
 
-.character-hero-skeleton-chips {
-  display: flex;
-  gap: 0.55rem;
-}
-
 .character-hero-skeleton-facts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 2rem;
 }
 
 @media (min-width: 1500px) {
@@ -1043,8 +975,7 @@
   .role-hero {
     grid-template-columns: 1fr;
     align-items: start;
-    gap: 1.35rem;
-    padding: 1.15rem;
+    gap: 1.5rem;
   }
 
   .character-hero-media,
@@ -1082,15 +1013,16 @@
 
 @media (max-width: 520px) {
   .canonical-card-copy {
-    padding: 0.3rem 0.7rem 0.72rem;
+    padding: 2.75rem 0.7rem 0.68rem;
   }
 
   .character-hero-copy h1 {
-    font-size: clamp(1.9rem, 8.2vw, 2.5rem);
+    font-size: clamp(1.95rem, 8.2vw, 2.55rem);
   }
 
   .character-facts-grid {
     grid-template-columns: 1fr 1fr;
+    gap: 0.75rem 1.25rem;
   }
 
   .character-media-grid {
@@ -1106,32 +1038,27 @@
 
 @media (prefers-reduced-motion: reduce) {
   .canonical-card,
-  .canonical-card-stage::after,
   .canonical-search-field,
   .canonical-search-field button,
   .canonical-reset,
   .canonical-message-actions button,
   .character-back,
-  .role-owner-pill,
+  .role-owner-link,
   .character-action,
-  .character-owner-card,
   .character-role-link,
+  .character-role-copy strong,
   .character-player-link,
   .character-tag-chip,
-  .character-media-card {
+  .character-media-caption {
     transition: none;
   }
 }
 
 @media (forced-colors: active) {
   .canonical-card,
-  .character-hero,
-  .role-hero,
   .character-fact,
-  .character-owner-card,
-  .character-media-card,
-  .character-action,
-  .role-owner-pill {
-    border: 1px solid CanvasText;
+  .character-owner-entry,
+  .character-action {
+    border-color: CanvasText;
   }
 }
