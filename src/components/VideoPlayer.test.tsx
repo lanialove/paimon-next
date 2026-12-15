@@ -9,6 +9,7 @@ const apiVideoItem: MediaItem = {
   id: '355',
   kind: 'video',
   image: 'https://murrlestia.ru/media/files/355',
+  thumbnailUrl: 'https://murrlestia.ru/media/files/355/thumbnail',
   alt: 'Материал: сандроне',
   tags: ['мем', 'сандроне'],
   publishedAt: '2026-11-30',
@@ -52,6 +53,17 @@ describe('MediaPreview', () => {
     expect(html).toContain('media-video-play');
     expect(html).toContain('media-badge--video');
     expect(html).toContain('Видео');
+    expect(html).toContain('src="https://murrlestia.ru/media/files/355/thumbnail"');
+    expect(html).not.toContain('src="https://murrlestia.ru/media/files/355"');
+  });
+
+  it('uses a thumbnail for gallery photos', () => {
+    const html = renderToStaticMarkup(<MediaPreview item={{
+      ...apiVideoItem,
+      kind: 'photo',
+      sourceUrl: undefined,
+    }} />);
+    expect(html).toContain('src="https://murrlestia.ru/media/files/355/thumbnail"');
     expect(html).not.toContain('src="https://murrlestia.ru/media/files/355"');
   });
 
