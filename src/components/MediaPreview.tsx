@@ -18,16 +18,19 @@ import './media-preview.css';
 
 export type MediaMeasure = (id: string, width: number, height: number) => void;
 
-export function GalleryImage({ src, width, height, alt, ...props }: SmoothImageProps) {
-  const [unavailable, setUnavailable] = useState<string>();
-  if (!src || unavailable === src) {
+export function GalleryImage({ src, fallbackSrc, width, height, alt, ...props }: SmoothImageProps & { fallbackSrc?: string }) {
+  const [failedSources, setFailedSources] = useState<string[]>([]);
+  const sources = [...new Set([src, fallbackSrc].filter((source): source is string => Boolean(source)))];
+  const currentSrc = sources.find(source => !failedSources.includes(source));
+  if (!currentSrc) {
     return <span className="media-preview__placeholder media-preview__unavailable"
       style={{ aspectRatio: `${width} / ${height}` }}
       role="img" aria-hidden={!alt} aria-label="Изображение недоступно">
       <HugeiconsIcon icon={Image02Icon} size={28} aria-hidden="true" />
     </span>;
   }
-  return <SmoothImage {...props} src={src} width={width} height={height} alt={alt} onError={() => setUnavailable(src)} />;
+  return <SmoothImage {...props} src={currentSrc} width={width} height={height} alt={alt}
+    onError={() => setFailedSources(current => current.includes(currentSrc) ? current : [...current, currentSrc])} />;
 }
 
 const videoPlayVariants = {
@@ -50,7 +53,9 @@ export function MediaPreview({
 }) {
   const isVideo = item.kind === 'video';
   const videoSrc = isVideo ? getVideoSource(item) : '';
-  const distinctPoster = isVideo && hasDistinctPosterUrl(item) ? item.image : null;
+  const distinctPoster = isVideo
+    ? item.thumbnailUrl ?? (hasDistinctPosterUrl(item) ? item.image : null)
+    : null;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [posterFailed, setPosterFailed] = useState(false);
@@ -116,7 +121,8 @@ export function MediaPreview({
     return (
       <div className={`media-preview ${className}`.trim()}>
         <GalleryImage
-          src={item.image}
+          src={item.thumbnailUrl ?? item.image}
+          fallbackSrc={item.image}
           alt={altText}
           width={width}
           height={height}

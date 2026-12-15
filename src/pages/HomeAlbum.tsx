@@ -38,20 +38,22 @@ export function AlbumSkeleton() {
 }
 
 function Photo({ item, active }: { item: MediaItem; active: boolean }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string>();
+  const thumbnail = item.thumbnailUrl ?? item.image;
+  const source = failedSrc === thumbnail && item.image !== thumbnail ? item.image : thumbnail;
   const ratio = item.width && item.height ? item.width / item.height : 0;
   const contain = active && (ratio > 1 || ratio < .62);
-  if (failed) return <div className="album-missing">
+  if (failedSrc === item.image) return <div className="album-missing">
     <HugeiconsIcon icon={ImageNotFound01Icon} size={30} aria-hidden="true" />
     {active && <>Снимок недоступен
-      <button className="button button-glass" onClick={() => setFailed(false)}>Повторить</button>
+      <button className="button button-glass" onClick={() => setFailedSrc(undefined)}>Повторить</button>
     </>}
   </div>;
   return <>
     {contain && <span className="album-backdrop" aria-hidden="true"
-      style={{ backgroundImage: 'url(' + JSON.stringify(item.image) + ')' }} />}
-    <SmoothImage src={item.image} alt="" draggable={false} width={item.width} height={item.height}
-      onError={() => setFailed(true)} />
+      style={{ backgroundImage: 'url(' + JSON.stringify(source) + ')' }} />}
+    <SmoothImage src={source} alt="" draggable={false} width={item.width} height={item.height}
+      onError={() => setFailedSrc(source)} />
   </>;
 }
 

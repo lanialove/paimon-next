@@ -62,7 +62,9 @@ function Artwork({ item, search, eager, reduced, onMeasure }: { item: MediaItem;
 function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem; search: string; onView?: () => void; onMeasure: MediaMeasure }) {
   const reduced = useReducedMotion();
   const videoSrc = item.kind === 'video' ? getVideoSource(item) : '';
-  const videoPoster = item.kind === 'video' && hasDistinctPosterUrl(item) ? item.image : undefined;
+  const videoPoster = item.kind === 'video'
+    ? item.thumbnailUrl ?? (hasDistinctPosterUrl(item) ? item.image : undefined)
+    : undefined;
 
   return <motion.article className="selected-art" data-art-id={item.id} aria-label={item.alt} tabIndex={-1}
     style={{ '--image-ratio': (item.width ?? 1200) / (item.height ?? 900) } as CSSProperties}
@@ -89,7 +91,8 @@ function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem;
             transition={{ duration: reduced ? 0 : 0.52, ease: SITE_EASE }}
           >
             <GalleryImage
-              src={item.image}
+              src={item.thumbnailUrl ?? item.image}
+              fallbackSrc={item.image}
               width={item.width ?? 1200}
               height={item.height ?? 900}
               alt={item.alt}

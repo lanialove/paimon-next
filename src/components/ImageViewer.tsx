@@ -150,7 +150,7 @@ export function ImageViewer({ item, items, onClose, onSelect }: { item: MediaIte
         >
           <VideoPlayer
             src={getVideoSource(item)}
-            poster={hasDistinctPosterUrl(item) ? item.image : undefined}
+            poster={item.thumbnailUrl ?? (hasDistinctPosterUrl(item) ? item.image : undefined)}
             title={item.alt}
             width={item.width}
             height={item.height}

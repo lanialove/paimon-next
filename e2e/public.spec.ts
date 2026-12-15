@@ -7,7 +7,8 @@ const news = Array.from({ length: 72 }, (_, i) => ({
   id: String(i + 1), title: 'Выпуск ' + (i + 1), publishedAt: '2026-12-10', description: '',
   source: i < 3 ? 'community' : 'hoyolab', gameCode: i < 3 ? undefined : ['genshin', 'hsr', 'hi3', 'petitplanet', 'zzz'][i % 5],
 }));
-const photo = { id: '1', kind: 'photo', image: '/assets/paimon-logo.svg', alt: 'Пейзаж',
+const photo = { id: '1', kind: 'photo', image: '/assets/paimon-logo.svg',
+  thumbnailUrl: '/assets/media-01.webp', alt: 'Пейзаж',
   width: 300, height: 200, tags: [], gameCodes: ['genshin'], publishedAt: '2026-12-10' };
 const character = { id: 'one', name: 'Герой', game: 'genshin', image: photo.image, availability: 'playable',
   region: { id: 'r', name: 'Регион' }, element: { id: 'e', name: 'Стихия' }, gender: { id: 'g', name: 'Пол' }, affiliations: [] };
@@ -198,8 +199,34 @@ test('a gallery click uses the loaded item and restores focus, deep links still 
   expect(calls.filter(x => x === '/media/9')).toHaveLength(1);
 });
 
+test('gallery and album use thumbnails while the full viewer keeps the original', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/media');
+  const tile = page.locator('.art-tile');
+  await expect(tile.locator('img')).toHaveAttribute('src', '/assets/media-01.webp');
+  await tile.getByRole('link').click();
+  await expect(page.locator('.selected-art img')).toHaveAttribute('src', '/assets/media-01.webp');
+  await page.getByRole('button', { name: 'Открыть изображение на весь экран' }).click();
+  await expect(page.locator('.viewer-stage img')).toHaveAttribute('src', '/assets/paimon-logo.svg');
+  await page.keyboard.press('Escape');
+  await page.goto('/');
+  await page.locator('#album').scrollIntoViewIfNeeded();
+  await expect(page.locator('#album .album-print[data-slot="0"] img')).toHaveAttribute('src', '/assets/media-01.webp');
+});
+
+test('gallery and album fall back to originals when thumbnails fail', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/assets/media-01.webp', route => route.fulfill({ status: 500, body: '' }));
+  await page.goto('/media');
+  await expect(page.locator('.art-tile img')).toHaveAttribute('src', '/assets/paimon-logo.svg');
+  await page.goto('/');
+  await page.locator('#album').scrollIntoViewIfNeeded();
+  await expect(page.locator('#album .album-print[data-slot="0"] img')).toHaveAttribute('src', '/assets/paimon-logo.svg');
+});
+
 test('a failed gallery image keeps its dimensions and its navigation', async ({ page }) => {
   await mockApi(page);
+  await page.route('**/assets/media-01.webp', route => route.fulfill({ status: 500, body: '' }));
   await page.route('**/assets/paimon-logo.svg', route => route.fulfill({ status: 500, body: '' }));
   await page.goto('/media');
   const tile = page.locator('.art-tile');
