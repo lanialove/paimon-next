@@ -4,6 +4,7 @@ export interface MediaItem {
   id: string;
   kind: MediaKind;
   image: string;
+  thumbnailUrl?: string;
   alt: string;
   width?: number;
   height?: number;
