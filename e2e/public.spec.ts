@@ -159,6 +159,9 @@ test('home previews four news items in feed order and returns to the chosen stor
   const calls = await mockApi(page, ['/news/2']);
   await page.goto('/');
   await page.getByRole('link', { name: 'Внизу ещё есть' }).click();
+  // Wait for WebKit to finish the native #hello jump before scrolling again.
+  await expect(page.locator('#hello')).toBeInViewport();
+  await expect(page.locator('#album')).toHaveAttribute('aria-busy', 'false');
   const section = page.getByRole('region', { name: 'Новости', exact: true });
   await section.scrollIntoViewIfNeeded();
   await expect(section.getByRole('heading', { level: 3 })).toHaveText(news.slice(0, 4).map(item => item.title));
