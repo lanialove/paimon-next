@@ -105,25 +105,28 @@ export function ArticleLink({ href, children, poster }: { href?: string; childre
 
 type ZoomImage = { src: string; alt: string; width: number };
 
-function ArticleImage({ src, alt = '', priority, linked, optional, onZoom }: {
-  src?: string; alt?: string; priority: boolean; linked: boolean; optional: boolean; onZoom: (image: ZoomImage) => void;
+export function ArticleImage({ src, alt = '', priority, linked, optional, width, height, onZoom }: {
+  src?: string; alt?: string; priority: boolean; linked: boolean; optional: boolean;
+  width?: number; height?: number; onZoom: (image: ZoomImage) => void;
 }) {
   const reduced = useReducedMotion();
   const url = webUrl(src);
-  const [width, setWidth] = useState(0);
+  const [measuredWidth, setMeasuredWidth] = useState(0);
   const [failed, setFailed] = useState(false);
   if (!url || failed) return optional ? null : <span className="community-article-media-error">Изображение недоступно</span>;
 
-  const style = width ? { '--article-image-width': `${width}px` } as CSSProperties : undefined;
+  const displayWidth = measuredWidth || width || 0;
+  const style = displayWidth ? { '--article-image-width': `${displayWidth}px` } as CSSProperties : undefined;
   const image = <SmoothImage src={url.href} alt={alt} framed priority={priority} loading={priority ? 'eager' : 'lazy'}
-    onLoad={event => setWidth(event.currentTarget.naturalWidth)} onError={() => setFailed(true)} />;
+    width={width} height={height}
+    onLoad={event => setMeasuredWidth(event.currentTarget.naturalWidth)} onError={() => setFailed(true)} />;
   if (linked) return <span className="community-article-image" style={style}>{image}</span>;
-  return <motion.button type="button" className="community-article-image community-article-image-button" style={style} disabled={!width}
+  return <motion.button type="button" className="community-article-image community-article-image-button" style={style} disabled={!displayWidth}
     aria-label={alt ? `Увеличить изображение: ${alt}` : 'Увеличить изображение'}
-    {...tapMotion(reduced, !width)}
-    onClick={() => onZoom({ src: url.href, alt, width })}>
+    {...tapMotion(reduced, !displayWidth)}
+    onClick={() => onZoom({ src: url.href, alt, width: displayWidth })}>
     {image}
-    {!!width && <span className="community-article-image-icon"><HugeiconsIcon icon={Search01Icon} size={19} aria-hidden="true" /></span>}
+    {!!displayWidth && <span className="community-article-image-icon"><HugeiconsIcon icon={Search01Icon} size={19} aria-hidden="true" /></span>}
   </motion.button>;
 }
 
@@ -201,13 +204,26 @@ export function NewsArticleContent({ post, content }: { post: NewsDetails; conte
   const reduced = useReducedMotion();
   const [image, setImage] = useState<ZoomImage | null>(null);
   const media = useMemo(() => articleMedia(post), [post]);
+  const mediaDimensions = useMemo(() => {
+    const dimensions = new Map<string, { width: number; height: number }>();
+    for (const item of post.media ?? []) {
+      const href = webUrl(item.url)?.href;
+      if (href) dimensions.set(href, item);
+    }
+    return dimensions;
+  }, [post.media]);
   const components = useMemo<Components>(() => ({
     a: ({ href, children, node }) => <ArticleLink href={href}
       poster={typeof node?.properties.dataArticlePoster === 'string' ? node.properties.dataArticlePoster : undefined}>{children}</ArticleLink>,
-    img: ({ src, alt, node }) => <ArticleImage src={typeof src === 'string' ? src : undefined} alt={alt}
-      priority={node?.properties.dataArticlePriority === true} linked={node?.properties.dataArticleLinked === true}
-      optional={node?.properties.dataArticleOptional === true} onZoom={setImage} />,
-  }), []);
+    img: ({ src, alt, node }) => {
+      const href = webUrl(typeof src === 'string' ? src : undefined)?.href;
+      const dimensions = href ? mediaDimensions.get(href) : undefined;
+      return <ArticleImage src={typeof src === 'string' ? src : undefined} alt={alt}
+        width={dimensions?.width} height={dimensions?.height}
+        priority={node?.properties.dataArticlePriority === true} linked={node?.properties.dataArticleLinked === true}
+        optional={node?.properties.dataArticleOptional === true} onZoom={setImage} />;
+    },
+  }), [mediaDimensions]);
   return <motion.div className="community-article-body" {...detailHeroReveal(reduced, 0.16)}>
     <Suspense fallback={<ArticleTextSkeleton />}>
       <Markdown skipHtml rehypePlugins={[media]} components={components}>{content}</Markdown>

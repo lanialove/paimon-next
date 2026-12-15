@@ -140,11 +140,18 @@ export interface NewsItem {
   gameName?: string;
 }
 
+export interface NewsMediaItem {
+  url: string;
+  width: number;
+  height: number;
+}
+
 export interface NewsDetails extends NewsItem {
   content: string;
   coverImage?: string | null;
   coverAlt?: string | null;
   tags: string[];
+  media?: NewsMediaItem[];
 }
 
 export interface PlayerCharacter {
