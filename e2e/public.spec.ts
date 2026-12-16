@@ -85,7 +85,9 @@ test('home opens the chosen photo and restores it after returning from the galle
   await page.getByRole('button', { name: 'Следующая работа' }).click();
   await expect(photoLink).not.toHaveAttribute('href', first!);
   const selected = await photoLink.getAttribute('href');
-  expect(calls.some(path => /^\/(news|insights|lore)/.test(path))).toBe(false);
+  // Background update-popover discovery may check /news and up to 5 community items.
+  expect(calls.some(path => /^\/(insights|lore)/.test(path))).toBe(false);
+  expect(calls.filter(path => path.startsWith('/news/')).length).toBeLessThanOrEqual(5);
   await photoLink.click();
   await expect(page.locator('.selected-art')).toBeVisible();
   await page.goBack();
@@ -342,4 +344,119 @@ test('game switch reuses fresh schedules despite a failed third feed', async ({ 
     await expect(page.locator('.calendar-version')).toBeVisible();
   }
   expect(calls.filter(path => path.startsWith('/calendar/versions/'))).toEqual(['/calendar/versions/ys', '/calendar/versions/sr']);
+});
+
+async function mockFreshUpdate(page: Page, publishedAt: string) {
+  await mockApi(page);
+  await page.route('**/api/v1/news', route => route.fulfill({
+    json: [
+      {
+        id: '101',
+        title: 'Большое обновление сайта',
+        description: 'Появились новые разделы и доработки интерфейса.',
+        publishedAt,
+        source: 'community',
+      },
+      ...news,
+    ],
+    headers: { 'access-control-allow-origin': '*' },
+  }));
+  await page.route('**/api/v1/news/101', route => route.fulfill({
+    json: {
+      id: '101',
+      title: 'Большое обновление сайта',
+      description: 'Появились новые разделы и доработки интерфейса.',
+      publishedAt,
+      source: 'community',
+      coverImage: '/assets/paimon-logo.svg',
+      coverAlt: 'Обложка новости',
+      content: 'Первый пункт изменений.\n\n![скрин](/assets/paimon-logo.svg)\n\n- Добавлен поповер обновлений\n- Улучшена навигация',
+      tags: ['обновление'],
+    },
+    headers: { 'access-control-allow-origin': '*' },
+  }));
+}
+
+test('update popover opens for fresh #обновление with adaptive corners, persists seen state, and reopens from footer', async ({ page }) => {
+  const today = new Date().toISOString().slice(0, 10);
+  await mockFreshUpdate(page, today);
+
+  await page.goto('/');
+  const dialog = page.getByRole('dialog', { name: 'Большое обновление сайта' });
+  await expect(dialog).toBeVisible({ timeout: 6000 });
+  await expect(dialog.getByText('Обновление', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Первый пункт изменений.')).toBeVisible();
+  await expect(dialog.locator('.update-popover-body img')).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: 'Читать в Летописи' })).toHaveAttribute('href', '/news/101');
+  const surface = dialog.locator('.modal-dialog__surface');
+  // Firefox and WebKit use circular corners. The mobile sheet is narrower than the desktop panel.
+  await expect.poll(() => surface.evaluate(el => {
+    const style = getComputedStyle(el);
+    const token = (name: string) => Number.parseFloat(style.getPropertyValue(name));
+    const side = Math.min(el.offsetWidth, el.offsetHeight);
+    const arc = Math.max(token('--card-radius-min'), Math.min(token('--card-radius-max'), side * token('--card-arc-ratio')));
+    return Math.abs(Number.parseFloat(style.borderTopLeftRadius) - arc * token('--card-squircle-factor'));
+  })).toBeLessThan(0.5);
+
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('paimon-update-seen'))).toBe('101');
+
+  await page.reload();
+  await page.waitForTimeout(2200);
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: /^Версия / }).click();
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(12, 12);
+  await expect(dialog).toBeHidden();
+});
+
+test('update popover renders as bottom sheet on 390px mobile and closes with Закрыть pill', async ({ page }) => {
+  const today = new Date().toISOString().slice(0, 10);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockFreshUpdate(page, today);
+
+  await page.goto('/');
+  const dialog = page.getByRole('dialog', { name: 'Большое обновление сайта' });
+  await expect(dialog).toBeVisible({ timeout: 6000 });
+  await expect(dialog.locator('.update-popover-close')).toBeHidden();
+  const closeButton = dialog.locator('.update-popover-mobile-close');
+  await expect(closeButton).toBeVisible();
+  await closeButton.click();
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('paimon-update-seen'))).toBe('101');
+});
+
+test('update popover defers while search is open, skips its own article, and opens stale updates from footer', async ({ page }) => {
+  const today = new Date().toISOString().slice(0, 10);
+  await mockFreshUpdate(page, today);
+
+  await page.goto('/news/101');
+  await expect(page.locator('.community-article h1')).toHaveText('Большое обновление сайта');
+  await page.waitForTimeout(2200);
+  await expect(page.getByRole('dialog', { name: 'Большое обновление сайта' })).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('paimon-update-seen'))).toBe('101');
+
+  await page.evaluate(() => localStorage.removeItem('paimon-update-seen'));
+  await page.goto('/');
+  await expect(page.locator('#hello')).toBeAttached();
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('searchbox', { name: 'Поиск по сайту' })).toBeFocused();
+  await page.waitForTimeout(2200);
+  const dialog = page.getByRole('dialog', { name: 'Большое обновление сайта' });
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible({ timeout: 4000 });
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  const staleDate = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10);
+  await page.evaluate(() => localStorage.removeItem('paimon-update-seen'));
+  await mockFreshUpdate(page, staleDate);
+  await page.goto('/');
+  await page.waitForTimeout(2200);
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: /^Версия / }).click();
+  await expect(dialog).toBeVisible();
 });

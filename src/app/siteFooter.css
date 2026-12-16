@@ -60,12 +60,20 @@
 }
 
 .site-footer-group a,
-.site-footer-meta a {
+.site-footer-meta a,
+.site-footer-version {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
   border-radius: var(--radius-sm);
   corner-shape: squircle;
+}
+
+.site-footer-version {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
 }
 
 .site-footer-group a {
@@ -74,7 +82,7 @@
   line-height: 1.35;
 }
 
-.site-footer :is(.site-footer-group, .site-footer-meta) a:is(:hover, :focus-visible, [aria-current='page']) {
+.site-footer :is(.site-footer-group, .site-footer-meta) :is(a, .site-footer-version):is(:hover, :focus-visible, [aria-current='page']) {
   color: var(--heading);
   text-decoration: underline;
   text-underline-offset: .25em;
