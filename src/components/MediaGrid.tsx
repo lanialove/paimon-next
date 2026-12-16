@@ -12,6 +12,7 @@ import { Skeleton } from './Skeleton';
 import { PublicAvatar } from './PublicAvatar';
 import { MEDIA_SPRING, SITE_EASE, mediaZoomVariants } from './siteMotion';
 import { getVideoSource, hasDistinctPosterUrl } from './videoPreview';
+import { isExternalHref, safeExternalHref } from '../utils/safe';
 import '../pages/gallery.css';
 
 const VideoPlayer = lazy(() => import('./VideoPlayer').then(m => ({ default: m.VideoPlayer })));
@@ -112,7 +113,7 @@ function SelectedArtwork({ item, search, onView, onMeasure }: { item: MediaItem;
         <Reaction item={item} /><Reaction item={item} saved />
       </div>
       <div className="art-tags">{item.tags.map(tag => <Link key={tag} to={'/media?tag=' + encodeURIComponent(tag)}>#{tag}</Link>)}</div>
-      {item.kind === 'link' && item.sourceUrl && <a href={item.sourceUrl}>Открыть ссылку</a>}
+      {item.kind === 'link' && safeExternalHref(item.sourceUrl) && <a href={safeExternalHref(item.sourceUrl)} target={isExternalHref(item.sourceUrl ?? '') ? '_blank' : undefined} rel={isExternalHref(item.sourceUrl ?? '') ? 'noopener noreferrer' : undefined}>Открыть ссылку</a>}
       {item.kind === 'video' && (
         <div className="art-secondary-actions">
           {onView && <button type="button" className="art-text-action" onClick={onView}>Открыть в просмотрщике</button>}
@@ -195,6 +196,7 @@ function useMasonry(items: MediaItem[], selectedId?: string) {
       }
     }
     let frame = 0;
+    if (typeof ResizeObserver === 'undefined') return () => { cancelAnimationFrame(frame); };
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(update);
@@ -291,9 +293,9 @@ function VirtualMediaGrid({ items, selected, search = '', eagerCount = 8, onView
     update();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
-    const observer = new ResizeObserver(schedule);
-    observer.observe(node);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); };
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    observer?.observe(node);
+    return () => { cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); };
   }, [updateViewport, Boolean(selected)]);
 
   const onMeasure = useCallback<MediaMeasure>((id, width, height) => {
@@ -372,9 +374,9 @@ function VirtualMediaGrid({ items, selected, search = '', eagerCount = 8, onView
     if (!panel) { setPanelHeight(0); return; }
     const update = () => setPanelHeight(panel.getBoundingClientRect().height);
     update();
-    const observer = new ResizeObserver(update);
-    observer.observe(panel);
-    return () => observer.disconnect();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    observer?.observe(panel);
+    return () => observer?.disconnect();
   }, [measuredSelected?.id, geometry.width, geometry.columns]);
 
   const visible = visibleGalleryPositions(layout.positions, viewport.top, viewport.bottom);

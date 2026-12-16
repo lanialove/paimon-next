@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { safeMatchMedia } from '../utils/safe';
 
 type BackdropTheme = 'genshin' | 'hsr' | 'zzz' | 'petit';
 
@@ -689,7 +690,7 @@ export function CalendarConstellation({ game }: { game: string }) {
     if (!maybeCtx) return;
     const ctx: CanvasRenderingContext2D = maybeCtx;
 
-    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reducedMotionQuery = safeMatchMedia('(prefers-reduced-motion: reduce)');
     let width = 0;
     let height = 0;
     let rafId = 0;
@@ -764,7 +765,7 @@ export function CalendarConstellation({ game }: { game: string }) {
     }
 
     function tick(timestamp: number): void {
-      if (reducedMotionQuery.matches || document.hidden) {
+      if (reducedMotionQuery?.matches || document.hidden) {
         rafId = 0;
         return;
       }
@@ -776,7 +777,7 @@ export function CalendarConstellation({ game }: { game: string }) {
     }
 
     function syncPlayback(): void {
-      if (reducedMotionQuery.matches) {
+      if (reducedMotionQuery?.matches) {
         stopLoop();
         activeMeteor = null;
         parallaxX = 0;
@@ -795,7 +796,7 @@ export function CalendarConstellation({ game }: { game: string }) {
     }
 
     const onPointerMove = (e: PointerEvent): void => {
-      if (reducedMotionQuery.matches || width <= 0 || height <= 0) return;
+      if (reducedMotionQuery?.matches || width <= 0 || height <= 0) return;
       pointerX = e.clientX;
       pointerY = e.clientY;
       pointerActive = true;
@@ -812,7 +813,7 @@ export function CalendarConstellation({ game }: { game: string }) {
     const resizeObserver = typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(() => {
           resize();
-          if (reducedMotionQuery.matches) renderFrame(12, 0, false);
+          if (reducedMotionQuery?.matches) renderFrame(12, 0, false);
         })
       : null;
 
@@ -823,7 +824,7 @@ export function CalendarConstellation({ game }: { game: string }) {
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('pointerleave', onPointerLeave, { passive: true });
     document.addEventListener('visibilitychange', syncPlayback);
-    reducedMotionQuery.addEventListener('change', syncPlayback);
+    reducedMotionQuery?.addEventListener('change', syncPlayback);
 
     return () => {
       stopLoop();
@@ -831,7 +832,7 @@ export function CalendarConstellation({ game }: { game: string }) {
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', syncPlayback);
-      reducedMotionQuery.removeEventListener('change', syncPlayback);
+      reducedMotionQuery?.removeEventListener('change', syncPlayback);
     };
   }, [theme]);
 

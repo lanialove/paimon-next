@@ -44,12 +44,12 @@ export type StaffTierlistDetail = {
   tierDescriptions: Record<string, string>;
 };
 
-export function listTierlistCatalog() {
-  return staffRequest<{ characters: TierlistCharacter[]; version: string; games: { code: string; name: string }[] }>('/tierlist-catalog');
+export function listTierlistCatalog(signal?: AbortSignal) {
+  return staffRequest<{ characters: TierlistCharacter[]; version: string; games: { code: string; name: string }[] }>('/tierlist-catalog', { signal });
 }
 
-export function getTierlistCatalogCharacter(characterId: string) {
-  return staffRequest<{ character: TierlistCharacter; version: number }>(`/tierlist-catalog/${characterId}`);
+export function getTierlistCatalogCharacter(characterId: string, signal?: AbortSignal) {
+  return staffRequest<{ character: TierlistCharacter; version: number }>(`/tierlist-catalog/${encodeURIComponent(characterId)}`, { signal });
 }
 
 export function createTierlistCatalogCharacter(csrf: string, form: FormData) {
@@ -57,15 +57,15 @@ export function createTierlistCatalogCharacter(csrf: string, form: FormData) {
 }
 
 export function updateTierlistCatalogCharacter(csrf: string, characterId: string, form: FormData) {
-  return staffRequest<TierlistCharacter>(`/tierlist-catalog/${characterId}`, { method: 'PATCH', body: form, csrf });
+  return staffRequest<TierlistCharacter>(`/tierlist-catalog/${encodeURIComponent(characterId)}`, { method: 'PATCH', body: form, csrf });
 }
 
 export function deleteTierlistCatalogCharacter(csrf: string, characterId: string) {
-  return staffRequest<{ deleted: true }>(`/tierlist-catalog/${characterId}`, { method: 'DELETE', csrf });
+  return staffRequest<{ deleted: true }>(`/tierlist-catalog/${encodeURIComponent(characterId)}`, { method: 'DELETE', csrf });
 }
 
-export function getTierlistCatalogJson() {
-  return staffRequest<{ json: string; version: string }>('/tierlist-catalog/json');
+export function getTierlistCatalogJson(signal?: AbortSignal) {
+  return staffRequest<{ json: string; version: string }>('/tierlist-catalog/json', { signal });
 }
 
 export function saveTierlistCatalogJson(csrf: string, charactersJson: string, version: string) {
@@ -78,8 +78,8 @@ export function listStaffTierlists() {
   return staffRequest<StaffTierlistSummary[]>('/tierlists');
 }
 
-export function getStaffTierlist(tierlistId: string) {
-  return staffRequest<StaffTierlistDetail>(`/tierlists/${tierlistId}`);
+export function getStaffTierlist(tierlistId: string, signal?: AbortSignal) {
+  return staffRequest<StaffTierlistDetail>(`/tierlists/${encodeURIComponent(tierlistId)}`, { signal });
 }
 
 export function updateStaffTierlist(csrf: string, tierlist: StaffTierlistDetail) {

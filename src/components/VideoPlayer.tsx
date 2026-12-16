@@ -73,6 +73,9 @@ export function VideoPlayer({
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const speedWrapRef = useRef<HTMLDivElement>(null);
+  const speedButtonRef = useRef<HTMLButtonElement>(null);
+  const speedMenuRef = useRef<HTMLDivElement>(null);
+  const speedFocusPending = useRef(false);
   const hideTimerRef = useRef<number | undefined>(undefined);
   const speedMenuId = useId();
 
@@ -101,6 +104,16 @@ export function VideoPlayer({
   const pipSupported = typeof document !== 'undefined'
     && 'pictureInPictureEnabled' in document
     && Boolean(document.pictureInPictureEnabled);
+
+  useEffect(() => {
+    if (!speedMenuOpen || !speedFocusPending.current) return;
+    speedFocusPending.current = false;
+    requestAnimationFrame(() => {
+      const items = Array.from(speedMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? []);
+      const active = items.find(item => item.getAttribute('aria-checked') === 'true') ?? items[0];
+      active?.focus({ preventScroll: true });
+    });
+  }, [speedMenuOpen]);
 
   useEffect(() => {
     setPlaying(false);
@@ -346,6 +359,7 @@ export function VideoPlayer({
       event.preventDefault();
       event.stopPropagation();
       setSpeedMenuOpen(false);
+      speedButtonRef.current?.focus({ preventScroll: true });
       return;
     }
 
@@ -634,6 +648,7 @@ export function VideoPlayer({
                   '--vp-volume-fill': `${effectiveVolume * 100}%`,
                 } as CSSProperties}
                 onInput={event => updateVolume(Number(event.currentTarget.value))}
+                onChange={event => updateVolume(Number(event.currentTarget.value))}
               />
             </div>
 
@@ -647,12 +662,30 @@ export function VideoPlayer({
           <div className="vp-group vp-group--right">
             <div className="vp-speed-wrap" ref={speedWrapRef}>
               <button
+                ref={speedButtonRef}
                 type="button"
                 className={`vp-btn vp-btn--speed${playbackRate !== 1 ? ' is-active' : ''}`}
                 aria-label="Скорость воспроизведения"
                 aria-haspopup="menu"
                 aria-expanded={speedMenuOpen}
                 aria-controls={speedMenuId}
+                onKeyDown={event => {
+                  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (!speedMenuOpen) {
+                      speedFocusPending.current = true;
+                      setSpeedMenuOpen(true);
+                    } else {
+                      const items = Array.from(speedMenuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? []);
+                      const targetItem = items.find(item => item.getAttribute('aria-checked') === 'true') ?? items[0];
+                      targetItem?.focus({ preventScroll: true });
+                    }
+                    revealControls();
+                  } else if (event.key === 'Enter' || event.key === ' ') {
+                    if (!speedMenuOpen) speedFocusPending.current = true;
+                  }
+                }}
                 onClick={() => {
                   setSpeedMenuOpen(open => !open);
                   revealControls();
@@ -661,7 +694,30 @@ export function VideoPlayer({
                 {playbackRate}×
               </button>
               {speedMenuOpen && (
-                <div id={speedMenuId} className="vp-speed-menu surface-panel" role="menu" aria-label="Скорость">
+                <div
+                  ref={speedMenuRef}
+                  id={speedMenuId}
+                  className="vp-speed-menu surface-panel"
+                  role="menu"
+                  aria-label="Скорость"
+                  onKeyDown={event => {
+                    const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]'));
+                    if (!items.length) return;
+                    if (event.key === 'Tab') {
+                      setSpeedMenuOpen(false);
+                      return;
+                    }
+                    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
+                    const nextIndex = event.key === 'Home' ? 0
+                      : event.key === 'End' ? items.length - 1
+                      : currentIndex < 0 ? 0
+                      : (currentIndex + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+                    items[nextIndex]?.focus({ preventScroll: true });
+                  }}
+                >
                   {SPEED_OPTIONS.map(rate => (
                     <button
                       key={rate}
@@ -672,6 +728,7 @@ export function VideoPlayer({
                       onClick={() => {
                         setPlaybackRate(rate);
                         setSpeedMenuOpen(false);
+                        speedButtonRef.current?.focus({ preventScroll: true });
                         revealControls();
                       }}
                     >

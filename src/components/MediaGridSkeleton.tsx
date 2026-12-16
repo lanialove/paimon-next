@@ -19,6 +19,7 @@ export function MediaGridSkeleton({ count = 14, label }: { count?: number; label
     };
     update();
     let frame = 0;
+    if (typeof ResizeObserver === 'undefined') return () => { cancelAnimationFrame(frame); };
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(update);

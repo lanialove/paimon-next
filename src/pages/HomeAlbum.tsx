@@ -46,7 +46,7 @@ function Photo({ item, active }: { item: MediaItem; active: boolean }) {
   if (failedSrc === item.image) return <div className="album-missing">
     <HugeiconsIcon icon={ImageNotFound01Icon} size={30} aria-hidden="true" />
     {active && <>Снимок недоступен
-      <button className="button button-glass" onClick={() => setFailedSrc(undefined)}>Повторить</button>
+      <button type="button" className="button button-glass" onClick={() => setFailedSrc(undefined)}>Повторить</button>
     </>}
   </div>;
   return <>
@@ -103,7 +103,7 @@ export function HomeAlbum({ items, previous }: { items: MediaItem[]; previous?: 
       })}
     </motion.div>
     <div className="album-controls">
-      {count > 1 && <motion.button className="home-arrow" onClick={() => move(-1)} aria-label="Предыдущая работа" {...tapMotion(reduced)}>
+      {count > 1 && <motion.button type="button" className="home-arrow" onClick={() => move(-1)} aria-label="Предыдущая работа" {...tapMotion(reduced)}>
         <HugeiconsIcon icon={ArrowLeft02Icon} size={22} />
       </motion.button>}
       <div className="album-caption" aria-live="polite" aria-atomic="true">
@@ -112,7 +112,7 @@ export function HomeAlbum({ items, previous }: { items: MediaItem[]; previous?: 
         <div className="album-tags">{active.tags.slice(0, 2).map(tag =>
           <Link key={tag} to={'/media?tag=' + encodeURIComponent(tag)}>#{tag}</Link>)}</div>
       </div>
-      {count > 1 && <motion.button className="home-arrow" onClick={() => move(1)} aria-label="Следующая работа" {...tapMotion(reduced)}>
+      {count > 1 && <motion.button type="button" className="home-arrow" onClick={() => move(1)} aria-label="Следующая работа" {...tapMotion(reduced)}>
         <HugeiconsIcon icon={ArrowRight02Icon} size={22} />
       </motion.button>}
     </div>

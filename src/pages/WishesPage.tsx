@@ -35,6 +35,10 @@ export function WishesPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
+  useEffect(() => {
+    document.title = 'Молитвы — Paimon';
+  }, []);
+
   const accountId = session?.authenticated ? session.user.id : undefined;
   const load = useCallback(async (signal?: AbortSignal) => {
     setError('');
@@ -84,7 +88,7 @@ export function WishesPage() {
   if (!data) return <WishesSkeleton />;
   return <main id="main" className="inner-page wishes-page">
     <header className="wishes-heading"><span className="wishes-kicker">Игровой ивент</span><h1>Молитвы</h1><p>В каждой игре 300 базовых молитв. Награды за активность увеличивают баланс отдельно в каждой игре.</p></header>
-    <nav className="wishes-game-tabs" aria-label="Игра для молитв">{AUTOMATIC_WISH_GAMES.map(code => <button key={code} type="button" className={game === code ? 'active' : ''} onClick={() => chooseGame(code)}>{GAME_NAMES[code]}</button>)}</nav>
+    <nav className="wishes-game-tabs" aria-label="Игра для молитв">{AUTOMATIC_WISH_GAMES.map(code => <button key={code} type="button" className={game === code ? 'active' : ''} aria-pressed={game === code} onClick={() => chooseGame(code)}>{GAME_NAMES[code]}</button>)}</nav>
     <section className="wishes-metrics" aria-label="Баланс молитв">
       <article className="wishes-metric"><span>Осталось</span><strong>{data.balance.remaining}</strong><small>молитв</small></article>
       <article className="wishes-metric"><span>Бонусы</span><strong>+{data.balance.bonusEarned}</strong><small>получено в этой игре</small></article>
@@ -93,7 +97,7 @@ export function WishesPage() {
     {error && <InlineState kind="error" compact title={error} onRetry={() => void load()} retryLabel="Повторить" />}
     {notice && <p className="wishes-notice" role="status">{notice}</p>}
     <div className="wishes-banners">{data.banners.map(banner => <section className="wishes-banner" key={banner.id}>
-      <header className="wishes-banner-heading"><div><span className="wishes-kicker">{banner.mode === 'auto' ? 'Баннер календаря' : 'Ручной баннер'}</span><h2>{banner.name}</h2><p>Предметов в пуле: {banner.items.length}</p></div><div className="wishes-pull-actions"><button className="wishes-secondary-button" disabled={busy || data.balance.remaining < 1} onClick={() => void pull(banner.id, 1)}>1 молитва</button><button className="button button-light" disabled={busy || data.balance.remaining < 10} onClick={() => void pull(banner.id, 10)}><HugeiconsIcon icon={SparklesIcon} size={18} />10 молитв</button></div></header>
+      <header className="wishes-banner-heading"><div><span className="wishes-kicker">{banner.mode === 'auto' ? 'Баннер календаря' : 'Ручной баннер'}</span><h2>{banner.name}</h2><p>Предметов в пуле: {banner.items.length}</p></div><div className="wishes-pull-actions"><button type="button" className="wishes-secondary-button" disabled={busy || data.balance.remaining < 1} onClick={() => void pull(banner.id, 1)}>1 молитва</button><button type="button" className="button button-light" disabled={busy || data.balance.remaining < 10} onClick={() => void pull(banner.id, 10)}><HugeiconsIcon icon={SparklesIcon} size={18} />10 молитв</button></div></header>
       <div className="wishes-featured">{banner.items.filter(item => item.featured).map(item => <article className="wishes-item" key={item.id}>
         {item.imageUrl && <div className="wishes-item-image"><SmoothImage src={item.imageUrl} alt={item.displayName} width={160} height={160} /></div>}
         <div><strong>{item.displayName}</strong><span>{item.rarity}★ {item.itemType === 'character' ? 'Персонаж' : 'Оружие'}</span></div>

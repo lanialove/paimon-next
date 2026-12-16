@@ -5,6 +5,7 @@ import { ModalDialog } from '../components/ModalDialog';
 import { PageState } from '../components/PageState';
 import { Skeleton } from '../components/Skeleton';
 import { StaffApiError } from './staffApi';
+import { formatDateSafe } from '../utils/safe';
 import {
   createStaffAccount, deleteStaffAccount, listStaffAccounts, STAFF_ROLE_LABELS,
   updateStaffAccount, type StaffAccount, type StaffRole, type StaffSession,
@@ -65,6 +66,7 @@ export function AccountsPage({ session, onSessionExpired }: {
       setEditor(null);
       await load();
     } catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setActionError(reason instanceof Error ? reason.message : 'Не удалось сохранить аккаунт');
     } finally { setBusy(false); }
   }
@@ -79,6 +81,7 @@ export function AccountsPage({ session, onSessionExpired }: {
       setNotice('Аккаунт удалён');
       await load();
     } catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setActionError(reason instanceof Error ? reason.message : 'Не удалось удалить аккаунт');
     } finally { setBusy(false); }
   }
@@ -94,7 +97,7 @@ export function AccountsPage({ session, onSessionExpired }: {
       <td data-label="Логин"><code>{account.login}</code></td>
       <td data-label="Роль"><span className="staff-role-badge" data-role={account.role}>{STAFF_ROLE_LABELS[account.role]}</span></td>
       <td data-label="Статус"><span className="staff-status" data-active={account.isActive}>{account.isActive ? 'Активен' : 'Отключён'}</span></td>
-      <td data-label="Последний вход">{account.lastLoginAt ? <time dateTime={account.lastLoginAt}>{dateFormatter.format(new Date(account.lastLoginAt))}</time> : 'Ещё не входил'}</td>
+      <td data-label="Последний вход">{account.lastLoginAt ? <time dateTime={account.lastLoginAt}>{formatDateSafe(account.lastLoginAt, dateFormatter, 'Ещё не входил')}</time> : 'Ещё не входил'}</td>
       <td data-label="Действия"><div className="staff-account-actions"><button type="button" aria-label={`Изменить ${account.displayName}`} onClick={() => { setError(''); setNotice(''); setActionError(''); setEditor({ account }); }}><HugeiconsIcon icon={PencilEdit01Icon} size={17} /></button>{account.id !== session.account.id && <button className="staff-danger-action" type="button" aria-label={`Удалить ${account.displayName}`} onClick={() => { setError(''); setNotice(''); setActionError(''); setDeleting(account); }}><HugeiconsIcon icon={Delete02Icon} size={17} /></button>}</div></td>
     </tr>)}</tbody></table></div></section>
     <section className="staff-panel staff-role-help"><h2>Роли</h2><dl><div><dt>Главный админ</dt><dd>Весь функционал панели и управление рабочими аккаунтами.</dd></div><div><dt>Админ</dt><dd>Весь функционал панели без управления аккаунтами.</dd></div><div><dt>Контент</dt><dd>Новости, модерация медиа и тирлистов.</dd></div></dl></section>

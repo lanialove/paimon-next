@@ -282,7 +282,6 @@ export function AccountPage() {
       .finally(() => { preauthRequest.current = null; });
     void preauthRequest.current;
   }, [session, preauth, failed, preauthAttempt]);
-
   useEffect(() => {
     setDraftPassword('');
   }, [mode, recoveryConfirmation]);

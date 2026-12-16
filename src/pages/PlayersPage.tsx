@@ -22,6 +22,7 @@ import {
   UserStar01Icon,
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
+import { formatDateSafe } from '../utils/safe';
 import type { PlayerProfile, PlayerSummary } from '../data/types';
 import { CatalogPicker, type CatalogPickerOption as CatalogOption } from '../components/CatalogPicker';
 import { MediaPreview } from '../components/MediaPreview';
@@ -804,7 +805,6 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
               </ul>
             </motion.section>
           )}
-
           {(tierlists.length > 0 || news.length > 0) && (
             <div className="player-publications" data-split={tierlists.length > 0 && news.length > 0 ? 'true' : undefined}>
               {tierlists.length > 0 && (

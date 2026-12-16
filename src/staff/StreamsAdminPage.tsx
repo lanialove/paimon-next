@@ -5,25 +5,27 @@ import { ModalDialog } from '../components/ModalDialog';
 import { Skeleton } from '../components/Skeleton';
 import { legacyHref } from '../app/navigation';
 import { StaffApiError } from './staffApi';
+import { formatDateSafe, safeExternalHref } from '../utils/safe';
 import {
   deleteStaffStream, getStaffStreams, saveStaffStream,
   type StaffGame, type StaffStream, type StaffStreamInput,
 } from './staffOperations';
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
-const formatDate = (value: string) => dateFormatter.format(new Date(value + 'T12:00:00'));
+const formatDate = (value: string) => formatDateSafe(value ? value + 'T12:00:00' : '', dateFormatter);
 
 function emptyStream(games: StaffGame[]): StaffStreamInput {
   const today = new Date().toISOString().slice(0, 10);
   return { title: '', description: '', gameCode: games[0]?.code ?? '', startDate: today, endDate: today, url: '' };
 }
 
-function StreamEditor({ initial, games, csrf, onSaved, onClose }: {
+function StreamEditor({ initial, games, csrf, onSaved, onClose, onSessionExpired }: {
   initial: StaffStreamInput;
   games: StaffGame[];
   csrf: string;
   onSaved: () => void;
   onClose: () => void;
+  onSessionExpired: () => void;
 }) {
   const [form, setForm] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -38,6 +40,7 @@ function StreamEditor({ initial, games, csrf, onSaved, onClose }: {
       await saveStaffStream(form, csrf, id);
       onSaved();
     } catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось сохранить стрим');
     } finally {
       setBusy(false);
@@ -87,21 +90,22 @@ export function StreamsAdminPage({ csrf, onSessionExpired }: { csrf: string; onS
       setDeleting(null);
       await load();
     } catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось удалить стрим');
     } finally {
       setBusy(false);
     }
   };
   return <div className="staff-content-page">
-    <header className="staff-page-heading"><div><span className="staff-kicker">Календарь</span><h1>Стримы</h1><p>Ручные трансляции дополняют игровые ивенты, баннеры и циклы из автоматических источников.</p></div><div className="staff-heading-actions">{legacyHref('/calendar') && <a className="staff-secondary-button" href={legacyHref('/calendar')}>Публичный календарь</a>}<button className="button button-light" disabled={!data?.games.length} onClick={() => data && setEditing(emptyStream(data.games))}><HugeiconsIcon icon={Add01Icon} size={18} />Добавить</button></div></header>
-    {error && <p className="staff-inline-error" role="alert">{error}<button onClick={() => void load()}>Повторить</button></p>}
+    <header className="staff-page-heading"><div><span className="staff-kicker">Календарь</span><h1>Стримы</h1><p>Ручные трансляции дополняют игровые ивенты, баннеры и циклы из автоматических источников.</p></div><div className="staff-heading-actions">{legacyHref('/calendar') && <a className="staff-secondary-button" href={legacyHref('/calendar')}>Публичный календарь</a>}<button type="button" className="button button-light" disabled={!data?.games.length} onClick={() => data && setEditing(emptyStream(data.games))}><HugeiconsIcon icon={Add01Icon} size={18} />Добавить</button></div></header>
+    {error && <p className="staff-inline-error" role="alert">{error}<button type="button" onClick={() => void load()}>Повторить</button></p>}
     {!data && !error ? <Skeleton height="28rem" /> : data ? <section className="staff-panel staff-catalog-list"><div className="staff-table-wrap"><table className="staff-table"><thead><tr><th>Период</th><th>Стрим</th><th>Игра</th><th><span className="sr-only">Действия</span></th></tr></thead><tbody>{data.streams.map(stream => <tr key={stream.id}>
       <td data-label="Период">{formatDate(stream.startDate)}{stream.endDate !== stream.startDate ? ` — ${formatDate(stream.endDate)}` : ''}</td>
-      <td data-label="Стрим"><div className="staff-primary-cell"><strong>{stream.title}</strong>{stream.description && <span>{stream.description}</span>}{stream.url && <a href={stream.url} target="_blank" rel="noreferrer">Открыть трансляцию</a>}</div></td>
+      <td data-label="Стрим"><div className="staff-primary-cell"><strong>{stream.title}</strong>{stream.description && <span>{stream.description}</span>}{safeExternalHref(stream.url) && <a href={safeExternalHref(stream.url)} target="_blank" rel="noopener noreferrer">Открыть трансляцию</a>}</div></td>
       <td data-label="Игра">{stream.gameName || data.games.find(game => game.code === stream.gameCode)?.name || stream.gameCode}</td>
-      <td data-label="Действия"><div className="staff-account-actions"><button aria-label={`Изменить ${stream.title}`} onClick={() => setEditing(stream)}><HugeiconsIcon icon={PencilEdit01Icon} size={17} /></button><button className="staff-danger-action" aria-label={`Удалить ${stream.title}`} onClick={() => setDeleting(stream)}><HugeiconsIcon icon={Delete02Icon} size={17} /></button></div></td>
+      <td data-label="Действия"><div className="staff-account-actions"><button type="button" aria-label={`Изменить ${stream.title}`} onClick={() => setEditing(stream)}><HugeiconsIcon icon={PencilEdit01Icon} size={17} /></button><button type="button" className="staff-danger-action" aria-label={`Удалить ${stream.title}`} onClick={() => setDeleting(stream)}><HugeiconsIcon icon={Delete02Icon} size={17} /></button></div></td>
     </tr>)}</tbody></table>{!data.streams.length && <p className="staff-empty">Стримов пока нет.</p>}</div></section> : null}
-    {editing && data && <StreamEditor initial={editing} games={data.games} csrf={csrf} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void load(); }} />}
-    {deleting && <ModalDialog label="Удалить стрим" onClose={() => { if (!busy) setDeleting(null); }}><div className="staff-delete-dialog"><h2>Удалить «{deleting.title}»?</h2><p>Событие исчезнет из нового и старого календаря.</p>{error && <p className="staff-inline-error">{error}</p>}<div className="staff-delete-actions"><button className="staff-secondary-button" disabled={busy} onClick={() => setDeleting(null)}>Отмена</button><button className="staff-danger-button" disabled={busy} onClick={() => void remove()}>Удалить</button></div></div></ModalDialog>}
+    {editing && data && <StreamEditor initial={editing} games={data.games} csrf={csrf} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void load(); }} onSessionExpired={onSessionExpired} />}
+    {deleting && <ModalDialog label="Удалить стрим" onClose={() => { if (!busy) setDeleting(null); }}><div className="staff-delete-dialog"><h2>Удалить «{deleting.title}»?</h2><p>Событие исчезнет из нового и старого календаря.</p>{error && <p className="staff-inline-error" role="alert">{error}</p>}<div className="staff-delete-actions"><button type="button" className="staff-secondary-button" disabled={busy} autoFocus onClick={() => setDeleting(null)}>Отмена</button><button type="button" className="staff-danger-button" disabled={busy} onClick={() => void remove()}>Удалить</button></div></div></ModalDialog>}
   </div>;
 }

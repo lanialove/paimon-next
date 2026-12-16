@@ -4,6 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { ModalDialog } from '../components/ModalDialog';
 import { PublicAvatar } from '../components/PublicAvatar';
+import { isExternalHref, safeExternalHref } from '../utils/safe';
 import { SmoothImage } from '../components/SmoothImage';
 import { measureCard } from '../components/measureCard';
 import type { CalendarBannerItem, CalendarBannerItemKind, CalendarEvent } from '../data/types';
@@ -97,7 +98,7 @@ export function CalendarEventDialog({ event, itemId, avatar, profile, onClose }:
       </li>)}</ul>
     </section>}
     {profile && (profile.internal ? <Link className="calendar-detail-link" to={profile.href}>Профиль игрока</Link>
-      : <a className="calendar-detail-link" href={profile.href}>На действующем сайте</a>)}
+      : safeExternalHref(profile.href) ? <a className="calendar-detail-link" href={safeExternalHref(profile.href)} target={isExternalHref(profile.href) ? '_blank' : undefined} rel={isExternalHref(profile.href) ? 'noopener noreferrer' : undefined}>На действующем сайте</a> : null)}
     {event.href && /^https:\/\/www\.hoyolab\.com\/article\/\d+/.test(event.href)
       ? <a className="calendar-detail-link" href={event.href} target="_blank" rel="noreferrer">Hoyolab</a> : null}
   </CalendarDetailDialog>;

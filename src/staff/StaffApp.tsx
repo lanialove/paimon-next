@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { MotionConfig } from 'motion/react';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -58,6 +58,18 @@ function StaffLoading() {
 
 function StaffRouteLoading() {
   return <div className="staff-content-page" aria-busy="true" aria-label="Загружаем раздел"><Skeleton width="min(24rem, 70%)" height="3rem" /><Skeleton height="30rem" /></div>;
+}
+
+class StaffErrorBoundary extends Component<{ children: ReactNode; pathname: string }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidUpdate(previous: Readonly<{ pathname: string }>) {
+    if (this.state.failed && previous.pathname !== this.props.pathname) this.setState({ failed: false });
+  }
+  render() {
+    if (this.state.failed) return <PageState kind="error" destination={{ to: '/', label: 'К обзору' }} />;
+    return <Suspense fallback={<StaffRouteLoading />}>{this.props.children}</Suspense>;
+  }
 }
 
 function StaffNavigationLink({ to, end = false, onNavigate, children }: {
@@ -149,7 +161,7 @@ function StaffShell({ session, onLogout, children }: {
       <div className="staff-sidebar-bottom">{publicSite && <a className="staff-public-link" href={publicSite}><HugeiconsIcon icon={SquareArrowLeft01Icon} size={18} />Публичный сайт</a>}<div className="staff-user-card"><span className="staff-user-avatar">{session.account.displayName.slice(0, 1).toUpperCase() || 'M'}</span><div><strong>{session.account.displayName}</strong><span>{STAFF_ROLE_LABELS[session.account.role]}</span></div><button type="button" aria-label="Выйти" onClick={onLogout}><HugeiconsIcon icon={Logout03Icon} size={18} /></button></div></div>
     </aside>
     <header className="staff-mobile-header"><div className="staff-sidebar-brand"><BrandLink showName name="Murrlestia" /><span>Staff</span></div><button ref={menuButtonRef} type="button" aria-label={menuOpen ? 'Закрыть меню' : 'Открыть меню'} aria-expanded={menuOpen} aria-controls="staff-mobile-navigation" aria-haspopup="dialog" onClick={() => setMenuOpen(open => !open)}><HugeiconsIcon icon={menuOpen ? Cancel01Icon : Menu01Icon} size={20} /></button><button type="button" aria-label="Выйти" onClick={onLogout}><HugeiconsIcon icon={Logout03Icon} size={19} /></button></header>
-    {menuOpen && <><button className="staff-mobile-menu-backdrop" aria-label="Закрыть меню" onClick={() => setMenuOpen(false)} /><div ref={menuDialogRef} className="staff-mobile-navigation" role="dialog" aria-modal="true" aria-label="Меню панели"><nav id="staff-mobile-navigation" className="staff-mobile-navigation-links" aria-label="Все разделы панели"><span className="staff-nav-caption">Рабочая область</span><StaffNavigationLinks manager={manager} owner={owner} onNavigate={() => setMenuOpen(false)} />{publicSite && <a className="staff-public-link" href={publicSite}><HugeiconsIcon icon={SquareArrowLeft01Icon} size={18} />Публичный сайт</a>}</nav></div></>}
+    {menuOpen && <><button type="button" className="staff-mobile-menu-backdrop" aria-label="Закрыть меню" onClick={() => setMenuOpen(false)} /><div ref={menuDialogRef} className="staff-mobile-navigation" role="dialog" aria-modal="true" aria-label="Меню панели"><nav id="staff-mobile-navigation" className="staff-mobile-navigation-links" aria-label="Все разделы панели"><span className="staff-nav-caption">Рабочая область</span><StaffNavigationLinks manager={manager} owner={owner} onNavigate={() => setMenuOpen(false)} />{publicSite && <a className="staff-public-link" href={publicSite}><HugeiconsIcon icon={SquareArrowLeft01Icon} size={18} />Публичный сайт</a>}</nav></div></>}
     <main id="main" className="staff-main">{children}</main>
   </div>;
 }
@@ -171,16 +183,35 @@ export function StaffApp() {
   }, []);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    const sections: [string, string][] = [
-      ['/account/security', 'мой аккаунт'], ['/accounts', 'рабочие аккаунты'], ['/news', 'новости'],
-      ['/media', 'медиа'], ['/tierlist', 'тирлисты'], ['/calendar', 'стримы'], ['/players', 'игроки'],
-      ['/characters', 'карточки персонажей'], ['/positions', 'должности'], ['/tags', 'теги'],
-      ['/affiliations', 'принадлежности'], ['/assistance', 'помощь игрокам'], ['/wishes', 'молитвы'],
-      ['/settings', 'настройки'], ['/audit', 'журнал действий'],
+    if (session && !session.authenticated) {
+      document.title = 'Murrlestia Staff — вход';
+      return;
+    }
+    const isManager = Boolean(session?.authenticated && session.permissions.includes('panel:manage'));
+    const isOwner = Boolean(session?.authenticated && session.account.role === 'OWNER');
+    const path = location.pathname;
+    const sections: [string, string, boolean][] = [
+      ['/account/security', 'мой аккаунт', true],
+      ['/accounts', 'рабочие аккаунты', isOwner],
+      ['/news', 'новости', true],
+      ['/media', 'медиа', true],
+      ['/tierlist', 'тирлисты', true],
+      ['/calendar', 'стримы', isManager],
+      ['/players', 'игроки', isManager],
+      ['/characters', 'карточки персонажей', isManager],
+      ['/positions', 'должности', isManager],
+      ['/tags', 'теги', isManager],
+      ['/affiliations', 'принадлежности', isManager],
+      ['/assistance', 'помощь игрокам', isManager],
+      ['/wishes', 'молитвы', isManager],
+      ['/settings', 'настройки', isManager],
+      ['/audit', 'журнал действий', isManager],
     ];
-    const section = sections.find(([path]) => location.pathname.startsWith(path))?.[1] ?? 'обзор сообщества';
+    let section: string;
+    if (path === '/' || path === '/login') section = 'обзор сообщества';
+    else section = sections.find(([prefix, , allowed]) => allowed && path.startsWith(prefix))?.[1] ?? 'страница не найдена';
     document.title = `Murrlestia Staff — ${section}`;
-  }, [location.pathname]);
+  }, [location.pathname, session]);
   const expired = useCallback(() => setSession({ authenticated: false }), []);
   const logout = useCallback(() => {
     if (!session?.authenticated) return;
@@ -194,7 +225,7 @@ export function StaffApp() {
   if (!session.authenticated) return <StaffLogin onAuthenticated={load} />;
   if (location.pathname === '/login') return <Navigate to={safeStaffPath(new URLSearchParams(location.search).get('next'))} replace />;
   const manager = session.permissions.includes('panel:manage');
-  return <MotionConfig reducedMotion="user"><StaffShell session={session} onLogout={logout}><Suspense fallback={<StaffRouteLoading />}><Routes>
+  return <MotionConfig reducedMotion="user"><StaffShell session={session} onLogout={logout}><StaffErrorBoundary pathname={location.pathname}><Routes>
     <Route path="/" element={<DashboardPage onSessionExpired={expired} />} />
     <Route path="/news" element={<StaffNewsPage csrf={session.csrfToken} onSessionExpired={expired} />} />
     <Route path="/news/new" element={<StaffNewsEditor csrf={session.csrfToken} onSessionExpired={expired} />} />
@@ -224,5 +255,5 @@ export function StaffApp() {
     <Route path="/account/security" element={<StaffSecurity session={session} onSaved={setSession} />} />
     {session.account.role === 'OWNER' && <Route path="/accounts" element={<AccountsPage session={session} onSessionExpired={expired} />} />}
     <Route path="*" element={<PageState kind="missing" destination={{ to: '/', label: 'К обзору' }} />} />
-  </Routes></Suspense></StaffShell></MotionConfig>;
+  </Routes></StaffErrorBoundary></StaffShell></MotionConfig>;
 }

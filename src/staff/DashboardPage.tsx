@@ -12,6 +12,7 @@ import {
   getStaffDashboard, StaffApiError, type StaffDashboard, type StaffTagCount,
 } from './staffApi';
 import { staffActionLabel, staffEntityLabel } from './staffAuditLabels';
+import { formatDateSafe } from '../utils/safe';
 
 const number = new Intl.NumberFormat('ru-RU');
 const ACTION_LABELS = staffActionLabel;
@@ -30,12 +31,13 @@ function UsageChart({ data }: { data: StaffDashboard }) {
   const chart = useMemo(() => buildUsageChart(data.usage.buckets), [data.usage.buckets]);
   const total = data.usage.buckets.reduce((sum, bucket) => sum + bucket.total, 0);
   const innerHeight = chart.height - chart.padding.top - chart.padding.bottom;
-  const labelFormatter = (timestamp: string) => new Intl.DateTimeFormat('ru-RU', {
+  const labelDateFormatter = useMemo(() => new Intl.DateTimeFormat('ru-RU', {
     day: '2-digit', month: '2-digit',
     ...(data.usage.interval === '5 minutes' || data.usage.interval === '1 hour'
       ? { hour: '2-digit', minute: '2-digit' } : {}),
     timeZone: 'UTC',
-  }).format(new Date(timestamp));
+  }), [data.usage.interval]);
+  const labelFormatter = (timestamp: string) => formatDateSafe(timestamp, labelDateFormatter, '');
   return <section className="staff-panel staff-usage-panel" aria-labelledby="staff-usage-title">
     <div className="staff-panel-heading">
       <div><span className="staff-kicker">Динамика</span><h2 id="staff-usage-title">Публикации и отметки</h2><p>{number.format(total)} за выбранный период</p></div>
@@ -91,10 +93,14 @@ function DailyPanel({ data }: { data: StaffDashboard }) {
   </section>;
 }
 
+const auditDateFormatter = new Intl.DateTimeFormat('ru-RU', {
+  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+});
+
 function AuditPanel({ data }: { data: StaffDashboard }) {
   return <section className="staff-panel staff-audit-panel" aria-labelledby="staff-audit-title"><div className="staff-panel-heading"><div><span className="staff-kicker">Журнал</span><h2 id="staff-audit-title">Последние действия</h2></div><Link className="staff-text-button" to="/audit">Все действия</Link></div>
     {data.audit.length ? <div className="staff-table-wrap"><table className="staff-table"><thead><tr><th>Дата</th><th>Действие</th><th>Объект</th><th>Администратор</th></tr></thead><tbody>{data.audit.map(entry => <tr key={entry.id}>
-      <td data-label="Дата"><time dateTime={entry.createdAt}>{new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(entry.createdAt))}</time></td>
+      <td data-label="Дата"><time dateTime={entry.createdAt}>{formatDateSafe(entry.createdAt, auditDateFormatter)}</time></td>
       <td data-label="Действие"><span className="staff-action-name">{ACTION_LABELS(entry.action)}</span></td>
       <td data-label="Объект"><span className="staff-entity">{ENTITY_LABELS(entry.entityType)}<strong>#{entry.entityId}</strong></span></td>
       <td data-label="Администратор">{entry.admin}</td>

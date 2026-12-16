@@ -7,6 +7,7 @@ import { PageState } from '../components/PageState';
 import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
 import { StaffApiError } from './staffApi';
+import { formatDateSafe } from '../utils/safe';
 import {
   deleteStaffTierlist, getStaffTierlist, listStaffTierlists, listTierlistCatalog,
   updateStaffTierlist, type StaffTierlistDetail, type StaffTierlistSummary,
@@ -24,6 +25,7 @@ export function StaffTierlistsPage({ csrf, onSessionExpired }: PageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get('q') || '';
   const load = useCallback(async () => {
+    setError('');
     try { setItems(await listStaffTierlists()); } catch (reason) {
       if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось загрузить тирлисты');
@@ -33,14 +35,18 @@ export function StaffTierlistsPage({ csrf, onSessionExpired }: PageProps) {
   async function remove() {
     if (!deleting) return;
     setBusy(true);
+    setError('');
     try {
       await deleteStaffTierlist(csrf, deleting.id);
       setDeleting(null);
       await load();
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Не удалось удалить тирлист'); }
+    } catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
+      setError(reason instanceof Error ? reason.message : 'Не удалось удалить тирлист');
+    }
     finally { setBusy(false); }
   }
-  if (!items && error) return <PageState kind="error" />;
+  if (!items && error) return <PageState kind="error" onRetry={() => void load()} />;
   if (!items) return <Skeleton height="30rem" />;
   const visible = items.filter(item => `${item.title} ${item.owner.tag}`.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru')));
   return <div className="staff-content-page"><TierlistTabs />
@@ -50,9 +56,9 @@ export function StaffTierlistsPage({ csrf, onSessionExpired }: PageProps) {
     {visible.length ? <div className="staff-tierlist-grid">{visible.map(item => <article className="staff-panel staff-tierlist-card" key={item.id}>
       <div className="staff-tierlist-card-heading"><div><h2>{item.title}</h2><p>{item.owner.tag || `Игрок ${item.owner.id}`}</p></div><div className="staff-account-actions"><Link aria-label={`Изменить ${item.title}`} to={`/tierlists/${item.id}/edit`}><HugeiconsIcon icon={PencilEdit01Icon} size={17} /></Link><button className="staff-danger-action" type="button" aria-label={`Удалить ${item.title}`} onClick={() => setDeleting(item)}><HugeiconsIcon icon={Delete02Icon} size={17} /></button></div></div>
       <div className="staff-tierlist-previews">{item.previewRows.map(row => <div key={row.code}><strong>{row.code}</strong><div>{row.characters.map(character => <SmoothImage key={character.id} src={character.image} alt={character.name} width={256} height={256} />)}</div></div>)}</div>
-      <div className="staff-tierlist-card-meta"><span>{item.gameNames.join(', ')}</span><span>{item.rankedCount} из {item.totalCount} размечено</span><time dateTime={item.updatedAt}>{dateFormatter.format(new Date(item.updatedAt))}</time></div>
+      <div className="staff-tierlist-card-meta"><span>{item.gameNames.join(', ')}</span><span>{item.rankedCount} из {item.totalCount} размечено</span><time dateTime={item.updatedAt}>{formatDateSafe(item.updatedAt, dateFormatter)}</time></div>
     </article>)}</div> : <section className="staff-panel staff-empty-panel"><p className="staff-empty">Тирлисты не найдены.</p></section>}
-    {deleting && <ModalDialog label="Удалить тирлист" onClose={() => { if (!busy) setDeleting(null); }}><div className="staff-delete-dialog"><h2>Удалить «{deleting.title}»?</h2><p>Раскладка игрока {deleting.owner.tag || deleting.owner.id} будет удалена без возможности восстановления.</p><div className="staff-delete-actions"><button className="staff-secondary-button" type="button" onClick={() => setDeleting(null)}>Отмена</button><button className="staff-danger-button" disabled={busy} type="button" onClick={() => void remove()}>Удалить тирлист</button></div></div></ModalDialog>}
+    {deleting && <ModalDialog label="Удалить тирлист" onClose={() => { if (!busy) setDeleting(null); }}><div className="staff-delete-dialog"><h2>Удалить «{deleting.title}»?</h2><p>Раскладка игрока {deleting.owner.tag || deleting.owner.id} будет удалена без возможности восстановления.</p><div className="staff-delete-actions"><button className="staff-secondary-button" disabled={busy} type="button" autoFocus onClick={() => setDeleting(null)}>Отмена</button><button className="staff-danger-button" disabled={busy} type="button" onClick={() => void remove()}>Удалить тирлист</button></div></div></ModalDialog>}
   </div>;
 }
 
@@ -63,18 +69,24 @@ export function StaffTierlistEditor({ csrf, onSessionExpired }: PageProps) {
   const [entries, setEntries] = useState('[]');
   const [descriptions, setDescriptions] = useState('{}');
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    Promise.all([getStaffTierlist(id || ''), listTierlistCatalog()]).then(([tierlist, catalog]) => {
+    const controller = new AbortController();
+    setItem(null);
+    setError('');
+    Promise.all([getStaffTierlist(id || '', controller.signal), listTierlistCatalog(controller.signal)]).then(([tierlist, catalog]) => {
       setItem(tierlist);
       setEntries(JSON.stringify(tierlist.entries, null, 2));
       setDescriptions(JSON.stringify(tierlist.tierDescriptions, null, 2));
       setGames(catalog.games.filter(game => catalog.characters.some(character => character.game === game.code)));
     }).catch((reason: unknown) => {
+      if (reason instanceof DOMException && reason.name === 'AbortError') return;
       if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось загрузить тирлист');
     });
-  }, [id, onSessionExpired]);
+    return () => controller.abort();
+  }, [id, attempt, onSessionExpired]);
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!item) return;
@@ -94,10 +106,11 @@ export function StaffTierlistEditor({ csrf, onSessionExpired }: PageProps) {
       setEntries(JSON.stringify(result.entries, null, 2));
       setDescriptions(JSON.stringify(result.tierDescriptions, null, 2));
     } catch (reason) {
+      if (reason instanceof StaffApiError && reason.status === 401) { onSessionExpired(); return; }
       setError(reason instanceof Error ? reason.message : 'Не удалось сохранить тирлист');
     } finally { setBusy(false); }
   }
-  if (!item && error) return <PageState kind="error" />;
+  if (!item && error) return <PageState kind="error" onRetry={() => setAttempt(value => value + 1)} />;
   if (!item) return <Skeleton height="30rem" />;
   return <div className="staff-content-page"><TierlistTabs />
     <header className="staff-page-heading"><div><span className="staff-kicker">Раскладка игрока {item.owner.tag || item.owner.id}</span><h1>Модерация тирлиста</h1><p>Изменения сохраняются от имени staff и не отправляют Telegram-анонс.</p></div><Link className="staff-secondary-button" to="/tierlists">К списку</Link></header>

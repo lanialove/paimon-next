@@ -270,6 +270,8 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
                 {results.length ? (
                   <ul ref={resultsRef} className="help-results-list">
                     {results.map(result => {
+                      const externalHref = result.external ? legacyHref(result.href) : undefined;
+                      if (result.external && !externalHref) return null;
                       const content = (
                         <span>
                           <small>{result.category}</small>
@@ -280,7 +282,7 @@ export function HelpPage({ openSiteSearch }: { openSiteSearch: () => void }) {
                       return (
                         <li key={result.href}>
                           {result.external ? (
-                            <a href={legacyHref(result.href)}>{content}</a>
+                            <a href={externalHref}>{content}</a>
                           ) : (
                             <Link to={result.href}>{content}</Link>
                           )}

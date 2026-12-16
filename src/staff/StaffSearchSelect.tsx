@@ -3,6 +3,7 @@ import { Popover } from '@base-ui/react/popover';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon, Search01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { SmoothImage } from '../components/SmoothImage';
+import { Skeleton } from '../components/Skeleton';
 
 export type StaffSearchSelectOption = {
   value: string;
@@ -113,7 +114,12 @@ export function StaffSearchSelect({
                 <span><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
                 {option.value === value && <HugeiconsIcon icon={Tick02Icon} size={17} aria-hidden="true" />}
               </Popover.Close>)}
-              {loading && <p className="staff-search-select-state">Ищем…</p>}
+              {loading && <div className="staff-search-select-state" aria-busy="true">
+                <span className="sr-only" role="status">Ищем…</span>
+                <Skeleton height="2.4rem" />
+                <Skeleton height="2.4rem" />
+                <Skeleton height="2.4rem" />
+              </div>}
               {!loading && error && <p className="staff-search-select-state" role="alert">{error}</p>}
               {!loading && !error && !visibleOptions.length && <p className="staff-search-select-state">{emptyText}</p>}
             </div>

@@ -1,4 +1,5 @@
 import { usePublicCharacters } from './usePublicCharacters';
+import { safeExternalHref } from '../utils/safe';
 import { InlineState } from '../components/InlineState';
 import { PageState } from '../components/PageState';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
