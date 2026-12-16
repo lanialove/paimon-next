@@ -13,7 +13,6 @@ import {
   LockKeyIcon,
   Logout03Icon,
   RankingIcon,
-  Shield01Icon,
   SparklesIcon,
   TelegramIcon,
   UserCircleIcon,
@@ -178,7 +177,6 @@ function QuickActionCard({
   href,
   icon,
   title,
-  subtitle,
   external = false,
   reduced,
 }: {
@@ -186,7 +184,6 @@ function QuickActionCard({
   href?: string;
   icon: typeof UserCircleIcon;
   title: string;
-  subtitle: string;
   external?: boolean;
   reduced: boolean | null;
 }) {
@@ -194,12 +191,9 @@ function QuickActionCard({
   const content = (
     <>
       <span className="account-quick-icon" aria-hidden="true">
-        <HugeiconsIcon icon={icon} size={22} />
+        <HugeiconsIcon icon={icon} size={20} />
       </span>
-      <span className="account-quick-copy">
-        <strong>{title}</strong>
-        <span>{subtitle}</span>
-      </span>
+      <strong className="account-quick-title">{title}</strong>
       <motion.span className="account-quick-arrow" animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
         <HugeiconsIcon icon={external ? ArrowUpRight01Icon : ArrowRight01Icon} size={18} />
       </motion.span>
@@ -235,13 +229,9 @@ function AccountSkeleton() {
     <main id="main" className="inner-page account-page" aria-busy="true" aria-label="Загружаем личный кабинет">
       <div className="account-auth-shell">
         <header className="account-heading">
-          <Skeleton width="8.5rem" height="0.95rem" shape="pill" />
-          <Skeleton width="min(26rem, 85%)" height="3.2rem" />
-          <Skeleton width="min(30rem, 95%)" height="1.1rem" />
+          <Skeleton width="min(22rem, 85%)" height="3.2rem" />
         </header>
         <section className="account-auth-panel">
-          <Skeleton width="100%" height="5.25rem" />
-          <Skeleton width="100%" height="1px" />
           <Skeleton fill height="3rem" />
           <Skeleton fill height="3rem" />
           <Skeleton width="8.5rem" height="2.85rem" shape="pill" />
@@ -320,20 +310,13 @@ export function AccountPage() {
       : mode === 'recovery'
         ? 'Восстановление доступа'
         : 'Вход в личный кабинет';
-    const lead = mode === 'reset'
-      ? 'Задайте надёжный пароль от 15 символов. Активные сессии завершатся автоматически.'
-      : mode === 'recovery'
-        ? 'Подтвердите запрос через Паймон в Telegram без почты и лишних кодов.'
-        : 'Один профиль для тирлистов, молитв и настроек сообщества.';
     const recoveryStep: 1 | 2 | 3 = mode === 'reset' ? 3 : recoveryConfirmation ? 2 : 1;
 
     return (
       <main id="main" className="inner-page account-page">
         <div className="account-auth-shell">
           <motion.header className="account-heading" {...pageHeroReveal(reduced, 0)}>
-            <span className="section-kicker">Аккаунт игрока</span>
             <h1>{heading}</h1>
-            <p>{lead}</p>
           </motion.header>
 
           <motion.section className="account-auth-panel" {...detailHeroReveal(reduced, 0.06)}>
@@ -357,28 +340,22 @@ export function AccountPage() {
               >
                 {mode === 'login' && (
                   <>
-                    <div className="account-telegram-box">
-                      <div className="account-telegram-copy">
-                        <span className="account-telegram-badge">
-                          <HugeiconsIcon icon={TelegramIcon} size={18} aria-hidden="true" />
-                          <span>Рекомендуемый способ</span>
-                        </span>
-                        <p>Войдите через Telegram, если раньше пользовались им, а резервный пароль можно настроить уже внутри кабинета.</p>
-                      </div>
-                      {legacyLogin && (
-                        <motion.a
-                          className="button button-light account-telegram-cta"
-                          href={legacyLogin}
-                          data-motion-control=""
-                          {...tapMotion(reduced)}
-                        >
-                          <HugeiconsIcon icon={TelegramIcon} size={18} aria-hidden="true" />
-                          <span>Войти через Telegram</span>
-                        </motion.a>
-                      )}
-                    </div>
-
-                    <div className="account-separator"><span>или по логину и паролю</span></div>
+                    {legacyLogin && (
+                      <>
+                        <div className="account-telegram-cta-wrap">
+                          <motion.a
+                            className="button button-light account-telegram-cta"
+                            href={legacyLogin}
+                            data-motion-control=""
+                            {...tapMotion(reduced)}
+                          >
+                            <HugeiconsIcon icon={TelegramIcon} size={18} aria-hidden="true" />
+                            <span>Войти через Telegram</span>
+                          </motion.a>
+                        </div>
+                        <div className="account-separator"><span>или</span></div>
+                      </>
+                    )}
 
                     <form
                       className="account-form"
@@ -471,15 +448,9 @@ export function AccountPage() {
                 {mode === 'recovery' && recoveryConfirmation && (
                   <>
                     <RecoveryStepper step={recoveryStep} />
-                    <div className="account-wait-card">
-                      <span className="account-wait-icon" aria-hidden="true">
-                        <HugeiconsIcon icon={TelegramIcon} size={22} />
-                      </span>
-                      <div className="account-wait-copy">
-                        <strong>Ожидаем подтверждения в Telegram</strong>
-                        <p>Откройте Паймон и подтвердите запрос от своего аккаунта. Ссылка действует 15 минут.</p>
-                      </div>
-                    </div>
+                    <p className="account-step-lead">
+                      Откройте Паймон в Telegram и подтвердите запрос. Ссылка действует 15 минут.
+                    </p>
                     <div className="account-auth-actions">
                       <motion.a
                         className="button button-light"
@@ -514,9 +485,8 @@ export function AccountPage() {
                         Я подтвердил в Telegram
                       </motion.button>
                     </div>
-                    <p className="account-muted">После сообщения «Восстановление подтверждено» нажмите кнопку проверки выше.</p>
                     <button
-                      className="account-text-button"
+                      className="account-text-button account-reset-link"
                       type="button"
                       onClick={() => { setRecoveryConfirmation(null); setError(''); setNotice(''); }}
                     >
@@ -529,7 +499,7 @@ export function AccountPage() {
                   <>
                     <RecoveryStepper step={recoveryStep} />
                     <p className="account-step-lead">
-                      Подтверждение действует один раз. После смены пароля все активные сессии завершатся.
+                      После смены пароля все активные сессии завершатся.
                     </p>
                     <form
                       className="account-form"
@@ -597,7 +567,6 @@ export function AccountPage() {
       <motion.section className="account-profile-card" {...pageHeroReveal(reduced, 0)}>
         <AccountAvatarBadge url={user.avatarUrl} name={displayName} />
         <div className="account-profile-copy">
-          <span className="section-kicker">Личный кабинет</span>
           <h1>{displayName}</h1>
           <div className="account-method-badges">
             {methods.telegram && (
@@ -625,14 +594,12 @@ export function AccountPage() {
             to={`/users/${encodeURIComponent(user.slug)}`}
             icon={UserCircleIcon}
             title="Мой профиль"
-            subtitle="Карточка игрока, роли и публикации"
             reduced={reduced}
           />
           <QuickActionCard
             to="/wishes"
             icon={SparklesIcon}
             title="Молитвы"
-            subtitle="Баланс круток, баннеры и история"
             reduced={reduced}
           />
           {editorHref && (
@@ -640,7 +607,6 @@ export function AccountPage() {
               href={editorHref}
               icon={RankingIcon}
               title="Мои тирлисты"
-              subtitle="Редактор и личные рейтинги"
               external
               reduced={reduced}
             />
@@ -660,10 +626,7 @@ export function AccountPage() {
             <span className="account-panel-icon" aria-hidden="true">
               <HugeiconsIcon icon={LockKeyIcon} size={20} />
             </span>
-            <span className="account-panel-title">
-              <strong>Логин и пароль</strong>
-              <span>{methods.password ? 'Обновить резервный вход без Telegram' : 'Добавить резервный вход по паролю'}</span>
-            </span>
+            <strong className="account-panel-title">Логин и пароль</strong>
             <motion.span
               className="account-panel-chevron"
               animate={{ rotate: passwordOpen ? 180 : 0 }}
@@ -744,15 +707,6 @@ export function AccountPage() {
         </div>
 
         <div className="account-panel account-sessions-panel">
-          <div className="account-sessions-head">
-            <span className="account-panel-icon" aria-hidden="true">
-              <HugeiconsIcon icon={Shield01Icon} size={20} />
-            </span>
-            <div className="account-panel-title">
-              <strong>Сессии на устройствах</strong>
-              <span>Сессия сохраняется в браузере до явного выхода или очистки данных.</span>
-            </div>
-          </div>
           <div className="account-session-actions">
             <motion.button
               className="button account-secondary-action"
