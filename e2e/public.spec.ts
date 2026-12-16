@@ -706,7 +706,7 @@ test('account exposes internal wishes link and sends empty current_password on i
   await page.getByRole('button', { name: 'Логин и пароль' }).click();
   await page.getByLabel('Логин').fill('traveler');
   await page.getByLabel('Пароль', { exact: true }).fill('very-strong-password-15');
-  await page.getByLabel('Повторите пароль').fill('very-strong-password-15');
+  await page.getByLabel('Повторите пароль', { exact: true }).fill('very-strong-password-15');
   await page.getByRole('button', { name: 'Сохранить пароль' }).click();
   await expect(page.getByRole('status')).toContainText('Пароль сохранён.');
   expect(submittedBody).toMatchObject({ login: 'traveler', current_password: '' });
