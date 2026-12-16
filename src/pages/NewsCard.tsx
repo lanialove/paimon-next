@@ -28,11 +28,17 @@ export function NewsSource({ post }: { post: NewsItem }) {
 const newsCardVariants = cardHoverVariants(-4);
 const newsCoverVariants = mediaZoomVariants(1.04);
 
-export function NewsCard({ post, search = '', index = 0, heading: Heading = 'h2' }: { post: NewsItem | NewsDetails; search?: string; index?: number; heading?: 'h2' | 'h3' }) {
+export function NewsCard({ post, search = '', index = 0, home = false }: {
+  post: NewsItem | NewsDetails;
+  search?: string;
+  index?: number;
+  home?: boolean;
+}) {
   const titleId = useId();
+  const Heading = home ? 'h3' : 'h2';
   const location = useLocation();
-  const cover = useRef<HTMLDivElement>(null);
-  const near = useInView(cover, { once: true, margin: '160px' });
+  const link = useRef<HTMLAnchorElement>(null);
+  const near = useInView(link, { once: true, margin: '160px' });
   const [detail, setDetail] = useState<NewsDetails | null>();
   const supplied = 'content' in post;
   useEffect(() => {
@@ -49,18 +55,18 @@ export function NewsCard({ post, search = '', index = 0, heading: Heading = 'h2'
   const reduced = useReducedMotion();
   if (preview === null) return null;
   return <motion.article
-    className="community-news-card card-surface"
-    ref={measureCard}
+    className={home ? 'home-news-story' : 'community-news-card card-surface'}
+    ref={home ? undefined : measureCard}
     initial="rest"
     whileHover={reduced ? undefined : 'hover'}
     whileTap={reduced ? undefined : 'tap'}
     variants={newsCardVariants}
     transition={CARD_SPRING}
   >
-    <Link id={'news-link-' + post.id} onClick={event => {
-      if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) rememberNewsCard(location.key, post.id);
-    }} className="community-news-card-link" to={'/news/' + encodeURIComponent(post.id)} state={{ newsSearch: search }} aria-labelledby={titleId}>
-      <div ref={cover} className="community-news-cover">
+    <Link ref={link} id={'news-link-' + post.id} onClick={event => {
+      if (!home && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) rememberNewsCard(location.key, post.id);
+    }} className={home ? 'home-news-link' : 'community-news-card-link'} to={'/news/' + encodeURIComponent(post.id)} state={{ newsSearch: search }} aria-labelledby={titleId}>
+      <div ref={home ? measureCard : undefined} className={home ? 'community-news-cover card-surface' : 'community-news-cover'}>
         <motion.div className="community-news-cover-media" variants={newsCoverVariants} transition={MEDIA_SPRING}>
           {preview ? <NewsPreviewImage key={preview.coverImage} post={preview} priority={index === 0} eager={index < 4} backdrop fallback={
             <span className="community-news-cover-mark" aria-hidden="true">
@@ -69,7 +75,7 @@ export function NewsCard({ post, search = '', index = 0, heading: Heading = 'h2'
           } /> : <Skeleton fill />}
         </motion.div>
       </div>
-      <div className="community-news-card-copy">
+      <div className={home ? 'home-news-copy' : 'community-news-card-copy'}>
         <Heading id={titleId}>{post.title}</Heading>
         <div className="community-news-meta"><NewsSource post={post} /><NewsDate value={post.publishedAt} compact /></div>
       </div>

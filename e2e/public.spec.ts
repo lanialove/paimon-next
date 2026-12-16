@@ -178,6 +178,65 @@ test('article reserves server-provided image dimensions before the file loads', 
   await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
 
+test('home previews four news items in feed order and returns to the chosen story', async ({ page }) => {
+  const calls = await mockApi(page, ['/news/2']);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Внизу ещё есть' }).click();
+  // Wait for WebKit to finish the native #hello jump before scrolling again.
+  await expect(page.locator('#hello')).toBeInViewport();
+  await expect(page.locator('#album')).toHaveAttribute('aria-busy', 'false');
+  const section = page.getByRole('region', { name: 'Новости', exact: true });
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByRole('heading', { level: 3 })).toHaveText(news.slice(0, 4).map(item => item.title));
+  const story = section.getByRole('link', { name: 'Выпуск 4' });
+  await story.scrollIntoViewIfNeeded();
+  await expect.poll(() => calls.includes('/news/4')).toBe(true);
+  await expect(section.locator('article').nth(1).locator('.community-news-cover-mark')).toBeVisible();
+  expect(calls.some(path => /^\/news\/(?![1-4]$)/.test(path))).toBe(false);
+  await story.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.community-article h1')).toHaveText('Выпуск 4');
+  await page.goBack();
+  await expect(story).toBeFocused();
+  await expect(story).toBeInViewport();
+  expect(calls.filter(path => path === '/news/4')).toHaveLength(1);
+  await section.getByRole('link', { name: 'Все новости' }).click();
+  await expect(page).toHaveURL(/\/news$/);
+  await expect(page.getByRole('link', { name: 'Выпуск 5', exact: true })).toBeVisible();
+  expect(calls.filter(path => path === '/news')).toHaveLength(1);
+});
+
+test('news anchor stays visible after the schedule loads and retries independently', async ({ page }) => {
+  const failures = ['/news'];
+  const calls = await mockApi(page, failures);
+  await page.goto('/#news');
+  const section = page.locator('#news');
+  await expect(section.getByRole('alert')).toContainText('Не удалось загрузить новости');
+  await expect(page.locator('#games .game-activity')).toBeVisible();
+  await expect(section.getByRole('heading', { level: 2 })).toBeInViewport();
+  failures.length = 0;
+  await section.getByRole('button', { name: 'Попробовать снова' }).click();
+  await expect(section.getByRole('article')).toHaveCount(4);
+  expect(calls.filter(path => path === '/news')).toHaveLength(2);
+  expect(calls.filter(path => path === '/calendar/feeds/genshin')).toHaveLength(1);
+});
+
+test('home handles a short feed, a withdrawn story and an empty feed', async ({ page }) => {
+  await mockApi(page);
+  const headers = { 'access-control-allow-origin': '*' };
+  let posts = news.slice(0, 2);
+  await page.route('**/api/v1/news', route => route.fulfill({ json: posts, headers }));
+  await page.route('**/api/v1/news/1', route => route.fulfill({ status: 404, json: {}, headers }));
+  await page.goto('/#news');
+  const section = page.locator('#news');
+  await expect(section.getByRole('heading', { level: 3 })).toHaveText(['Выпуск 2']);
+  await expect(section.getByRole('link', { name: 'Выпуск 2' })).toHaveAttribute('href', '/news/2');
+  posts = [];
+  await page.reload();
+  await expect(section.getByRole('status')).toHaveText('Новостей пока нет');
+  await expect(section.getByRole('article')).toHaveCount(0);
+});
+
 test('loads nearby news, restores keyboard focus and avoids repeat reads', async ({ page }) => {
   const calls = await mockApi(page);
   await page.goto('/news');
