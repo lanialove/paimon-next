@@ -408,8 +408,8 @@ export function createApiRepository(origin: string): PublicApiRepository {
     getInsights(period) {
       return request(baseUrl, '/insights?period=' + encodeURIComponent(period));
     },
-    getLore() {
-      return request(baseUrl, '/lore');
+    getLore(signal) {
+      return request(baseUrl, '/lore', signal);
     },
     listMediaPage,
     async listMedia(query) {

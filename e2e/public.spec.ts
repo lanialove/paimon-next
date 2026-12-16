@@ -48,6 +48,13 @@ async function mockApi(page: Page, failures: string[] = []) {
     const player = { slug: '1', name: 'Игрок', avatar: '/test-avatar.webp', characters: roles };
     if (path === '/players') json = [player];
     if (path === '/players/1') json = { ...player, media: [], tierlists: [], news: [] };
+    if (path === '/lore') json = {
+      games: [{ key: 'hsr', name: 'Honkai: Star Rail', title: 'HSR', entryCount: 2 }],
+      entries: [
+        { game: 'hsr', date: '2026-12-10', source: 42, title: 'Путь', text: 'Звёздный экспресс', sourceUrl: 'https://t.me/example/42' },
+        { game: 'hsr', date: '2026-12-09', source: 41, title: 'Звёздный экспресс', text: 'Начало', sourceUrl: 'https://t.me/example/41' },
+      ],
+    };
     if (path === '/search') json = { query: new URLSearchParams(search).get('q'),
       groups: { news: [{ kind: 'news', id: '1', title: 'Новость из поиска', href: '/news/1' }] } };
     if (path.startsWith('/characters/')) json = roles[Number(path.split('/').pop()) - 1];
@@ -357,6 +364,76 @@ test('can reset a failed linked filter without losing the character catalog', as
   await expect(page.locator('a[href="/characters/one"]')).toBeVisible();
   expect(calls.filter(path => path === '/character-catalog')).toHaveLength(1);
   expect(calls.filter(path => path === '/players')).toHaveLength(1);
+});
+
+test('search finds lore titles before text, navigates with arrows and focuses the selected entry', async ({ page }) => {
+  const calls = await mockApi(page);
+  await page.goto('/');
+  await expect(page.locator('#hello')).toBeAttached();
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('searchbox', { name: 'Поиск по сайту' });
+  await field.fill('звездный');
+  await page.locator('.search-filters button').filter({ hasText: 'Лор' }).click();
+  await field.focus();
+  await field.press('ArrowDown');
+  await expect(page.locator('a[href="/lore#41"]')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(field).toBeFocused();
+  await field.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('a[href="/lore#42"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/lore#42$/);
+  await expect(page.locator('article[id="42"]')).toBeFocused();
+  expect(calls.filter(path => path === '/lore')).toHaveLength(1);
+});
+
+test('lore outages leave other results available and retry uses cached search', async ({ page }) => {
+  const failures = ['/lore'];
+  const calls = await mockApi(page, failures);
+  await page.goto('/');
+  await expect(page.locator('#hello')).toBeAttached();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('searchbox', { name: 'Поиск по сайту' }).fill('экспресс');
+  await expect(page.getByRole('link', { name: 'Новость из поиска' })).toBeVisible();
+  await expect(page.locator('.search-status button')).toBeVisible();
+  failures.pop();
+  await page.locator('.search-status button').click();
+  await expect(page.locator('a[href="/lore#41"]')).toBeVisible();
+  expect(calls.filter(path => path.startsWith('/search?'))).toHaveLength(1);
+});
+
+test('offline search keeps local links and offers a single retry and a working clear button', async ({ page }) => {
+  await mockApi(page, ['/lore', '/search']);
+  await page.goto('/');
+  await expect(page.locator('#hello')).toBeAttached();
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('searchbox', { name: 'Поиск по сайту' });
+  await field.fill('новости');
+  await expect(page.locator('.search-status')).toContainText('по материалам и лору');
+  await expect(page.locator('.search-status button')).toHaveCount(1);
+  await expect(page.locator('.results-pane a[href="/news"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Очистить запрос' }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  await expect(page.locator('.search-status')).toHaveCount(0);
+});
+
+test('players and calendar work when the browser denies storage', async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => {
+    const deny = () => { throw new DOMException('Storage denied', 'SecurityError'); };
+    Object.defineProperty(window, 'sessionStorage', { get: deny });
+    Object.defineProperty(window, 'localStorage', { get: deny });
+    Object.defineProperty(document, 'cookie', { get: deny, set: deny });
+  });
+  await page.goto('/users');
+  await page.locator('#players-profile-1').click();
+  await page.locator('.player-back').click();
+  await expect(page.locator('#players-profile-1')).toBeVisible();
+  await page.goto('/calendar?view=timeline');
+  await page.locator('.calendar-view-switch button').filter({ hasText: 'Список' }).click();
+  await expect(page.locator('.calendar-version')).toBeVisible();
 });
 
 test('returns to filtered players, restoring focus without re-requesting a broken avatar', async ({ page }) => {

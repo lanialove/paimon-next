@@ -133,9 +133,7 @@ function peopleCount(count: number) {
 function rememberCatalogPlace(search: string, slug: string) {
   try {
     sessionStorage.setItem(CATALOG_SCROLL_KEY, JSON.stringify({ search, slug, y: window.scrollY }));
-  } catch {
-    // storage is optional
-  }
+  } catch { /* Navigation still works without session storage. */ }
 }
 
 function PlayerPortrait({ name, src, eager = false, priority = false, className = '' }: {
@@ -363,16 +361,11 @@ export function PlayersPage() {
   useEffect(() => {
     if (!found || restoredScroll.current) return;
     restoredScroll.current = true;
-    let raw: string | null = null;
-    try {
-      raw = sessionStorage.getItem(CATALOG_SCROLL_KEY);
-      sessionStorage.removeItem(CATALOG_SCROLL_KEY);
-    } catch {
-      return;
-    }
-    if (!raw) return;
     let saved: { search?: string; slug?: string; y?: number };
     try {
+      const raw = sessionStorage.getItem(CATALOG_SCROLL_KEY);
+      sessionStorage.removeItem(CATALOG_SCROLL_KEY);
+      if (!raw) return;
       saved = JSON.parse(raw) as typeof saved;
     } catch {
       return;
