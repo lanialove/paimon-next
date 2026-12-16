@@ -762,7 +762,7 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                 {birthday && (
                   <span className="player-meta-item">
                     <HugeiconsIcon icon={BirthdayCakeIcon} size={15} aria-hidden="true" />
-                    <span>День рождения: {birthday}</span>
+                    <span>{birthday}</span>
                   </span>
                 )}
                 {!!games?.length && games.map(game => (
@@ -784,7 +784,6 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
             <motion.section aria-labelledby="player-characters" {...detailSectionReveal(reduced)}>
               <div className="player-section-head">
                 <h2 id="player-characters">Персонажи и роли</h2>
-                <span className="player-section-count">{orderedCharacters.length}</span>
               </div>
               <ul className="player-characters">
                 {orderedCharacters.map((character, index) => (
@@ -804,7 +803,6 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
             <motion.section aria-labelledby="player-media" {...detailSectionReveal(reduced, 0.04)}>
               <div className="player-section-head">
                 <h2 id="player-media">Работы в галерее</h2>
-                <span className="player-section-count">{media.length}</span>
               </div>
               <ul className="player-works">
                 {media.map((item, index) => (
@@ -820,7 +818,6 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                 <motion.section aria-labelledby="player-tierlists" {...detailSectionReveal(reduced, 0.04)}>
                   <div className="player-section-head">
                     <h2 id="player-tierlists">Тирлисты</h2>
-                    <span className="player-section-count">{tierlists.length}</span>
                   </div>
                   <ul className="player-related">
                     {tierlists.map(tierlist => (
@@ -844,7 +841,6 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
                 <motion.section aria-labelledby="player-news" {...detailSectionReveal(reduced, 0.04)}>
                   <div className="player-section-head">
                     <h2 id="player-news">Публикации</h2>
-                    <span className="player-section-count">{news.length}</span>
                   </div>
                   <ul className="player-related">
                     {news.map(post => {
@@ -874,10 +870,7 @@ function ProfileContent({ profile }: { profile: PlayerProfile }) {
           )}
         </div>
       ) : (
-        <section className="player-profile-empty" aria-label="Пустой профиль">
-          <h2>Пока нет персонажей и публикаций</h2>
-          <p>Когда участник добавит роли, работы в галерее или тирлисты, они появятся здесь.</p>
-        </section>
+        <p className="player-profile-empty">Пока нет персонажей и публикаций.</p>
       )}
     </div>
   );

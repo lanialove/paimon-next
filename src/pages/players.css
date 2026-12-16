@@ -447,6 +447,8 @@
 .player-profile-shell {
   display: grid;
   gap: clamp(2.5rem, 5vw, 4rem);
+  max-width: 58rem;
+  margin-inline: auto;
 }
 
 .player-hero {
@@ -456,9 +458,10 @@
 
 .player-identity {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(1.4rem, 3.4vw, 2.75rem);
+  grid-template-columns: 1fr;
+  justify-items: center;
+  text-align: center;
+  gap: clamp(1.15rem, 2.5vw, 1.65rem);
 }
 
 .player-identity-avatar {
@@ -467,7 +470,7 @@
 }
 
 .player-identity .player-portrait {
-  --portrait-size: clamp(7.5rem, 13vw, 11rem);
+  --portrait-size: clamp(7.75rem, 13vw, 11rem);
   border: 2px solid var(--hairline-hover);
   font-family: var(--display);
 }
@@ -482,7 +485,8 @@
 
 .player-identity-copy {
   display: grid;
-  gap: 0.95rem;
+  justify-items: center;
+  gap: 0.9rem;
   min-width: 0;
 }
 
@@ -490,6 +494,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.65rem 1rem;
 }
 
@@ -505,6 +510,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem 1.35rem;
 }
 
@@ -512,7 +518,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  color: var(--text-soft);
+  color: var(--text);
   font-size: var(--text-sm);
   line-height: 1.3;
 }
@@ -521,11 +527,12 @@
 .player-meta-item .players-menu-avatar { width: 19px; height: 19px; }
 
 .player-bio {
-  max-width: 58ch;
-  margin: 0;
+  max-width: 54ch;
+  margin: 0 auto;
   color: var(--text);
   font-size: var(--text-base);
   line-height: var(--leading-relaxed);
+  text-align: center;
 }
 
 .player-content {
@@ -541,17 +548,11 @@
 .player-section-head {
   display: flex;
   align-items: baseline;
-  gap: 0.6rem;
-  margin-bottom: 1.15rem;
+  justify-content: center;
+  text-align: center;
+  margin-bottom: 1.35rem;
   padding-bottom: 0.65rem;
   border-bottom: 1px solid var(--line);
-}
-
-.player-section-count {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Roles — open hairline entries without card-in-card nesting */
@@ -807,24 +808,18 @@ a.player-related-row:is(:hover, :focus-visible) {
 
 .player-profile-empty {
   max-width: 34rem;
-  padding: 0.75rem 0;
-}
-
-.player-profile-empty h2 {
-  margin: 0 0 0.5rem;
-  color: var(--heading);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
-
-.player-profile-empty p {
-  margin: 0;
+  margin: 0 auto;
+  padding: 1rem 0;
+  text-align: center;
   color: var(--muted);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
 }
 
-.player-skeleton-heading { margin-bottom: 1rem; }
+.player-skeleton-heading {
+  margin-inline: auto;
+  margin-bottom: 1rem;
+}
 
 @media (max-width: 960px) {
   .players-page { padding-bottom: var(--mobile-page-bottom); }
