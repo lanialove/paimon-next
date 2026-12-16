@@ -1,12 +1,12 @@
 # Публичный API Paimon
 
-[Публичная схема OpenAPI](https://murrlestia.ru/api/v1/openapi.json) проверена 12 декабря 2026 года. Версия схемы бэкенда — `0.9.0`, в ней 26 маршрутов `GET`. Контракты входа, сессии, записи и администрирования в публичной схеме отсутствуют. [Swagger UI](https://next.murrlestia.ru/api-docs.html) читает эту же схему и закрыт Basic Auth тестового сайта.
+[Публичная схема OpenAPI](https://murrlestia.ru/api/v1/openapi.json) проверена 15 декабря 2026 года. Версия схемы бэкенда — `0.11.0`, в ней 26 маршрутов `GET`. Контракты входа, сессии, записи и администрирования в публичной схеме отсутствуют. [Swagger UI](https://next.murrlestia.ru/api-docs.html) читает эту же схему и закрыт Basic Auth тестового сайта.
 
 | Путь после `/api/v1` | Данные и параметры |
 | --- | --- |
 | `/media` | `MediaPage` с `items`, `page`, `pages`, `total`. У материалов есть `gameCodes`, при наличии размеров — `width` и `height`, а у файлов — `thumbnailUrl` с WebP-превью до 960 px; `image` по-прежнему ведёт на оригинал. Одиночные фильтры `kind`, `date_from`, `date_to`, `sort`, `page`; повторяемые `tag` и `game` работают как OR на сервере. |
 | `/media/{usage_id}` | Один `MediaItem`, числовой ID в адресе. |
-| `/news`, `/news/{news_id}` | Список `NewsItem` и полная новость `NewsDetails`. Список содержит метаданные публикации и допускает `authorSlug`, `source`, `gameCode` и `gameName`. Детальная запись добавляет Markdown `content`, `coverImage`, `coverAlt` и `tags`. |
+| `/news`, `/news/{news_id}` | Список `NewsItem` и полная новость `NewsDetails`. Список содержит метаданные публикации и допускает `authorSlug`, `source`, `gameCode` и `gameName`. Детальная запись добавляет Markdown `content`, `coverImage`, `coverAlt`, `tags` и `media` с размерами локальных встроенных изображений (`url`, `width`, `height`). |
 | `/players`, `/players/{slug}` | Список `PlayerSummary` и `PlayerProfile` со связанными персонажами, тирлистами, медиа и новостями. |
 | `/characters`, `/characters/{character_id}` | Отдельные роли игроков и их владельцы. `catalogId` связывает роль с общим каталогом. |
 | `/character-catalog`, `/character-catalog/{character_id}` | Канонический каталог Genshin, HSR, ZZZ и подтверждённых записей HI3. Фильтр списка `game` необязателен. Детальная запись включает владельцев и ссылки на их роли, теги и материалы. |

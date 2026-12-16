@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import Markdown from 'react-markdown';
 import type { NewsDetails } from '../data/types';
-import { ArticleLink, articleLink, articleMedia, prepareArticle } from './NewsArticleContent';
+import { ArticleImage, ArticleLink, articleLink, articleMedia, prepareArticle } from './NewsArticleContent';
 import { previewImages } from './NewsPreviewImage';
 import { filterNews } from './NewsPage';
 import { NewsArticlePage } from './NewsArticlePage';
@@ -102,6 +102,17 @@ describe('news article links', () => {
     const html = renderToStaticMarkup(markdown);
     expect(html).toMatch(/<p>Вступление\.<\/p>\s*<p><img [^>]+><\/p>\s*<p>Продолжение\.<\/p>/);
     expect(html.match(/src="https:\/\/murrlestia\.ru\/media\/news\/cover\.png"/g)).toHaveLength(1);
+  });
+
+  it('reserves known article image dimensions before the file loads', () => {
+    const html = renderToStaticMarkup(createElement(ArticleImage, {
+      src: '/media/news/cover.webp', alt: 'Обложка', priority: false,
+      linked: false, optional: false, width: 1200, height: 600, onZoom: () => undefined,
+    }));
+    expect(html).toContain('width="1200"');
+    expect(html).toContain('height="600"');
+    expect(html).toContain('--article-image-width:1200px');
+    expect(html).not.toContain('disabled');
   });
 
   it('uses images from Markdown in order as preview candidates, including linked references', () => {
