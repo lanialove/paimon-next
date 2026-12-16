@@ -8,6 +8,7 @@ import { SiteFooter } from './SiteFooter';
 import { Skeleton } from '../components/Skeleton';
 import { AccountSessionProvider } from '../data/accountSession';
 import { ScrollToTopButton } from '../components/ScrollToTopButton';
+import { UpdatePopoverHost } from '../components/updatePopover/UpdatePopoverHost';
 import {
   loadCalendarPage,
   loadCharactersPage,
@@ -48,15 +49,23 @@ class PageBoundary extends Component<{ children: ReactNode; pathname: string }, 
     if (this.state.failed && previous.pathname !== this.props.pathname) this.setState({ failed: false });
   }
   render() {
-    if (this.state.failed) return <main id="main" className="page-state-main"><PageState kind="error" /></main>;
+    if (this.state.failed) return <RoutePageState kind="error" />;
     return <Suspense fallback={<main id="main" className="inner-page" aria-busy="true" aria-label="Загружаем раздел">
       <Skeleton width="min(24rem, 70%)" height="3rem" />
     </main>}>{this.props.children}</Suspense>;
   }
 }
 
+function RoutePageState({ kind }: { kind: 'error' | 'missing' }) {
+  useEffect(() => {
+    document.title = kind === 'missing' ? 'Страница не найдена — Paimon' : 'Ошибка — Paimon';
+  }, [kind]);
+  return <main id="main" className="page-state-main"><PageState kind={kind} /></main>;
+}
+
 export function App() {
   const [search, setSearch] = useState(false);
+  const [updateOpenSignal, setUpdateOpenSignal] = useState(0);
   const searchOrigin = useRef<HTMLElement | null>(null);
   function openSearch() {
     if (!search) searchOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -111,10 +120,13 @@ export function App() {
         <Route path="/account/recovery/reset" element={<AccountPage />} />
         <Route path="/news" element={<NewsPage />} />
         <Route path="/news/:id" element={<NewsArticlePage />} />
-        <Route path="*" element={<main id="main" className="page-state-main"><PageState kind="missing" /></main>} />
+        <Route path="*" element={<RoutePageState kind="missing" />} />
       </Routes>
     </PageBoundary>
-    {!gallery && !calendar && !insights && !lore && <SiteFooter />}
+    {!gallery && !calendar && !insights && !lore && (
+      <SiteFooter onOpenUpdate={() => setUpdateOpenSignal(n => n + 1)} />
+    )}
+    <UpdatePopoverHost searchOpen={search} openSignal={updateOpenSignal} />
     <ScrollToTopButton />
   </AccountSessionProvider></MotionConfig>;
 }

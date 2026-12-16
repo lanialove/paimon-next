@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  createStaffNews, listStaffMedia, setStaffMediaVisibility, syncStaffNews,
+  createStaffNews, getStaffNews, listStaffMedia, setStaffMediaVisibility, syncStaffNews,
 } from './staffContent';
 
 function response(payload: unknown, status = 200) {
@@ -46,4 +46,13 @@ it('sends visibility and sync operations with staff CSRF', async () => {
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ is_public: false });
   expect(fetchMock.mock.calls[0][0]).toBe('/api/staff/media/42/visibility');
   expect(fetchMock.mock.calls[1][0]).toBe('/api/staff/news/sync');
+});
+
+it('URL-encodes newsId in getStaffNews', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(response({ id: 1 }));
+  vi.stubGlobal('fetch', fetchMock);
+
+  await getStaffNews('42/extra');
+
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/staff/news/42%2Fextra');
 });

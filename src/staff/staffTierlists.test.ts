@@ -1,7 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { catalogCharacterForSave, newCatalogCharacter } from './TierlistCatalogAdminPage';
 import {
-  createTierlistCatalogCharacter, saveTierlistCatalogJson, updateStaffTierlist,
+  createTierlistCatalogCharacter, deleteTierlistCatalogCharacter, getStaffTierlist,
+  getTierlistCatalogCharacter, saveTierlistCatalogJson, updateStaffTierlist,
   type StaffTierlistDetail,
 } from './staffTierlists';
 
@@ -46,4 +47,17 @@ it('preserves bulk catalog version and user layout entries', async () => {
     title: 'Moderated', games: ['genshin'], entries: [{ character_id: 'furina', tier: 'S' }],
     tier_descriptions: {}, author_note: '', version: 3,
   });
+});
+
+it('URL-encodes dynamic character and tierlist path parameters', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(response({}));
+  vi.stubGlobal('fetch', fetchMock);
+
+  await getTierlistCatalogCharacter('id/with?chars');
+  await deleteTierlistCatalogCharacter('csrf', 'id/with?chars');
+  await getStaffTierlist('tier/1?x=2');
+
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/staff/tierlist-catalog/id%2Fwith%3Fchars');
+  expect(fetchMock.mock.calls[1][0]).toBe('/api/staff/tierlist-catalog/id%2Fwith%3Fchars');
+  expect(fetchMock.mock.calls[2][0]).toBe('/api/staff/tierlists/tier%2F1%3Fx%3D2');
 });

@@ -8,7 +8,10 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowLeft02Icon,
   ArrowRight01Icon,
+  ArrowUpRight01Icon,
+  BirthdayCakeIcon,
   BookOpen01Icon,
+  Briefcase01Icon,
   Calendar03Icon,
   Cancel01Icon,
   FilterResetIcon,
@@ -19,6 +22,8 @@ import {
   Search01Icon,
   SortByDown01Icon,
   SparklesIcon,
+  StarIcon,
+  Tag01Icon,
   UserCircleIcon,
   UserStar01Icon,
 } from '@hugeicons/core-free-icons';
@@ -65,9 +70,9 @@ import {
   collectCharacterMetadata,
   filterCanonicalCharacters,
   groupCanonicalCharacters,
+  knownMetadata,
   normalizeCharacterSort,
   selectCanonicalCharacters,
-  knownMetadata,
   type CharacterSort,
 } from './characterCatalog';
 import { GameMark } from './CalendarGameMark';
@@ -75,7 +80,6 @@ import './characters.css';
 
 const MotionLink = motion.create(Link);
 const characterCardVariants = cardHoverVariants(-4);
-const characterMediaCardVariants = cardHoverVariants(-3);
 const characterImageVariants = mediaZoomVariants(1.045);
 const mediaThumbVariants = mediaZoomVariants(1.04);
 
@@ -94,20 +98,45 @@ function charactersCount(count: number) {
   return `${count} ${characterNouns[form === 'one' || form === 'few' || form === 'many' ? form : 'other']}`;
 }
 
-function CharacterImage({ character, large = false, eager = false, priority = false }: {
+function isSafeHref(url?: string) {
+  if (!url) return false;
+  return /^https?:\/\//i.test(url) || url.startsWith('/');
+}
+
+function CharacterImage({ character, large = false, rolePhoto = false, eager = false, priority = false }: {
   character: Pick<CanonicalCharacter, 'name' | 'image'>;
   large?: boolean;
+  rolePhoto?: boolean;
   eager?: boolean;
   priority?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string>();
+  const failed = Boolean(character.image && failedSrc === character.image);
+  const initial = Array.from(character.name)[0]?.toLocaleUpperCase('ru') ?? '?';
   const imageNode = character.image && !failed
-    ? <SmoothImage src={character.image} alt={character.name} width={large ? 560 : 320} height={large ? 560 : 320}
-      loading={eager || priority ? 'eager' : 'lazy'} priority={priority} onError={() => setFailed(true)} />
-    : <span className="canonical-image-fallback" aria-hidden="true">{Array.from(character.name)[0]?.toLocaleUpperCase('ru')}</span>;
+    ? (
+      <SmoothImage
+        src={character.image}
+        alt={character.name}
+        width={large ? 560 : 320}
+        height={large ? (rolePhoto ? 680 : 560) : 360}
+        loading={eager || priority ? 'eager' : 'lazy'}
+        priority={priority}
+        onError={() => setFailedSrc(character.image)}
+      />
+    )
+    : (
+      <span className="canonical-image-fallback" aria-hidden="true">
+        {initial}
+      </span>
+    );
+
+  const className = large
+    ? (rolePhoto ? 'role-detail-image' : 'canonical-detail-image')
+    : 'canonical-card-image';
 
   return (
-    <span className={large ? 'canonical-detail-image' : 'canonical-card-image'}>
+    <span className={className}>
       {large || !character.image || failed ? imageNode : (
         <motion.span
           className="canonical-card-image-media"
@@ -126,9 +155,16 @@ function CharacterTags({ tags }: { tags: CharacterTag[] }) {
   if (!tags.length) return null;
   return (
     <motion.section className="character-tags-section" aria-labelledby="character-tags-heading" {...detailSectionReveal(reduced, 0.04)}>
-      <h2 id="character-tags-heading">Теги</h2>
+      <div className="character-section-head">
+        <h2 id="character-tags-heading">Теги</h2>
+      </div>
       <div className="character-tags">
-        {tags.map(tag => <Link key={tag.id} to={'/media?tag=' + encodeURIComponent(tag.name)}>#{tag.name}</Link>)}
+        {tags.map(tag => (
+          <Link key={tag.id} to={'/media?tag=' + encodeURIComponent(tag.name)} className="character-tag-chip">
+            <HugeiconsIcon icon={Tag01Icon} size={14} aria-hidden="true" />
+            <span>#{tag.name}</span>
+          </Link>
+        ))}
       </div>
     </motion.section>
   );
@@ -148,13 +184,10 @@ function CharacterMediaCard({
     <motion.li {...cardReveal(reduced, index, 4)}>
       <MotionLink
         to={'/media/' + encodeURIComponent(item.id)}
-        className="character-media-card card-surface"
-        ref={measureCard}
+        className="character-media-card"
         initial="rest"
         whileHover={reduced ? undefined : 'hover'}
-        whileTap={reduced ? undefined : 'tap'}
-        variants={characterMediaCardVariants}
-        transition={CARD_SPRING}
+        whileTap={reduced ? undefined : { scale: 0.99 }}
         {...hoverProps}
       >
         <span className="character-media-preview">
@@ -166,8 +199,8 @@ function CharacterMediaCard({
             <MediaPreview item={item} decorative eager={index < 4} />
           </motion.span>
         </span>
-        <span>
-          {item.alt}
+        <span className="character-media-caption">
+          <span className="character-media-title">{item.alt}</span>
           <motion.span className="character-icon-nudge" animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
             <HugeiconsIcon icon={ArrowRight01Icon} size={18} aria-hidden="true" />
           </motion.span>
@@ -182,7 +215,9 @@ function CharacterMedia({ media }: { media: MediaItem[] }) {
   if (!media.length) return null;
   return (
     <motion.section className="character-media-section" aria-labelledby="character-media-heading" {...detailSectionReveal(reduced, 0.06)}>
-      <h2 id="character-media-heading">Материалы в галерее</h2>
+      <div className="character-section-head">
+        <h2 id="character-media-heading">Материалы в галерее</h2>
+      </div>
       <ul className="character-media-grid">
         {media.map((item, index) => (
           <CharacterMediaCard key={item.id} item={item} index={index} reduced={reduced} />
@@ -194,13 +229,18 @@ function CharacterMedia({ media }: { media: MediaItem[] }) {
 
 function CatalogSkeleton() {
   return (
-    <div aria-busy="true">
+    <div aria-busy="true" className="canonical-skeleton">
       <span className="sr-only" role="status">Загружаем персонажей…</span>
+      <div className="canonical-skeleton-heading" aria-hidden="true">
+        <Skeleton width="28px" height="28px" shape="circle" />
+        <Skeleton width="180px" height="1.5rem" />
+      </div>
       <ul className="canonical-grid" aria-hidden="true">
-        {Array.from({ length: 12 }, (_, index) => <li key={index} className="canonical-card card-surface">
-          <Skeleton aspectRatio="1" />
-          <span className="canonical-card-copy"><Skeleton width="68%" height="1.25rem" /><Skeleton width="48%" height="0.85rem" /></span>
-        </li>)}
+        {Array.from({ length: 12 }, (_, index) => (
+          <li key={index} className="canonical-card canonical-card-skeleton card-surface">
+            <Skeleton className="canonical-card-image" aspectRatio="3 / 4" />
+          </li>
+        ))}
       </ul>
     </div>
   );
@@ -328,9 +368,11 @@ export function CharactersPage() {
     let active = true;
     setLinkedIds(undefined);
     repository.listPlayers().then(players => {
-      if (active) setLinkedIds(new Set(players.flatMap(player => player.characters.flatMap(
-        character => character.catalogId ? [character.catalogId] : [],
-      ))));
+      if (active) {
+        setLinkedIds(new Set(players.flatMap(player => player.characters.flatMap(
+          character => character.catalogId ? [character.catalogId] : [],
+        ))));
+      }
     }).catch(() => { if (active) setLinkedIds(null); });
     return () => { active = false; };
   }, [needsPlayers, attempt]);
@@ -386,7 +428,7 @@ export function CharactersPage() {
     const next = new URLSearchParams(searchParams);
     const keys = includeQuery
       ? ['q', 'game', 'type', 'region', 'element']
-      : ['game', 'type', 'region', 'element', 'linked'];
+      : ['game', 'type', 'region', 'element'];
     for (const key of keys) next.delete(key);
     setSearchParams(next, { replace: true });
     input.current?.focus();
@@ -527,21 +569,27 @@ export function CharactersPage() {
 
       {failed ? <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} />
         : needsPlayers && linkedIds === null ? (
-          <InlineState kind="error" title="Не удалось загрузить связи с игроками"
+          <InlineState
+            kind="error"
+            title="Не удалось загрузить связи с игроками"
             description="Можно сбросить фильтры и открыть весь каталог."
-            onRetry={() => setAttempt(value => value + 1)} />
+            onRetry={() => setAttempt(value => value + 1)}
+          />
         ) : !found ? <CatalogSkeleton />
         : found.length ? (
           <motion.div key={filterTransitionKey} className="canonical-sections" {...filterGridReveal(reduced)}>
-            {sections.map(section => (
+            {sections.map((section, sectionIndex) => (
               <section key={section.game} aria-labelledby={'canonical-game-' + section.game}>
                 <motion.header className="canonical-game-heading" {...sectionHeadingReveal(reduced)}>
-                  <GameMark name={characterGameName(section.game)} />
-                  <h2 id={'canonical-game-' + section.game}>{characterGameName(section.game)}</h2>
+                  <span className="canonical-game-heading-main">
+                    <GameMark name={characterGameName(section.game)} />
+                    <h2 id={'canonical-game-' + section.game}>{characterGameName(section.game)}</h2>
+                  </span>
                 </motion.header>
                 <ul className="canonical-grid">
                   {section.characters.map((character, index) => {
                     const birthday = characterBirthday(character);
+                    const element = knownMetadata(character.element);
                     return (
                       <motion.li
                         key={character.id}
@@ -558,14 +606,36 @@ export function CharactersPage() {
                           variants={characterCardVariants}
                           transition={CARD_SPRING}
                         >
-                          <CharacterImage character={character} eager={index < 8} priority={index === 0 && section === sections[0]} />
+                          <span className="canonical-card-stage">
+                            <CharacterImage character={character} eager={sectionIndex === 0 && index < 8} priority={sectionIndex === 0 && index === 0} />
+                            {(character.availability !== 'playable' || (element && element.id !== 'other')) && (
+                              <span className="canonical-card-badges" aria-hidden="true">
+                                {character.availability !== 'playable'
+                                  ? <span className="canonical-badge">{AVAILABILITY_LABELS[character.availability]}</span>
+                                  : <span />}
+                                {element && element.id !== 'other' && (
+                                  <span className="canonical-card-element-pill">
+                                    <CharacterElementIcon game={character.game} element={element} decorative className="canonical-card-element" />
+                                  </span>
+                                )}
+                              </span>
+                            )}
+                          </span>
                           <span className="canonical-card-copy">
                             <strong>{character.name}</strong>
-                            <span>{characterGameName(character.game)}</span>
-                            <span className="canonical-card-meta">
-                              {character.availability !== 'playable' && <span className="canonical-badge">{AVAILABILITY_LABELS[character.availability]}</span>}
-                              {birthday && <span><HugeiconsIcon icon={Calendar03Icon} size={14} aria-hidden="true" />{birthday}</span>}
-                            </span>
+                            {(character.rarity != null || birthday) && (
+                              <span className="canonical-card-meta">
+                                {character.rarity != null && (
+                                  <span className="canonical-rarity">{`${character.rarity}★`}</span>
+                                )}
+                                {birthday && (
+                                  <span className="canonical-birthday">
+                                    <HugeiconsIcon icon={Calendar03Icon} size={13} aria-hidden="true" />
+                                    {birthday}
+                                  </span>
+                                )}
+                              </span>
+                            )}
                           </span>
                         </MotionLink>
                       </motion.li>
@@ -577,16 +647,21 @@ export function CharactersPage() {
           </motion.div>
         ) : (
           <motion.div className="canonical-message" {...emptyStateReveal(reduced)}>
-            <h2>{onlyLinked ? 'Нет привязанных персонажей' : 'Персонажи не найдены'}</h2>
-            <p>{onlyLinked
-              ? fullCatalogMatches > 0
-                ? `В полном каталоге есть ${charactersCount(fullCatalogMatches)}, но они пока не привязаны к игрокам.`
-                : hasFilters ? 'По этим фильтрам среди привязанных никого нет.' : 'Можно открыть полный игровой каталог.'
-              : 'Попробуйте изменить запрос или снять фильтры.'}</p>
-            <div className="canonical-message-actions">
-              {onlyLinked && <button type="button" onClick={() => update('linked', '')}>Показать всех персонажей</button>}
-              {hasFilters && <button type="button" onClick={() => resetFilters(true)}>Сбросить фильтры</button>}
-            </div>
+            <InlineState
+              kind="empty"
+              title={onlyLinked ? 'Нет привязанных персонажей' : 'Персонажи не найдены'}
+              description={onlyLinked
+                ? fullCatalogMatches > 0
+                  ? `В полном каталоге есть ${charactersCount(fullCatalogMatches)}, но они пока не привязаны к игрокам.`
+                  : hasFilters ? 'По этим фильтрам среди привязанных никого нет.' : 'Можно открыть полный игровой каталог.'
+                : 'Попробуйте изменить запрос или снять фильтры.'}
+            />
+            {(onlyLinked || hasFilters) && (
+              <div className="canonical-message-actions">
+                {onlyLinked && <button type="button" onClick={() => update('linked', '')}>Показать всех персонажей</button>}
+                {hasFilters && <button type="button" onClick={() => resetFilters(true)}>Сбросить фильтры</button>}
+              </div>
+            )}
           </motion.div>
         )}
     </main>
@@ -597,17 +672,27 @@ function DetailSkeleton() {
   return (
     <div className="character-detail-skeleton" aria-busy="true">
       <span className="sr-only" role="status">Загружаем персонажа…</span>
-      <div className="character-detail-hero" aria-hidden="true">
-        <Skeleton aspectRatio="1" />
-        <div><Skeleton width="65%" height="3.5rem" /><Skeleton width="45%" height="1rem" /><Skeleton width="100%" height="8rem" /></div>
+      <div className="character-hero" aria-hidden="true">
+        <div className="character-hero-media">
+          <Skeleton className="character-hero-skeleton-media" aspectRatio="1" />
+        </div>
+        <div className="character-hero-copy">
+          <Skeleton width="10rem" height="0.95rem" />
+          <Skeleton width="min(20rem, 75vw)" height="3.2rem" />
+          <Skeleton width="12rem" height="1.1rem" />
+          <div className="character-hero-skeleton-facts">
+            <Skeleton width="100%" height="2.6rem" />
+            <Skeleton width="100%" height="2.6rem" />
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-function DetailMessage({ failed, missing }: { failed: boolean; missing: boolean }) {
-  if (failed) return <PageState kind="error" />;
-  if (missing) return <PageState kind="missing" destination={{ to: "/characters", label: "К персонажам" }} />;
+function DetailMessage({ failed, missing, onRetry }: { failed: boolean; missing: boolean; onRetry: () => void }) {
+  if (failed) return <PageState kind="error" onRetry={onRetry} />;
+  if (missing) return <PageState kind="missing" destination={{ to: '/characters', label: 'К персонажам' }} />;
   return <DetailSkeleton />;
 }
 
@@ -625,8 +710,7 @@ function CanonicalOwnerCard({
   const { hoverProps, nudgeAnimate } = useHoverNudge(reduced, 3);
   return (
     <motion.li
-      className="character-owner-card card-surface"
-      ref={measureCard}
+      className="character-owner-entry"
       {...cardReveal(reduced, index, 2)}
     >
       {owner.characterHref && (
@@ -635,13 +719,24 @@ function CanonicalOwnerCard({
           className="character-role-link"
           {...hoverProps}
         >
-          <span><small>Карточка игрока{owner.isPrimary ? ' — основная' : ''}</small><strong>{owner.roleName ?? characterName}</strong></span>
+          <span className="character-role-copy">
+            {owner.isPrimary && (
+              <span className="character-primary-label">
+                <HugeiconsIcon icon={StarIcon} size={12} aria-hidden="true" />
+                Основная роль
+              </span>
+            )}
+            <strong>{owner.roleName ?? characterName}</strong>
+          </span>
           <motion.span className="character-icon-nudge" animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
             <HugeiconsIcon icon={ArrowRight01Icon} size={19} aria-hidden="true" />
           </motion.span>
         </MotionLink>
       )}
-      <Link to={owner.href} className="character-player-link"><HugeiconsIcon icon={UserCircleIcon} size={17} aria-hidden="true" />{owner.name}</Link>
+      <Link to={owner.href} className="character-player-link">
+        <HugeiconsIcon icon={UserCircleIcon} size={16} aria-hidden="true" />
+        <span>{owner.name}</span>
+      </Link>
     </motion.li>
   );
 }
@@ -652,6 +747,7 @@ function CanonicalDetails({ character }: { character: CanonicalCharacterDetails 
   const region = knownMetadata(character.region);
   const element = knownMetadata(character.element);
   const gender = knownMetadata(character.gender);
+  const gameName = characterGameName(character.game);
   const facts: Array<{ label: string; value: string }> = [
     ...(birthday ? [{ label: 'День рождения', value: birthday }] : []),
     ...(region ? [{ label: 'Регион', value: region.name }] : []),
@@ -663,22 +759,47 @@ function CanonicalDetails({ character }: { character: CanonicalCharacterDetails 
       ? [{ label: 'Принадлежность', value: character.affiliations.map(item => item.name).join(', ') }]
       : []),
   ];
+
   return (
     <>
-      <header className="character-detail-hero">
-        <motion.div {...detailPortraitReveal(reduced)}>
+      <header className="character-hero">
+        <motion.div className="character-hero-media" {...detailPortraitReveal(reduced)}>
           <CharacterImage character={character} large priority />
         </motion.div>
-        <div className="character-detail-copy">
-          <motion.p className="character-eyebrow" {...detailHeroReveal(reduced, 0.04)}>Канонический персонаж</motion.p>
+        <div className="character-hero-copy">
+          <motion.div className="character-kicker-row" {...detailHeroReveal(reduced, 0.04)}>
+            <span className="character-game-inline">
+              <GameMark name={gameName} />
+              <span>{gameName}</span>
+            </span>
+          </motion.div>
           <motion.h1 {...detailHeroReveal(reduced, 0.08)}>{character.name}</motion.h1>
-          <motion.p className="character-game-name" {...detailHeroReveal(reduced, 0.12)}>{characterGameName(character.game)}</motion.p>
-          <dl className="character-facts">
+          {(element || character.rarity != null || character.availability !== 'playable') && (
+            <motion.div className="character-attr-row" {...detailHeroReveal(reduced, 0.11)}>
+              {element && (
+                <span className="character-attr-item">
+                  {element.id !== 'other' && (
+                    <CharacterElementIcon game={character.game} element={element} decorative className="character-attr-element" />
+                  )}
+                  <span>{element.name}</span>
+                </span>
+              )}
+              {character.rarity != null && (
+                <span className="character-attr-item character-attr-rarity">
+                  <HugeiconsIcon icon={StarIcon} size={14} aria-hidden="true" />
+                  <span>{`${character.rarity}★`}</span>
+                </span>
+              )}
+              {character.availability !== 'playable' && (
+                <span className="character-attr-item character-attr-status">
+                  {AVAILABILITY_LABELS[character.availability]}
+                </span>
+              )}
+            </motion.div>
+          )}
+          <dl className="character-facts-grid">
             {facts.map((fact, index) => (
-              <motion.div
-                key={fact.label}
-                {...detailFactReveal(reduced, index)}
-              >
+              <motion.div key={fact.label} className="character-fact" {...detailFactReveal(reduced, index)}>
                 <dt>{fact.label}</dt>
                 <dd>{fact.value}</dd>
               </motion.div>
@@ -686,20 +807,27 @@ function CanonicalDetails({ character }: { character: CanonicalCharacterDetails 
           </dl>
         </div>
       </header>
+
       <div className="character-detail-content">
         <motion.section aria-labelledby="character-owners-heading" {...detailSectionReveal(reduced)}>
-          <h2 id="character-owners-heading">У игроков</h2>
-          {character.owners.length ? <ul className="character-owner-list">
-            {character.owners.map((owner, index) => (
-              <CanonicalOwnerCard
-                key={owner.characterId ?? owner.id}
-                owner={owner}
-                characterName={character.name}
-                index={index}
-                reduced={reduced}
-              />
-            ))}
-          </ul> : <p className="character-muted">Пока ни один игрок не выбрал этого персонажа.</p>}
+          <div className="character-section-head">
+            <h2 id="character-owners-heading">У игроков</h2>
+          </div>
+          {character.owners.length ? (
+            <ul className="character-owner-list">
+              {character.owners.map((owner, index) => (
+                <CanonicalOwnerCard
+                  key={owner.characterId ?? owner.id}
+                  owner={owner}
+                  characterName={character.name}
+                  index={index}
+                  reduced={reduced}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="character-empty-note">Пока никто не выбрал этого персонажа.</p>
+          )}
         </motion.section>
         <CharacterTags tags={character.tags} />
         <CharacterMedia media={character.media} />
@@ -722,49 +850,79 @@ function PlayerCardDetails({ character }: { character: PlayerCharacterCard }) {
   const publicIds = usePublicCharacters(Boolean(character.catalogId && character.gameCode));
   const canonicalId = character.gameCode && character.catalogId && publicIds?.has(character.catalogId)
     ? character.catalogId : undefined;
-  const facts: Array<{ label: string; value: string }> = [
-    ...(character.gameName ? [{ label: 'Игра', value: character.gameName }] : []),
-    ...(birthday ? [{ label: 'День рождения', value: birthday }] : []),
-    ...(character.position ? [{ label: 'Должность', value: character.position }] : []),
-    ...(character.affiliations.length > 0 ? [{ label: 'Принадлежность', value: character.affiliations.join(', ') }] : []),
+  const safeWikiUrl = isSafeHref(character.wikiUrl) ? character.wikiUrl : undefined;
+  const facts: Array<{ label: string; value: string; icon?: typeof BirthdayCakeIcon }> = [
+    ...(character.gameName ? [{ label: 'Игра', value: character.gameName, icon: GameController01Icon }] : []),
+    ...(character.position ? [{ label: 'Должность', value: character.position, icon: Briefcase01Icon }] : []),
+    ...(birthday ? [{ label: 'День рождения', value: birthday, icon: BirthdayCakeIcon }] : []),
+    ...(character.affiliations.length > 0 ? [{ label: 'Принадлежность', value: character.affiliations.join(', '), icon: Layers01Icon }] : []),
   ];
+
   return (
     <>
-      <header className="character-detail-hero">
-        <motion.div {...detailPortraitReveal(reduced)}>
-          <CharacterImage character={{ name: character.name, image: character.photo ?? '' }} large priority />
+      <header className="role-hero">
+        <motion.div className="role-hero-media" {...detailPortraitReveal(reduced)}>
+          <CharacterImage character={{ name: character.name, image: character.photo ?? '' }} large rolePhoto priority />
         </motion.div>
-        <div className="character-detail-copy">
-          <motion.p className="character-eyebrow" {...detailHeroReveal(reduced, 0.04)}>Карточка игрока</motion.p>
+        <div className="character-hero-copy">
+          {character.isPrimary && (
+            <motion.div className="character-kicker-row" {...detailHeroReveal(reduced, 0.04)}>
+              <span className="role-primary-label">
+                <HugeiconsIcon icon={StarIcon} size={13} aria-hidden="true" />
+                <span>Основная роль</span>
+              </span>
+            </motion.div>
+          )}
           <motion.h1 {...detailHeroReveal(reduced, 0.08)}>{character.name}</motion.h1>
-          <motion.div {...detailHeroReveal(reduced, 0.11)}>
-            <Link to={character.owner.href} className="character-owner-inline"><HugeiconsIcon icon={UserCircleIcon} size={19} aria-hidden="true" />{character.owner.name}</Link>
+          <motion.div className="role-owner-row" {...detailHeroReveal(reduced, 0.11)}>
+            <Link to={character.owner.href} className="role-owner-link">
+              <HugeiconsIcon icon={UserCircleIcon} size={18} aria-hidden="true" />
+              <strong>{character.owner.name}</strong>
+              <HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
+            </Link>
           </motion.div>
-          {character.description && <motion.p className="character-description" {...detailHeroReveal(reduced, 0.14)}>{character.description}</motion.p>}
+          {character.description && (
+            <motion.p className="role-story" {...detailHeroReveal(reduced, 0.14)}>
+              {character.description}
+            </motion.p>
+          )}
           {facts.length > 0 && (
-            <dl className="character-facts">
+            <dl className="character-facts-grid">
               {facts.map((fact, index) => (
-                <motion.div
-                  key={fact.label}
-                  {...detailFactReveal(reduced, index)}
-                >
-                  <dt>{fact.label}</dt>
+                <motion.div key={fact.label} className="character-fact" {...detailFactReveal(reduced, index)}>
+                  <dt>
+                    {fact.icon && <HugeiconsIcon icon={fact.icon} size={14} aria-hidden="true" />}
+                    <span>{fact.label}</span>
+                  </dt>
                   <dd>{fact.value}</dd>
                 </motion.div>
               ))}
             </dl>
           )}
-          {(canonicalId || character.wikiUrl) && (
-            <motion.div className="character-detail-actions" {...detailHeroReveal(reduced, 0.2)}>
-              {canonicalId && <Link className="character-action" to={'/characters/' + encodeURIComponent(canonicalId)}>
-                <HugeiconsIcon icon={BookOpen01Icon} size={18} aria-hidden="true" />Канонический персонаж
-              </Link>}
-              {character.wikiUrl && <a className="character-action" href={character.wikiUrl} target="_blank" rel="noreferrer">Открыть Wiki<HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" /></a>}
+          {(canonicalId || safeWikiUrl) && (
+            <motion.div className="role-links-row" {...detailHeroReveal(reduced, 0.2)}>
+              {canonicalId && (
+                <Link className="character-action character-action-primary" to={'/characters/' + encodeURIComponent(canonicalId)}>
+                  <HugeiconsIcon icon={BookOpen01Icon} size={18} aria-hidden="true" />
+                  <span>Канонический персонаж</span>
+                  <HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" />
+                </Link>
+              )}
+              {safeWikiUrl && (
+                <a className="character-action" href={safeWikiUrl} target="_blank" rel="noopener noreferrer">
+                  <span>Открыть Wiki</span>
+                  <HugeiconsIcon icon={ArrowUpRight01Icon} size={17} aria-hidden="true" />
+                </a>
+              )}
             </motion.div>
           )}
         </div>
       </header>
-      <div className="character-detail-content"><CharacterTags tags={character.tags} /><CharacterMedia media={character.media ?? []} /></div>
+
+      <div className="character-detail-content">
+        <CharacterTags tags={character.tags} />
+        <CharacterMedia media={character.media ?? []} />
+      </div>
     </>
   );
 }
@@ -777,14 +935,17 @@ function CharacterDetailPage({ id, canonical }: { id: string; canonical: boolean
   const { state } = useLocation();
   const [character, setCharacter] = useState<CharacterDetails | null>();
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const catalogSearch = typeof state?.catalogSearch === 'string' && state.catalogSearch.startsWith('?') ? state.catalogSearch : '';
 
   useEffect(() => {
     let active = true;
+    setFailed(false);
+    setCharacter(undefined);
     const request = canonical ? repository.getCanonicalCharacter(id) : repository.getCharacterCard(id);
     request.then(item => { if (active) setCharacter(item); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [id, canonical]);
+  }, [id, canonical, attempt]);
 
   useEffect(() => {
     document.title = (character?.name ?? (character === null ? 'Персонаж не найден' : 'Персонаж')) + ' — Paimon';
@@ -805,10 +966,10 @@ function CharacterDetailPage({ id, canonical }: { id: string; canonical: boolean
         <motion.span className="character-icon-nudge" animate={backNudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
           <HugeiconsIcon icon={ArrowLeft02Icon} size={19} aria-hidden="true" />
         </motion.span>
-        {canonical ? 'Персонажи' : 'Профиль игрока'}
+        <span>{canonical ? 'Персонажи' : 'Профиль игрока'}</span>
       </MotionLink>
       {failed || character === null || character === undefined
-        ? <DetailMessage failed={failed} missing={character === null} />
+        ? <DetailMessage failed={failed} missing={character === null} onRetry={() => setAttempt(value => value + 1)} />
         : 'owners' in character ? <CanonicalDetails character={character} /> : <PlayerCardDetails character={character} />}
     </main>
   );

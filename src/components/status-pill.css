@@ -45,7 +45,7 @@
 
 @media (max-width: 960px) {
   .status-pill-anchor--commands,
-  .status-pill-anchor--lore { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
+  .status-pill-anchor--lore { bottom: calc(var(--mobile-floating-bottom) + 0.25rem); }
 }
 @media (max-width: 600px) {
   .status-pill-anchor--viewer { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }

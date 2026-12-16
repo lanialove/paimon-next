@@ -48,6 +48,39 @@ async function mockApi(page: Page, failures: string[] = []) {
     const player = { slug: '1', name: 'Игрок', avatar: '/test-avatar.webp', characters: roles };
     if (path === '/players') json = [player];
     if (path === '/players/1') json = { ...player, media: [], tierlists: [], news: [] };
+    if (path === '/lore') json = {
+      games: [{ key: 'hsr', name: 'Honkai: Star Rail', title: 'HSR', entryCount: 2 }],
+      entries: [
+        { game: 'hsr', date: '2026-12-10', source: 42, title: 'Путь', text: 'Звёздный экспресс', sourceUrl: 'https://t.me/example/42' },
+        { game: 'hsr', date: '2026-12-09', source: 41, title: 'Звёздный экспресс', text: 'Начало', sourceUrl: 'https://t.me/example/41' },
+      ],
+    };
+    const tierlistSummary = {
+      id: 1, title: 'Топ героев', authorNote: 'Личный рейтинг',
+      owner: { id: 1, name: 'Игрок', href: '/users/1' },
+      games: ['Genshin Impact'], rankedCount: 1, totalCount: 1,
+      updatedAt: '2026-12-10T12:00:00Z', href: '/tierlists/1',
+      previewRows: [{ tier: 'S', characters: [character] }],
+    };
+    if (path === '/tierlists') json = [tierlistSummary];
+    if (path === '/tierlists/1') json = {
+      ...tierlistSummary,
+      entries: [{ characterId: 'one', tier: 'S', position: 0, character }],
+      tierDescriptions: { S: 'Любимые персонажи' },
+    };
+    if (path === '/insights') json = {
+      years: ['2026'], selected_period: 'all',
+      insights: {
+        messages: 120, words: 40, authors: 5, date_range: '2026', first_date: '2026-01-01', last_date: '2026-12-10',
+        map: {
+          nodes: [
+            { word: 'паймон', count: 50, x: 0.3, y: 0.4, community: 0, related: [{ word: 'молитвы', count: 15, score: 0.8 }] },
+            { word: 'молитвы', count: 30, x: 0.7, y: 0.6, community: 1, related: [{ word: 'паймон', count: 15, score: 0.8 }] },
+          ],
+          edges: [{ source: 'паймон', target: 'молитвы', count: 15, score: 0.8 }],
+        },
+      },
+    };
     if (path === '/search') json = { query: new URLSearchParams(search).get('q'),
       groups: { news: [{ kind: 'news', id: '1', title: 'Новость из поиска', href: '/news/1' }] } };
     if (path.startsWith('/characters/')) json = roles[Number(path.split('/').pop()) - 1];
@@ -85,7 +118,9 @@ test('home opens the chosen photo and restores it after returning from the galle
   await page.getByRole('button', { name: 'Следующая работа' }).click();
   await expect(photoLink).not.toHaveAttribute('href', first!);
   const selected = await photoLink.getAttribute('href');
-  expect(calls.some(path => /^\/(news|insights|lore)/.test(path))).toBe(false);
+  // Background update-popover discovery may check /news and up to 5 community items.
+  expect(calls.some(path => /^\/(insights|lore)/.test(path))).toBe(false);
+  expect(calls.filter(path => path.startsWith('/news/')).length).toBeLessThanOrEqual(5);
   await photoLink.click();
   await expect(page.locator('.selected-art')).toBeVisible();
   await page.goBack();
@@ -174,6 +209,65 @@ test('article reserves server-provided image dimensions before the file loads', 
     (element as HTMLElement).style.getPropertyValue('--article-image-width'))).toBe('1200px');
   releaseImage();
   await expect.poll(() => image.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+});
+
+test('home previews four news items in feed order and returns to the chosen story', async ({ page }) => {
+  const calls = await mockApi(page, ['/news/2']);
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Внизу ещё есть' }).click();
+  // Wait for WebKit to finish the native #hello jump before scrolling again.
+  await expect(page.locator('#hello')).toBeInViewport();
+  await expect(page.locator('#album')).toHaveAttribute('aria-busy', 'false');
+  const section = page.getByRole('region', { name: 'Новости', exact: true });
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByRole('heading', { level: 3 })).toHaveText(news.slice(0, 4).map(item => item.title));
+  const story = section.getByRole('link', { name: 'Выпуск 4' });
+  await story.scrollIntoViewIfNeeded();
+  await expect.poll(() => calls.includes('/news/4')).toBe(true);
+  await expect(section.locator('article').nth(1).locator('.community-news-cover-mark')).toBeVisible();
+  expect(calls.some(path => /^\/news\/(?![1-4]$)/.test(path))).toBe(false);
+  await story.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.community-article h1')).toHaveText('Выпуск 4');
+  await page.goBack();
+  await expect(story).toBeFocused();
+  await expect(story).toBeInViewport();
+  expect(calls.filter(path => path === '/news/4')).toHaveLength(1);
+  await section.getByRole('link', { name: 'Все новости' }).click();
+  await expect(page).toHaveURL(/\/news$/);
+  await expect(page.getByRole('link', { name: 'Выпуск 5', exact: true })).toBeVisible();
+  expect(calls.filter(path => path === '/news')).toHaveLength(1);
+});
+
+test('news anchor stays visible after the schedule loads and retries independently', async ({ page }) => {
+  const failures = ['/news'];
+  const calls = await mockApi(page, failures);
+  await page.goto('/#news');
+  const section = page.locator('#news');
+  await expect(section.getByRole('alert')).toContainText('Не удалось загрузить новости');
+  await expect(page.locator('#games .game-activity')).toBeVisible();
+  await expect(section.getByRole('heading', { level: 2 })).toBeInViewport();
+  failures.length = 0;
+  await section.getByRole('button', { name: 'Попробовать снова' }).click();
+  await expect(section.getByRole('article')).toHaveCount(4);
+  expect(calls.filter(path => path === '/news')).toHaveLength(2);
+  expect(calls.filter(path => path === '/calendar/feeds/genshin')).toHaveLength(1);
+});
+
+test('home handles a short feed, a withdrawn story and an empty feed', async ({ page }) => {
+  await mockApi(page);
+  const headers = { 'access-control-allow-origin': '*' };
+  let posts = news.slice(0, 2);
+  await page.route('**/api/v1/news', route => route.fulfill({ json: posts, headers }));
+  await page.route('**/api/v1/news/1', route => route.fulfill({ status: 404, json: {}, headers }));
+  await page.goto('/#news');
+  const section = page.locator('#news');
+  await expect(section.getByRole('heading', { level: 3 })).toHaveText(['Выпуск 2']);
+  await expect(section.getByRole('link', { name: 'Выпуск 2' })).toHaveAttribute('href', '/news/2');
+  posts = [];
+  await page.reload();
+  await expect(section.getByRole('status')).toHaveText('Новостей пока нет');
+  await expect(section.getByRole('article')).toHaveCount(0);
 });
 
 test('loads nearby news, restores keyboard focus and avoids repeat reads', async ({ page }) => {
@@ -298,6 +392,76 @@ test('can reset a failed linked filter without losing the character catalog', as
   expect(calls.filter(path => path === '/players')).toHaveLength(1);
 });
 
+test('search finds lore titles before text, navigates with arrows and focuses the selected entry', async ({ page }) => {
+  const calls = await mockApi(page);
+  await page.goto('/');
+  await expect(page.locator('#hello')).toBeAttached();
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('searchbox', { name: 'Поиск по сайту' });
+  await field.fill('звездный');
+  await page.locator('.search-filters button').filter({ hasText: 'Лор' }).click();
+  await field.focus();
+  await field.press('ArrowDown');
+  await expect(page.locator('a[href="/lore#41"]')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(field).toBeFocused();
+  await field.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('a[href="/lore#42"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/lore#42$/);
+  await expect(page.locator('article[id="42"]')).toBeFocused();
+  expect(calls.filter(path => path === '/lore')).toHaveLength(1);
+});
+
+test('lore outages leave other results available and retry uses cached search', async ({ page }) => {
+  const failures = ['/lore'];
+  const calls = await mockApi(page, failures);
+  await page.goto('/');
+  await expect(page.locator('#hello')).toBeAttached();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('searchbox', { name: 'Поиск по сайту' }).fill('экспресс');
+  await expect(page.getByRole('link', { name: 'Новость из поиска' })).toBeVisible();
+  await expect(page.locator('.search-status button')).toBeVisible();
+  failures.pop();
+  await page.locator('.search-status button').click();
+  await expect(page.locator('a[href="/lore#41"]')).toBeVisible();
+  expect(calls.filter(path => path.startsWith('/search?'))).toHaveLength(1);
+});
+
+test('offline search keeps local links and offers a single retry and a working clear button', async ({ page }) => {
+  await mockApi(page, ['/lore', '/search']);
+  await page.goto('/');
+  await expect(page.locator('#hello')).toBeAttached();
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('searchbox', { name: 'Поиск по сайту' });
+  await field.fill('новости');
+  await expect(page.locator('.search-status')).toContainText('по материалам и лору');
+  await expect(page.locator('.search-status button')).toHaveCount(1);
+  await expect(page.locator('.results-pane a[href="/news"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Очистить запрос' }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  await expect(page.locator('.search-status')).toHaveCount(0);
+});
+
+test('players and calendar work when the browser denies storage', async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => {
+    const deny = () => { throw new DOMException('Storage denied', 'SecurityError'); };
+    Object.defineProperty(window, 'sessionStorage', { get: deny });
+    Object.defineProperty(window, 'localStorage', { get: deny });
+    Object.defineProperty(document, 'cookie', { get: deny, set: deny });
+  });
+  await page.goto('/users');
+  await page.locator('#players-profile-1').click();
+  await page.locator('.player-back').click();
+  await expect(page.locator('#players-profile-1')).toBeVisible();
+  await page.goto('/calendar?view=timeline');
+  await page.locator('.calendar-view-switch button').filter({ hasText: 'Список' }).click();
+  await expect(page.locator('.calendar-version')).toBeVisible();
+});
+
 test('returns to filtered players, restoring focus without re-requesting a broken avatar', async ({ page }) => {
   const calls = await mockApi(page);
   await page.goto('/users?sort=name-desc');
@@ -342,4 +506,222 @@ test('game switch reuses fresh schedules despite a failed third feed', async ({ 
     await expect(page.locator('.calendar-version')).toBeVisible();
   }
   expect(calls.filter(path => path.startsWith('/calendar/versions/'))).toEqual(['/calendar/versions/ys', '/calendar/versions/sr']);
+});
+
+async function mockFreshUpdate(page: Page, publishedAt: string) {
+  await mockApi(page);
+  await page.route('**/api/v1/news', route => route.fulfill({
+    json: [
+      {
+        id: '101',
+        title: 'Большое обновление сайта',
+        description: 'Появились новые разделы и доработки интерфейса.',
+        publishedAt,
+        source: 'community',
+      },
+      ...news,
+    ],
+    headers: { 'access-control-allow-origin': '*' },
+  }));
+  await page.route('**/api/v1/news/101', route => route.fulfill({
+    json: {
+      id: '101',
+      title: 'Большое обновление сайта',
+      description: 'Появились новые разделы и доработки интерфейса.',
+      publishedAt,
+      source: 'community',
+      coverImage: '/assets/paimon-logo.svg',
+      coverAlt: 'Обложка новости',
+      content: 'Первый пункт изменений.\n\n![скрин](/assets/paimon-logo.svg)\n\n- Добавлен поповер обновлений\n- Улучшена навигация',
+      tags: ['обновление'],
+    },
+    headers: { 'access-control-allow-origin': '*' },
+  }));
+}
+
+test('update popover opens for fresh #обновление with adaptive corners, persists seen state, and reopens from footer', async ({ page }) => {
+  const today = new Date().toISOString().slice(0, 10);
+  await mockFreshUpdate(page, today);
+
+  await page.goto('/');
+  const dialog = page.getByRole('dialog', { name: 'Большое обновление сайта' });
+  await expect(dialog).toBeVisible({ timeout: 6000 });
+  await expect(dialog.getByText('Обновление', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Первый пункт изменений.')).toBeVisible();
+  await expect(dialog.locator('.update-popover-body img')).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: 'Читать в Летописи' })).toHaveAttribute('href', '/news/101');
+  const surface = dialog.locator('.modal-dialog__surface');
+  // Firefox and WebKit use circular corners. The mobile sheet is narrower than the desktop panel.
+  await expect.poll(() => surface.evaluate(el => {
+    const style = getComputedStyle(el);
+    const token = (name: string) => Number.parseFloat(style.getPropertyValue(name));
+    const side = Math.min(el.offsetWidth, el.offsetHeight);
+    const arc = Math.max(token('--card-radius-min'), Math.min(token('--card-radius-max'), side * token('--card-arc-ratio')));
+    return Math.abs(Number.parseFloat(style.borderTopLeftRadius) - arc * token('--card-squircle-factor'));
+  })).toBeLessThan(0.5);
+
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('paimon-update-seen'))).toBe('101');
+
+  await page.reload();
+  await page.waitForTimeout(2200);
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: /^Версия / }).click();
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(12, 12);
+  await expect(dialog).toBeHidden();
+});
+
+test('update popover renders as bottom sheet on 390px mobile and closes with Закрыть pill', async ({ page }) => {
+  const today = new Date().toISOString().slice(0, 10);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockFreshUpdate(page, today);
+
+  await page.goto('/');
+  const dialog = page.getByRole('dialog', { name: 'Большое обновление сайта' });
+  await expect(dialog).toBeVisible({ timeout: 6000 });
+  await expect(dialog.locator('.update-popover-close')).toBeHidden();
+  const closeButton = dialog.locator('.update-popover-mobile-close');
+  await expect(closeButton).toBeVisible();
+  await closeButton.click();
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('paimon-update-seen'))).toBe('101');
+});
+
+test('update popover defers while search is open, skips its own article, and opens stale updates from footer', async ({ page }) => {
+  const today = new Date().toISOString().slice(0, 10);
+  await mockFreshUpdate(page, today);
+
+  await page.goto('/news/101');
+  await expect(page.locator('.community-article h1')).toHaveText('Большое обновление сайта');
+  await page.waitForTimeout(2200);
+  await expect(page.getByRole('dialog', { name: 'Большое обновление сайта' })).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('paimon-update-seen'))).toBe('101');
+
+  await page.evaluate(() => localStorage.removeItem('paimon-update-seen'));
+  await page.goto('/');
+  await expect(page.locator('#hello')).toBeAttached();
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('searchbox', { name: 'Поиск по сайту' })).toBeFocused();
+  await page.waitForTimeout(2200);
+  const dialog = page.getByRole('dialog', { name: 'Большое обновление сайта' });
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible({ timeout: 4000 });
+  await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  const staleDate = new Date(Date.now() - 20 * 86_400_000).toISOString().slice(0, 10);
+  await page.evaluate(() => localStorage.removeItem('paimon-update-seen'));
+  await mockFreshUpdate(page, staleDate);
+  await page.goto('/');
+  await page.waitForTimeout(2200);
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: /^Версия / }).click();
+  await expect(dialog).toBeVisible();
+});
+
+test('gallery viewer resets on browser back so clicking a tile does not reopen fullscreen', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/media');
+  const tile = page.locator('.art-tile').first();
+  await tile.getByRole('link').click();
+  await expect(page.locator('.selected-art')).toBeVisible();
+  await page.getByRole('button', { name: 'Открыть изображение на весь экран' }).click();
+  await expect(page.locator('dialog.image-viewer[open]')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/media$/);
+  await expect(page.locator('dialog.image-viewer[open]')).toHaveCount(0);
+  await tile.getByRole('link').click();
+  await expect(page.locator('.selected-art')).toBeVisible();
+  await expect(page.locator('dialog.image-viewer[open]')).toHaveCount(0);
+});
+
+test('search ArrowDown focuses the first recent query chip instead of clear history', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+  await expect(page.locator('#hello')).toBeAttached();
+  await page.evaluate(() => localStorage.setItem('paimon-search-history', JSON.stringify(['паймон'])));
+  await page.keyboard.press('Control+k');
+  const field = page.getByRole('searchbox', { name: 'Поиск по сайту' });
+  await expect(field).toBeFocused();
+  await field.press('ArrowDown');
+  await expect(page.locator('.search-recent-list button', { hasText: 'паймон' })).toBeFocused();
+});
+
+test('wishes and 404 routes update document title', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/wishes');
+  await expect(page.getByRole('heading', { name: 'Молитвы' })).toBeVisible();
+  await expect(page).toHaveTitle('Молитвы — Paimon');
+  await page.goto('/no-such-page-here');
+  await expect(page.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible();
+  await expect(page).toHaveTitle('Страница не найдена — Paimon');
+});
+
+test('tierlists, commands, help, and insights routes render cleanly', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/tierlists');
+  await expect(page.getByRole('link', { name: /Топ героев/ })).toBeVisible();
+  await page.getByRole('link', { name: /Топ героев/ }).click();
+  await expect(page.getByRole('heading', { name: 'Топ героев' })).toBeVisible();
+  await expect(page.getByText('Личный рейтинг')).toBeVisible();
+  await page.goto('/commands');
+  await expect(page.getByRole('heading', { name: /Команды/ })).toBeVisible();
+  await page.goto('/help');
+  await expect(page.getByRole('searchbox', { name: 'Поиск по справке' })).toBeVisible();
+  await page.goto('/insights');
+  await expect(page.locator('#main svg').first()).toBeVisible();
+});
+
+test('account exposes internal wishes link and sends empty current_password on initial password setup', async ({ page }) => {
+  await mockApi(page);
+  let submittedBody: Record<string, unknown> | null = null;
+  await page.route('**/api/auth/session', route => route.fulfill({
+    json: {
+      authenticated: true,
+      csrfToken: 'test-csrf',
+      user: { id: 1, tag: 'Игрок', slug: '1', avatarUrl: null },
+      methods: { telegram: true, password: false, login: null },
+    },
+  }));
+  await page.route('**/api/auth/password/set', async route => {
+    submittedBody = JSON.parse(route.request().postData() ?? '{}');
+    await route.fulfill({
+      json: {
+        session: {
+          authenticated: true,
+          csrfToken: 'test-csrf',
+          user: { id: 1, tag: 'Игрок', slug: '1', avatarUrl: null },
+          methods: { telegram: true, password: true, login: 'traveler' },
+        },
+      },
+    });
+  });
+  await page.goto('/account');
+  const wishesLink = page.locator('#main').getByRole('link', { name: 'Молитвы' });
+  await expect(wishesLink).toHaveAttribute('href', '/wishes');
+  await page.getByRole('button', { name: 'Логин и пароль' }).click();
+  await page.getByLabel('Логин').fill('traveler');
+  await page.getByLabel('Пароль', { exact: true }).fill('very-strong-password-15');
+  await page.getByLabel('Повторите пароль', { exact: true }).fill('very-strong-password-15');
+  await page.getByRole('button', { name: 'Сохранить пароль' }).click();
+  await expect(page.getByRole('status')).toContainText('Пароль сохранён.');
+  expect(submittedBody).toMatchObject({ login: 'traveler', current_password: '' });
+});
+
+test('calendar timeline date picker exposes aria-controls and restores focus on Escape', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/calendar?view=timeline');
+  const trigger = page.locator('.calendar-jump');
+  await expect(trigger).toBeVisible();
+  const controlsId = await trigger.getAttribute('aria-controls');
+  expect(controlsId).toBeTruthy();
+  await trigger.click();
+  await expect(page.locator('#' + controlsId)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#' + controlsId)).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });

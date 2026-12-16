@@ -306,7 +306,7 @@ export interface BotCommand {
 
 export interface PaimonRepository {
   getInsights(period: string): Promise<InsightsResponse>;
-  getLore(): Promise<LorePage>;
+  getLore(signal?: AbortSignal): Promise<LorePage>;
   listMediaPage(query: GalleryQuery, page?: number, signal?: AbortSignal): Promise<Page<MediaItem>>;
   listMedia(query: GalleryQuery): Promise<MediaItem[]>;
   getMedia(id: string): Promise<MediaItem | null>;

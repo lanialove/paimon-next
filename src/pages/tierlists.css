@@ -235,8 +235,8 @@
 
 .tierlist-detail-content { gap: var(--space-6); }
 .tierlist-detail-header { justify-items: center; text-align: center; padding-block: var(--space-3) var(--space-2); }
-.tierlist-detail-header h1 { max-inline-size: 46ch; font-size: var(--text-2xl); font-weight: var(--weight-medium); line-height: 1.2; }
-.tierlist-detail-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: var(--space-4); row-gap: var(--space-2); color: var(--muted); font-size: var(--text-sm); }
+.tierlist-detail-header h1 { max-inline-size: 46ch; font-size: var(--text-2xl); font-weight: var(--weight-bold); letter-spacing: var(--tracking-heading); line-height: 1.18; }
+.tierlist-detail-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: var(--space-4); row-gap: var(--space-2); color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .tierlist-detail-badge { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text); }
 .tierlist-detail-author:hover { color: var(--accent); }
 .tierlist-detail-meta .tierlist-avatar,
@@ -311,8 +311,8 @@
   transform-origin: var(--transform-origin);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tierlist-popover { transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), scale 240ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .tierlist-popover:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: 0.98; }
+  .tierlist-popover { transition: opacity 190ms cubic-bezier(0.16, 1, 0.3, 1), scale 210ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .tierlist-popover:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: 0.965; }
   .tierlist-popover-position:has([data-ending-style]) { pointer-events: none; }
 }
 .tierlist-filter-menu { grid-template-rows: auto minmax(0, 1fr); }
@@ -424,7 +424,27 @@ button.tier-character:is(:hover, [data-popup-open]) { color: var(--accent); }
 .tier-board .tier-character > .skeleton { width: 100%; }
 
 @media (max-width: 960px) {
-  .tierlists-page.tierlist-detail-page { --tierlist-dock-bottom: calc(var(--nav-height) + var(--space-6)); }
+  .tierlists-page { padding-bottom: var(--mobile-page-bottom); }
+  .tierlists-page.tierlist-detail-page {
+    padding-top: var(--mobile-top-clearance);
+    padding-bottom: var(--mobile-page-bottom);
+  }
+  .tierlist-back {
+    position: static;
+    inset: auto;
+    display: inline-flex;
+    width: fit-content;
+    margin-bottom: 1rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.95rem 0.5rem 0.7rem;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: none;
+  }
+  .tierlist-back:hover {
+    background: var(--hover);
+    color: var(--heading);
+  }
 }
 
 @media (max-width: 560px) {
@@ -438,10 +458,6 @@ button.tier-character:is(:hover, [data-popup-open]) { color: var(--accent); }
   .tier-characters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
   .tier-character { gap: var(--space-1); font-size: var(--text-xs); }
   .tierlist-export-status { text-align: start; }
-}
-
-@media (max-width: 960px) {
-  .tierlists-page { padding-bottom: calc(5.75rem + env(safe-area-inset-bottom)); }
 }
 
 @media (max-width: 700px) {

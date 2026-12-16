@@ -36,6 +36,7 @@ import {
   useHoverNudge,
 } from '../components/siteMotion';
 import { repository } from '../data/repository';
+import { formatDateSafe } from '../utils/safe';
 import type { PlayerSummary, TierList, TierListEntry, TierListSummary } from '../data/types';
 import { CharacterElementIcon } from '../components/CharacterElementIcon';
 import { measureCard } from '../components/measureCard';
@@ -321,6 +322,7 @@ export function TierListsPage() {
                     <button
                       type="button"
                       className={'tierlists-choice-row' + (!player ? ' is-selected' : '')}
+                      aria-pressed={!player}
                       onClick={() => selectPlayer('')}
                     >
                       <span className="tierlist-avatar tierlist-avatar--icon" style={{ width: 36, height: 36 }} aria-hidden="true">
@@ -337,6 +339,7 @@ export function TierListsPage() {
                         key={owner.id}
                         type="button"
                         className={'tierlists-choice-row' + (selected ? ' is-selected' : '')}
+                        aria-pressed={selected}
                         onClick={() => selectPlayer(selected ? '' : String(owner.id))}
                       >
                         <OwnerAvatar name={owner.name} avatar={getOwnerAvatar(owner)} size={36} />
@@ -594,7 +597,7 @@ function TierListDetailPage({ id }: { id: string }) {
                 : <OwnerAvatar name={tierlist.owner.name} avatar={getOwnerAvatar(tierlist.owner)} eager />}
               {tierlist.owner.name}
             </Link>
-            <time dateTime={tierlist.updatedAt}>{updatedDate.format(new Date(tierlist.updatedAt))}</time>
+            <time dateTime={tierlist.updatedAt}>{formatDateSafe(tierlist.updatedAt, updatedDate, '')}</time>
           </motion.div>
         </header>
         {tierlist.authorNote?.trim() && <motion.section className="tierlist-author-note card-surface" {...detailHeroReveal(reduced, 0.16)}>

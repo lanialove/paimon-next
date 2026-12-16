@@ -41,7 +41,10 @@ export function calendarBannerTitle(event: CalendarEvent) {
 
 export const CALENDAR_VIEW_COOKIE = 'paimon_calendar_view';
 
-export function readCalendarViewCookie(cookieString = typeof document !== 'undefined' ? document.cookie : ''): 'list' | 'timeline' | null {
+export function readCalendarViewCookie(cookieString?: string): 'list' | 'timeline' | null {
+  try {
+    cookieString ??= typeof document !== 'undefined' ? document.cookie : '';
+  } catch { return null; }
   for (const part of cookieString.split(';')) {
     const [rawName, ...rest] = part.trim().split('=');
     if (rawName !== CALENDAR_VIEW_COOKIE) continue;
@@ -58,7 +61,9 @@ export function readCalendarViewCookie(cookieString = typeof document !== 'undef
 export function writeCalendarViewCookie(view: 'list' | 'timeline') {
   if (typeof document === 'undefined') return;
   const secure = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${CALENDAR_VIEW_COOKIE}=${encodeURIComponent(view)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  try {
+    document.cookie = `${CALENDAR_VIEW_COOKIE}=${encodeURIComponent(view)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  } catch { /* The URL still records the selected view. */ }
 }
 
 function sectionOf(event: CalendarEvent): CalendarSection {

@@ -97,6 +97,7 @@
   font-size: var(--text-lg);
   font-weight: var(--weight-heading);
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .calendar-date-number {
@@ -283,6 +284,7 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
+  max-width: calc(100vw - 2 * var(--gutter));
   min-height: 3rem;
   padding: 0;
   border-radius: var(--radius-pill);
@@ -391,6 +393,7 @@
   border-radius: var(--popover-item-radius);
   corner-shape: squircle;
   font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
 }
 
 .calendar-picker-grid .is-today { color: var(--accent); }
@@ -549,7 +552,13 @@
 }
 
 @media (max-width: 960px) {
-  .calendar-page { --calendar-dock-bottom: calc(4.9rem + env(safe-area-inset-bottom)); }
+  .calendar-page {
+    --calendar-dock-bottom: var(--mobile-floating-bottom);
+    --calendar-dock-clearance: calc(var(--calendar-dock-bottom) + 4.25rem);
+  }
+  .calendar-page:has(.calendar-game-pill) {
+    --calendar-dock-clearance: calc(var(--calendar-dock-bottom) + 7.5rem);
+  }
 }
 
 @media (max-width: 700px) {

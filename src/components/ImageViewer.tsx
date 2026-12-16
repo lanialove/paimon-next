@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -20,6 +20,7 @@ export function ImageViewer({ item, items, onClose, onSelect }: { item: MediaIte
   const authorRef = useRef<HTMLDivElement>(null);
   const [closing, setClosing] = useState(false);
   const [loadedImageId, setLoadedImageId] = useState<string | null>(null);
+  const stageImgRef = useRef<HTMLImageElement>(null);
   const reduced = useReducedMotion();
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const mediaList = items.filter(entry => entry.kind === 'photo' || entry.kind === 'video');
@@ -53,6 +54,10 @@ export function ImageViewer({ item, items, onClose, onSelect }: { item: MediaIte
     setAuthorOpen(false);
     setLoadedImageId(null);
   }, [item.id]);
+  useLayoutEffect(() => {
+    const node = stageImgRef.current;
+    if (!isVideo && node?.complete && node.naturalWidth > 0) setLoadedImageId(item.id);
+  }, [isVideo, item.id, item.image]);
 
   function notify(message: string, tone: 'success' | 'download' | 'error') {
     setStatus({ id: ++statusSequence.current, message, tone });
@@ -160,11 +165,12 @@ export function ImageViewer({ item, items, onClose, onSelect }: { item: MediaIte
       ) : (
         <>
           {loadedImageId !== item.id && <Skeleton className="viewer-skeleton" shape="card" />}
-          <motion.img key={item.id} src={item.image} alt={item.alt} draggable={false}
+          <motion.img ref={stageImgRef} key={item.id} src={item.image} alt={item.alt} draggable={false}
             onLoad={() => setLoadedImageId(item.id)}
             onError={() => setLoadedImageId(item.id)}
-            initial={{ opacity: reduced ? 1 : 0, scale: reduced ? 1 : 0.98 }}
-            animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduced ? 0 : 0.22, ease: 'easeOut' }} />
+            initial={{ opacity: 0, scale: reduced ? 1 : 0.98 }}
+            animate={{ opacity: loadedImageId === item.id ? 1 : 0, scale: 1 }}
+            transition={{ duration: reduced ? 0 : 0.22, ease: 'easeOut' }} />
         </>
       )}
       <button className="viewer-arrow viewer-next" type="button" disabled={!next} onClick={() => next && onSelect(next)} aria-label="Следующий материал" title="Следующий материал"><HugeiconsIcon icon={ArrowRight01Icon} size={22} /></button>

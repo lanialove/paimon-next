@@ -1,0 +1,215 @@
+.update-popover-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.update-popover-copy {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-5);
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(2.25rem, 3.8vw, 4.5rem);
+}
+
+.update-popover-scroll {
+  container-type: inline-size;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  padding-inline-end: var(--space-2);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.update-popover-header {
+  max-width: 36rem;
+}
+
+.update-popover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-bottom: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.update-popover-badge {
+  color: var(--accent);
+  font-weight: var(--weight-medium);
+  letter-spacing: .01em;
+}
+
+.update-popover-title {
+  margin: 0;
+  color: var(--heading);
+  font: var(--weight-heading) clamp(1.65rem, 2.5vw, 2.35rem)/1.14 var(--font-sans);
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.update-popover-description {
+  margin: var(--space-4) 0 0;
+  max-width: 36rem;
+  color: var(--text);
+  font-size: var(--text-md);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.update-popover-body {
+  margin-top: var(--space-6);
+  max-width: 36rem;
+}
+
+.update-popover-body .community-article-body {
+  --article-text-width: 36rem;
+  width: 100%;
+  margin-inline: 0;
+  font-size: var(--text-md);
+  line-height: 1.72;
+}
+
+.update-popover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.update-popover-mobile-close {
+  display: none;
+}
+
+.update-popover-read {
+  gap: .45rem;
+  background: var(--surface-inverse);
+  color: var(--ink-inverse);
+}
+
+@media (hover: hover) {
+  .update-popover-read:hover {
+    background: var(--pill-hover);
+  }
+}
+
+.update-popover-read:active {
+  background: var(--accent-hover);
+  color: var(--ink-inverse);
+}
+
+.update-popover-media {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface-sunken);
+}
+
+.update-popover-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.update-popover-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 28% 24%, var(--accent-soft), transparent 62%),
+    linear-gradient(160deg, var(--surface-raised) 0%, var(--surface-sunken) 100%);
+}
+
+.update-popover-placeholder img {
+  width: clamp(3.25rem, 5vw, 4.75rem);
+  height: auto;
+  opacity: .9;
+}
+
+.update-popover-close {
+  position: absolute;
+  top: var(--space-6);
+  inset-inline-end: var(--space-6);
+  z-index: 2;
+  background: var(--overlay);
+  color: var(--overlay-ink);
+  box-shadow: var(--shadow-pill);
+}
+
+@media (hover: hover) {
+  .update-popover-close:hover:where(:not(:disabled)) {
+    background: var(--pill);
+    color: var(--bg);
+  }
+}
+
+@media (max-width: 600px) {
+  .update-popover-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: auto;
+    max-height: 90dvh;
+  }
+
+  .update-popover-media {
+    order: -1;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+  }
+
+  .update-popover-close {
+    display: none;
+  }
+
+  .update-popover-copy {
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
+  }
+
+  .update-popover-scroll {
+    padding-inline-end: 0;
+  }
+
+  .update-popover-actions {
+    display: grid;
+    grid-template-columns: minmax(7.25rem, auto) minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .update-popover-mobile-close {
+    display: inline-flex;
+    width: 100%;
+    padding-inline: 1rem;
+  }
+
+  .update-popover-read {
+    width: 100%;
+    padding-inline: 1rem;
+    white-space: nowrap;
+    background: var(--tint-hover);
+    border: 1px solid var(--hairline-strong);
+    color: var(--heading);
+  }
+
+  @media (hover: hover) {
+    .update-popover-read:hover {
+      background: var(--tint-active);
+      color: var(--heading);
+    }
+  }
+
+  .update-popover-read:active {
+    background: var(--tint-active);
+    color: var(--heading);
+  }
+}

@@ -17,6 +17,7 @@ import { repository } from '../data/repository';
 import type { CalendarEvent, CalendarKind, PlayerSummary } from '../data/types';
 import { scheduleCalendarRefresh } from './calendarRefresh';
 import { PublicAvatar } from '../components/PublicAvatar';
+import { isExternalHref, safeExternalHref, safeMatchMedia } from '../utils/safe';
 import { CalendarEventDialog } from './CalendarDetailDialog';
 import { GameMark } from './CalendarGameMark';
 import { CalendarConstellation } from './CalendarConstellation';
@@ -71,6 +72,7 @@ export function CalendarPage() {
   const todayColumn = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement | null>(null);
   const filterButton = useRef<HTMLButtonElement | null>(null);
+  const pickerButton = useRef<HTMLButtonElement | null>(null);
   const backButton = useRef<HTMLButtonElement | null>(null);
   const drag = useRef<{ pointerId: number; x: number; left: number; moved: boolean } | null>(null);
   const [away, setAway] = useState(false);
@@ -79,10 +81,17 @@ export function CalendarPage() {
   const [jumpToBanners, setJumpToBanners] = useState(false);
   const detail = events?.find(event => event.id === detailId);
   const [now, setNow] = useState(Date.now);
-  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 960px)').matches);
+  const [mobile, setMobile] = useState(() => safeMatchMedia('(max-width: 960px)')?.matches ?? false);
   const [savedView, setSavedView] = useState<'list' | 'timeline' | null>(() => readCalendarViewCookie());
-  useEffect(() => { const media = window.matchMedia('(max-width: 960px)'); const update = () => setMobile(media.matches); media.addEventListener('change', update); return () => media.removeEventListener('change', update); }, []);
+  useEffect(() => {
+    const media = safeMatchMedia('(max-width: 960px)');
+    if (!media) return;
+    const update = () => setMobile(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   const menuId = useId();
+  const pickerId = useId();
   const today = todayISO(new Date(now));
 
   const dateParam = params.get('date') ?? '';
@@ -161,6 +170,7 @@ export function CalendarPage() {
       setAway(true);
       return;
     }
+    if (typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => setAway(!entry.isIntersecting), {
       root, rootMargin: '0px -1px',
     });
@@ -200,6 +210,7 @@ export function CalendarPage() {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       setPickerOpen(false);
+      pickerButton.current?.focus();
     };
     document.addEventListener('pointerdown', onPointer);
     document.addEventListener('keydown', onKey, true);
@@ -311,11 +322,16 @@ export function CalendarPage() {
     drag.current = null;
     node?.classList.remove('is-dragging');
     if (!state.moved) return;
+    const cleanup = () => {
+      window.removeEventListener('click', blockClick, true);
+      window.clearTimeout(timer);
+    };
     const blockClick = (click: MouseEvent) => {
       click.preventDefault();
       click.stopPropagation();
-      window.removeEventListener('click', blockClick, true);
+      cleanup();
     };
+    const timer = window.setTimeout(cleanup, 0);
     window.addEventListener('click', blockClick, true);
   }
 
@@ -502,8 +518,10 @@ export function CalendarPage() {
             <>
               <button
                 type="button"
+                ref={pickerButton}
                 className={'calendar-jump island' + (pickerOpen ? ' is-open' : '')}
                 aria-expanded={pickerOpen}
+                aria-controls={pickerId}
                 aria-label={`Перейти к дате, сейчас ${formatCalendarDate(anchor, true)}`}
                 onClick={() => {
                   setPickerOpen(open => !open);
@@ -517,6 +535,7 @@ export function CalendarPage() {
               <AnimatePresence>
                 {pickerOpen && bounds ? (
                   <DatePicker
+                    id={pickerId}
                     month={pickerMonth}
                     anchor={anchor}
                     today={today}
@@ -616,7 +635,8 @@ function CalendarLoadingSkeleton({ view }: { view: 'list' | 'timeline' }) {
   );
 }
 
-function DatePicker({ month, anchor, today, start, end, onMonth, onPick }: {
+function DatePicker({ id, month, anchor, today, start, end, onMonth, onPick }: {
+  id: string;
   month: string;
   anchor: string;
   today: string;
@@ -636,7 +656,7 @@ function DatePicker({ month, anchor, today, start, end, onMonth, onPick }: {
   const canPrevious = previous >= start.slice(0, 7);
   const canNext = next <= end.slice(0, 7);
   return (
-    <motion.div className="calendar-picker surface-panel" role="dialog" aria-label="Выбор даты" {...popoverMotion(reduced, 8)}>
+    <motion.div id={id} className="calendar-picker surface-panel" role="dialog" aria-label="Выбор даты" {...popoverMotion(reduced, 8)}>
       <div className="calendar-picker-head">
         <button type="button" aria-label="Предыдущий месяц" disabled={!canPrevious} onClick={() => onMonth(previous)}>
           <HugeiconsIcon icon={ArrowLeft01Icon} size={16} aria-hidden="true" />
@@ -733,7 +753,7 @@ function TimelineBar({ span, avatar, opened, onOpen }: {
     const content = <><PersonFace name={event.title} src={avatar} /><span className="calendar-bar-copy"><span className="calendar-bar-title">{event.title}</span></span></>;
     const style = { gridColumn: `${span.startIndex + 1} / ${span.endIndex + 2}` };
     if (href?.internal) return <Link to={href.href} className="calendar-bar calendar-bar--static" style={style} data-kind={event.kind} aria-label={`${event.title}, открыть страницу`}>{content}</Link>;
-    if (href) return <a href={href.href} className="calendar-bar calendar-bar--static" style={style} data-kind={event.kind}>{content}</a>;
+    if (href) return <a href={href.href} target={isExternalHref(href.href) ? '_blank' : undefined} rel={isExternalHref(href.href) ? 'noopener noreferrer' : undefined} className="calendar-bar calendar-bar--static" style={style} data-kind={event.kind}>{content}</a>;
     return <div className="calendar-bar calendar-bar--static" style={style} data-kind={event.kind}>{content}</div>;
   }
   return (
@@ -775,7 +795,8 @@ function portraitOf(event: CalendarEvent, players: PlayerSummary[]): string | un
 function birthdayHref(event: CalendarEvent): { href: string; internal: boolean } | null {
   if (event.kind !== 'player_birthday' && event.kind !== 'character_birthday') return null;
   if (event.playerSlug) return { href: '/users/' + event.playerSlug, internal: true };
-  if (event.href) return { href: event.href, internal: event.href.startsWith('/') };
+  const safe = safeExternalHref(event.href);
+  if (safe) return { href: safe, internal: safe.startsWith('/') };
   return null;
 }
 

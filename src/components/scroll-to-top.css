@@ -22,14 +22,14 @@
   box-shadow: var(--shadow-md);
 }
 
-body:has(.site-search, .mobile-drawer, dialog[open]) .scroll-top-btn {
+body:has(.site-search, .mobile-drawer, dialog[open], .calendar-menu, .calendar-picker, .gallery-popover) .scroll-top-btn {
   visibility: hidden;
   pointer-events: none;
 }
 
 @media (max-width: 960px) {
   .button.scroll-top-btn {
-    bottom: calc(4.6rem + env(safe-area-inset-bottom));
+    bottom: var(--mobile-floating-bottom);
     width: 2.75rem;
     height: 2.75rem;
     min-height: 2.75rem;

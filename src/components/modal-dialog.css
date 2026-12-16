@@ -26,6 +26,20 @@ body:has(.modal-dialog[open]) { overflow: hidden; }
 .modal-dialog__frame { width: min(560px, 100%); min-width: 0; margin-block: auto; }
 .modal-dialog--wide .modal-dialog__frame { width: min(880px, 100%); }
 .modal-dialog--expanded .modal-dialog__frame { width: min(60rem, 100%); }
+.modal-dialog--feature .modal-dialog__frame {
+  width: clamp(min(720px, 100%), 70vw, 1280px);
+  height: clamp(480px, 70vh, 860px);
+}
+.modal-dialog--feature .modal-dialog__chrome { display: none; }
+.modal-dialog--feature .modal-dialog__surface.surface-panel {
+  --card-short-side: 600px;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--card-radius);
+  corner-shape: squircle;
+  background: var(--surface);
+}
 .modal-dialog__chrome {
   position: relative;
   display: flex;
@@ -50,4 +64,14 @@ body:has(.modal-dialog[open]) { overflow: hidden; }
 @media (max-width: 600px) {
   .modal-dialog { padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
   .modal-dialog__surface.surface-panel { border-radius: 32px; }
+  .modal-dialog--feature { padding: max(24px, env(safe-area-inset-top)) 0 0; }
+  .modal-dialog--feature[open] { align-content: end; }
+  .modal-dialog--feature .modal-dialog__frame { width: 100%; height: auto; max-height: 90dvh; margin-block: 0; }
+  .modal-dialog--feature .modal-dialog__surface.surface-panel {
+    --card-short-side: 390px;
+    height: auto;
+    max-height: 90dvh;
+    border-radius: var(--card-radius) var(--card-radius) 0 0;
+    corner-shape: squircle;
+  }
 }
