@@ -22,7 +22,6 @@ import {
   UserStar01Icon,
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
-import { formatDateSafe } from '../utils/safe';
 import type { PlayerProfile, PlayerSummary } from '../data/types';
 import { CatalogPicker, type CatalogPickerOption as CatalogOption } from '../components/CatalogPicker';
 import { MediaPreview } from '../components/MediaPreview';
