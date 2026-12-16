@@ -157,7 +157,6 @@ function CharacterTags({ tags }: { tags: CharacterTag[] }) {
     <motion.section className="character-tags-section" aria-labelledby="character-tags-heading" {...detailSectionReveal(reduced, 0.04)}>
       <div className="character-section-head">
         <h2 id="character-tags-heading">Теги</h2>
-        <span className="character-section-count">{tags.length}</span>
       </div>
       <div className="character-tags">
         {tags.map(tag => (
@@ -218,7 +217,6 @@ function CharacterMedia({ media }: { media: MediaItem[] }) {
     <motion.section className="character-media-section" aria-labelledby="character-media-heading" {...detailSectionReveal(reduced, 0.06)}>
       <div className="character-section-head">
         <h2 id="character-media-heading">Материалы в галерее</h2>
-        <span className="character-section-count">{media.length}</span>
       </div>
       <ul className="character-media-grid">
         {media.map((item, index) => (
@@ -587,7 +585,6 @@ export function CharactersPage() {
                     <GameMark name={characterGameName(section.game)} />
                     <h2 id={'canonical-game-' + section.game}>{characterGameName(section.game)}</h2>
                   </span>
-                  <span className="canonical-game-count">{charactersCount(section.characters.length)}</span>
                 </motion.header>
                 <ul className="canonical-grid">
                   {section.characters.map((character, index) => {
@@ -676,13 +673,14 @@ function DetailSkeleton() {
     <div className="character-detail-skeleton" aria-busy="true">
       <span className="sr-only" role="status">Загружаем персонажа…</span>
       <div className="character-hero" aria-hidden="true">
-        <Skeleton className="character-hero-skeleton-media" aspectRatio="1" />
-        <div className="character-hero-skeleton-copy">
-          <Skeleton width="36%" height="0.9rem" />
-          <Skeleton width="72%" height="3.2rem" />
-          <Skeleton width="45%" height="1.1rem" />
+        <div className="character-hero-media">
+          <Skeleton className="character-hero-skeleton-media" aspectRatio="1" />
+        </div>
+        <div className="character-hero-copy">
+          <Skeleton width="10rem" height="0.95rem" />
+          <Skeleton width="min(20rem, 75vw)" height="3.2rem" />
+          <Skeleton width="12rem" height="1.1rem" />
           <div className="character-hero-skeleton-facts">
-            <Skeleton width="100%" height="2.6rem" />
             <Skeleton width="100%" height="2.6rem" />
             <Skeleton width="100%" height="2.6rem" />
           </div>
@@ -722,15 +720,12 @@ function CanonicalOwnerCard({
           {...hoverProps}
         >
           <span className="character-role-copy">
-            <span className="character-role-kicker">
-              <small>Карточка роли</small>
-              {owner.isPrimary && (
-                <span className="character-primary-label">
-                  <HugeiconsIcon icon={StarIcon} size={12} aria-hidden="true" />
-                  Основная
-                </span>
-              )}
-            </span>
+            {owner.isPrimary && (
+              <span className="character-primary-label">
+                <HugeiconsIcon icon={StarIcon} size={12} aria-hidden="true" />
+                Основная роль
+              </span>
+            )}
             <strong>{owner.roleName ?? characterName}</strong>
           </span>
           <motion.span className="character-icon-nudge" animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true">
@@ -773,7 +768,6 @@ function CanonicalDetails({ character }: { character: CanonicalCharacterDetails 
         </motion.div>
         <div className="character-hero-copy">
           <motion.div className="character-kicker-row" {...detailHeroReveal(reduced, 0.04)}>
-            <span className="character-eyebrow">Канонический персонаж</span>
             <span className="character-game-inline">
               <GameMark name={gameName} />
               <span>{gameName}</span>
@@ -818,9 +812,6 @@ function CanonicalDetails({ character }: { character: CanonicalCharacterDetails 
         <motion.section aria-labelledby="character-owners-heading" {...detailSectionReveal(reduced)}>
           <div className="character-section-head">
             <h2 id="character-owners-heading">У игроков</h2>
-            {character.owners.length > 0 && (
-              <span className="character-section-count">{character.owners.length}</span>
-            )}
           </div>
           {character.owners.length ? (
             <ul className="character-owner-list">
@@ -874,20 +865,18 @@ function PlayerCardDetails({ character }: { character: PlayerCharacterCard }) {
           <CharacterImage character={{ name: character.name, image: character.photo ?? '' }} large rolePhoto priority />
         </motion.div>
         <div className="character-hero-copy">
-          <motion.div className="character-kicker-row" {...detailHeroReveal(reduced, 0.04)}>
-            <span className="character-eyebrow">Роль участника</span>
-            {character.isPrimary && (
+          {character.isPrimary && (
+            <motion.div className="character-kicker-row" {...detailHeroReveal(reduced, 0.04)}>
               <span className="role-primary-label">
                 <HugeiconsIcon icon={StarIcon} size={13} aria-hidden="true" />
                 <span>Основная роль</span>
               </span>
-            )}
-          </motion.div>
+            </motion.div>
+          )}
           <motion.h1 {...detailHeroReveal(reduced, 0.08)}>{character.name}</motion.h1>
           <motion.div className="role-owner-row" {...detailHeroReveal(reduced, 0.11)}>
             <Link to={character.owner.href} className="role-owner-link">
               <HugeiconsIcon icon={UserCircleIcon} size={18} aria-hidden="true" />
-              <span className="role-owner-label">Владелец</span>
               <strong>{character.owner.name}</strong>
               <HugeiconsIcon icon={ArrowRight01Icon} size={15} aria-hidden="true" />
             </Link>
