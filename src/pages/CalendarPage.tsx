@@ -14,6 +14,7 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { repository } from '../data/repository';
+import { calendarStartGame, liveCalendarGames } from '../data/liveCalendar';
 import type { CalendarEvent, CalendarKind, PlayerSummary } from '../data/types';
 import { scheduleCalendarRefresh } from './calendarRefresh';
 import { PublicAvatar } from '../components/PublicAvatar';
@@ -61,6 +62,7 @@ export function CalendarPage() {
   const [params, setParams] = useSearchParams();
   const reduced = useReducedMotion();
   const [events, setEvents] = useState<CalendarEvent[]>();
+  const [pendingGames, setPendingGames] = useState<string[]>([]);
   const [players, setPlayers] = useState<PlayerSummary[]>([]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -96,18 +98,21 @@ export function CalendarPage() {
 
   const dateParam = params.get('date') ?? '';
   const anchor = isISODate(dateParam) ? dateParam : today;
-  const games = useMemo(() => events ? collectCalendarGames(events) : [], [events]);
+  const partial = pendingGames.length > 0;
+  const games = useMemo(() => events ? collectCalendarGames(events, partial ? liveCalendarGames : []) : [], [events, partial]);
   const selectedGames = params.getAll('game').filter((value, index, all) => games.includes(value) && all.indexOf(value) === index);
   const selectedListGame = games.includes(params.get('game') ?? '') ? params.get('game') ?? '' : games[0] ?? '';
   const listGames = selectedListGame ? [selectedListGame] : [];
+  const listReady = !pendingGames.includes(selectedListGame);
   const selectedTypes = params.getAll('type').filter((value, index, all): value is CalendarKind => calendarKinds.includes(value as CalendarKind) && all.indexOf(value) === index);
   const explicitView = params.get('view');
   const view: 'list' | 'timeline' = explicitView === 'list' || explicitView === 'timeline' ? explicitView : mobile ? 'list' : (savedView ?? 'timeline');
-  const bounds = useMemo(() => events && view === 'timeline' ? calendarBounds(events, anchor, selectedGames, selectedTypes) : null, [events, view, anchor, params, games]);
+  // The timeline lays out all games together, so it waits for every schedule.
+  const bounds = useMemo(() => events && !partial && view === 'timeline' ? calendarBounds(events, anchor, selectedGames, selectedTypes) : null, [events, partial, view, anchor, params, games]);
   const layout = useMemo(() => events && bounds ? layoutCalendar(events, { ...bounds, game: selectedGames, type: selectedTypes }) : null, [events, bounds, params, games]);
-  const sections = events && view === 'list' ? calendarListSections(events, listGames, [], now) : [];
+  const sections = events && listReady && view === 'list' ? calendarListSections(events, listGames, [], now) : [];
   const matchingEvents = events?.some(event => calendarEventMatches(event, listGames, [])) ?? false;
-  const bannerVersion = events && view === 'list' ? activeBannerVersion(events, selectedListGame, now) : undefined;
+  const bannerVersion = events && listReady && view === 'list' ? activeBannerVersion(events, selectedListGame, now) : undefined;
   const birthdayDays = useMemo(() => {
     const birthdays = layout?.lanes.find(lane => lane.id === 'birthdays');
     return new Set(birthdays?.spans.map(span => span.startIndex));
@@ -127,18 +132,31 @@ export function CalendarPage() {
   useEffect(() => {
     let active = true;
     let loading = false;
+    let complete = false;
+    const firstGame = view === 'list' ? calendarStartGame(params.get('game')) : undefined;
     const refresh = async () => {
       if (loading) return;
       loading = true;
       try {
-        const value = await repository.listCalendarEvents();
+        // The first load shows each part as it arrives; later refreshes swap the whole list at once.
+        const value = await repository.listCalendarEvents(complete ? undefined : {
+          firstGame,
+          onProgress: progress => {
+            if (!active || complete) return;
+            setEvents(progress.events);
+            setPendingGames(progress.pendingGames);
+          },
+        });
+        complete = true;
         if (active) {
           setEvents(value);
+          setPendingGames([]);
           setFailed(false);
         }
       } catch {
         if (active) {
           setEvents(undefined);
+          setPendingGames([]);
           setFailed(true);
         }
       } finally {
@@ -161,7 +179,8 @@ export function CalendarPage() {
     const node = scroller.current;
     if (!node || !bounds) return;
     placeDate(node, anchor);
-  }, [anchor, bounds, view]);
+    // Artwork arriving later must not move a timeline the visitor has already scrolled.
+  }, [anchor, bounds?.start, view, params]);
   useEffect(() => {
     const root = scroller.current;
     const column = todayColumn.current;
@@ -340,7 +359,7 @@ export function CalendarPage() {
       <h1 className="sr-only">Игровые события</h1>
       {view === 'list' ? <CalendarConstellation game={selectedListGame} /> : null}
       {failed ? <PageState kind="error" heading="h2" onRetry={() => setAttempt(value => value + 1)} /> : null}
-      {!failed && !events ? <CalendarLoadingSkeleton view={view} /> : null}
+      {!failed && (!events || (partial && view === 'timeline')) ? <CalendarLoadingSkeleton view={view} /> : null}
 
       {view === 'list' && events ? (
         <section className="calendar-list" aria-label="Список игровых событий">
@@ -349,21 +368,23 @@ export function CalendarPage() {
               <CalendarGamePicker games={games} selectedGame={selectedListGame} onSelect={chooseListGame} />
             </div>
           </div>
-          {selectedListGame ? <CalendarVersionTile key={`version:${selectedListGame}`} game={selectedListGame}
-            date={today} bannerVersion={bannerVersion} events={events} onShowBanners={() => {
-              if (selectedTypes.length && !selectedTypes.includes('banner')) write('type', '');
-              setJumpToBanners(true);
-            }} /> : null}
-          <motion.div key={`sections:${selectedListGame}`} {...filterGridReveal(reduced)}>
-            <CalendarListSections
-              sections={sections}
-              openedId={detailId}
-              openedItemId={detailSelection?.itemId}
-              onOpen={openDetail}
-              portrait={event => portraitOf(event, players)}
-            />
-          </motion.div>
-          {!sections.length ? <motion.div className="calendar-empty" {...emptyStateReveal(reduced)}><p>{matchingEvents ? 'Сейчас нет активных или будущих событий.' : 'Для этой игры событий нет.'}</p></motion.div> : null}
+          {!listReady ? <CalendarListSkeleton /> : <>
+            {selectedListGame ? <CalendarVersionTile key={`version:${selectedListGame}`} game={selectedListGame}
+              date={today} bannerVersion={bannerVersion} events={events} onShowBanners={() => {
+                if (selectedTypes.length && !selectedTypes.includes('banner')) write('type', '');
+                setJumpToBanners(true);
+              }} /> : null}
+            <motion.div key={`sections:${selectedListGame}`} {...filterGridReveal(reduced)}>
+              <CalendarListSections
+                sections={sections}
+                openedId={detailId}
+                openedItemId={detailSelection?.itemId}
+                onOpen={openDetail}
+                portrait={event => portraitOf(event, players)}
+              />
+            </motion.div>
+            {!sections.length ? <motion.div className="calendar-empty" {...emptyStateReveal(reduced)}><p>{matchingEvents ? 'Сейчас нет активных или будущих событий.' : 'Для этой игры событий нет.'}</p></motion.div> : null}
+          </>}
         </section>
       ) : null}
       {layout && view === 'timeline' ? (
@@ -589,30 +610,7 @@ function CalendarLoadingSkeleton({ view }: { view: 'list' | 'timeline' }) {
             <Skeleton width="10rem" height="3rem" shape="pill" />
           </div>
         </div>
-        <div className="calendar-versions" aria-hidden="true">
-          <div className="calendar-version card-surface" data-has-art="true">
-            <Skeleton fill shape="inherit" />
-          </div>
-        </div>
-        <div className="calendar-card-section" aria-hidden="true">
-          <Skeleton width="9rem" height="1.5rem" style={{ marginBottom: '.85rem' }} />
-          <div className="calendar-wish-heroes card-surface">
-            <div className="calendar-wish-hero"><Skeleton fill shape="inherit" /></div>
-            <div className="calendar-wish-hero"><Skeleton fill shape="inherit" /></div>
-          </div>
-        </div>
-        <div className="calendar-card-section" aria-hidden="true">
-          <Skeleton width="7rem" height="1.5rem" style={{ marginBottom: '.85rem' }} />
-          <ul className="calendar-card-grid calendar-activity-grid">
-            {Array.from({ length: 3 }, (_, index) => (
-              <li key={index}>
-                <div className="calendar-card card-surface" data-layout="showcase">
-                  <Skeleton fill shape="inherit" />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <CalendarListSkeleton />
       </section>
     );
   }
@@ -633,6 +631,35 @@ function CalendarLoadingSkeleton({ view }: { view: 'list' | 'timeline' }) {
       </div>
     </div>
   );
+}
+
+function CalendarListSkeleton() {
+  return <>
+    <div className="calendar-versions" aria-hidden="true">
+      <div className="calendar-version card-surface" data-has-art="true">
+        <Skeleton fill shape="inherit" />
+      </div>
+    </div>
+    <div className="calendar-card-section" aria-hidden="true">
+      <Skeleton width="9rem" height="1.5rem" style={{ marginBottom: '.85rem' }} />
+      <div className="calendar-wish-heroes card-surface">
+        <div className="calendar-wish-hero"><Skeleton fill shape="inherit" /></div>
+        <div className="calendar-wish-hero"><Skeleton fill shape="inherit" /></div>
+      </div>
+    </div>
+    <div className="calendar-card-section" aria-hidden="true">
+      <Skeleton width="7rem" height="1.5rem" style={{ marginBottom: '.85rem' }} />
+      <ul className="calendar-card-grid calendar-activity-grid">
+        {Array.from({ length: 3 }, (_, index) => (
+          <li key={index}>
+            <div className="calendar-card card-surface" data-layout="showcase">
+              <Skeleton fill shape="inherit" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </>;
 }
 
 function DatePicker({ id, month, anchor, today, start, end, onMonth, onPick }: {

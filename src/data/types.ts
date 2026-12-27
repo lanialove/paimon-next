@@ -126,6 +126,21 @@ export interface CalendarEvent {
   playerSlug?: string;
   href?: string;
   avatar?: string;
+  /** Set on an early answer: artwork for this entry may still arrive. */
+  artPending?: boolean;
+}
+
+export interface CalendarProgress {
+  events: CalendarEvent[];
+  /** Games whose schedule has not arrived yet. */
+  pendingGames: string[];
+}
+
+export interface CalendarLoadOptions {
+  /** The game on screen: its schedule is requested before the others. */
+  firstGame?: string;
+  /** Receives what has arrived so far, before the complete list is ready. */
+  onProgress?: (progress: CalendarProgress) => void;
 }
 
 export interface NewsItem {
@@ -323,7 +338,7 @@ export interface PaimonRepository {
   listTierlists(): Promise<TierListSummary[]>;
   getTierlist(id: string): Promise<TierList | null>;
   search(query: string, signal?: AbortSignal): Promise<SearchResponse>;
-  listCalendarEvents(): Promise<CalendarEvent[]>;
+  listCalendarEvents(options?: CalendarLoadOptions): Promise<CalendarEvent[]>;
   getCalendarVersion(game: string, date: string, bannerVersion?: string): Promise<CalendarVersion | null>;
   listBotCommands(): Promise<BotCommand[]>;
 }

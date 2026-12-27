@@ -53,7 +53,13 @@ const ROUTES: StartRoute[] = [
   { path: /^\/tierlists$/, load: loadTierListsPage, request: repository => repository.listTierlists() },
   { path: /^\/tierlists\/([^/]+)$/, load: loadTierListsPage, request: (repository, id) => repository.getTierlist(id) },
   { path: /^\/lore$/, load: loadLorePage, request: repository => repository.getLore() },
-  { path: /^\/calendar$/, load: loadCalendarPage },
+  {
+    path: /^\/calendar$/,
+    load: loadCalendarPage,
+    // The schedule of the game on screen; the page joins the same request.
+    request: (_, __, search) => import('../data/liveCalendar').then(module => module.listLiveCalendarGameEvents(
+      module.calendarStartGame(new URLSearchParams(search).get('game')))),
+  },
   { path: /^\/insights$/, load: loadInsightsPage },
   { path: /^\/commands$/, load: loadCommandsPage },
   { path: /^\/help$/, load: loadHelpPage },

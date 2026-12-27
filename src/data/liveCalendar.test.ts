@@ -317,3 +317,86 @@ it('loads one game independently and retries a failed feed without losing anothe
   const cached = JSON.parse(storage.get('paimon-calendar-v1')!);
   expect(Object.keys(cached).sort()).toEqual(['starrail', 'zenless']);
 });
+
+const emptyFeed = { events: [], banners: [], challenges: [] };
+const heroFeed = { ...emptyFeed, banners: [{ id: 1, start_time: 1800000000, end_time: 1800100000,
+  characters: [{ id: 100, name: 'Герой', rarity: 5, icon: 'https://example.com/icon.png' }] }] };
+const ok = (value: unknown) => ({ ok: true, json: async () => value });
+
+it('publishes the schedule before the artwork, with a place kept for the picture', async () => {
+  vi.resetModules();
+  const { listLiveCalendarGameEvents: load } = await import('./liveCalendar');
+  let finishCatalog = () => {};
+  const catalog = new Promise<void>(resolve => { finishCatalog = resolve; });
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/calendar/genshin-characters')) {
+      await catalog;
+      return ok([{ id: 100, images: { filename_gachaSplash: 'UI_Gacha_AvatarImg_Hero' } }]);
+    }
+    return ok(url.endsWith('/calendar/feeds/genshin') ? heroFeed : []);
+  }));
+  const onDraft = vi.fn();
+  const result = load('Genshin Impact', onDraft);
+
+  await vi.waitFor(() => expect(onDraft).toHaveBeenCalledTimes(1));
+  expect(onDraft.mock.calls[0][0][0]).toMatchObject({ artPending: true, banner: { featured: [{ name: 'Герой' }] } });
+  expect(onDraft.mock.calls[0][0][0].banner.featured[0].illustration).toBeUndefined();
+
+  finishCatalog();
+  const [event] = await result;
+  expect(event.artPending).toBeUndefined();
+  expect(event.banner?.featured[0].illustration).toBe('https://enka.network/ui/UI_Gacha_AvatarImg_Hero.webp');
+});
+
+it('offers the previous schedule at once while a new one is loading', async () => {
+  vi.resetModules();
+  const { listLiveCalendarGameEvents: load } = await import('./liveCalendar');
+  const storage = new Map<string, string>();
+  vi.stubGlobal('localStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value) });
+  let now = 1800000000000;
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+  const fetcher = vi.fn(async (url: string) => ok(url.endsWith('/calendar/feeds/starrail') ? heroFeed : []));
+  vi.stubGlobal('fetch', fetcher);
+  try {
+    const onFresh = vi.fn();
+    const first = await load('Honkai: Star Rail', onFresh);
+    onFresh.mockClear();
+    await load('Honkai: Star Rail', onFresh);
+    expect(onFresh).not.toHaveBeenCalled();
+
+    now += CALENDAR_REFRESH_MS + 1000;
+    fetcher.mockImplementation(() => new Promise<never>(() => {}));
+    const onDraft = vi.fn();
+    void load('Honkai: Star Rail', onDraft);
+    await vi.waitFor(() => expect(onDraft).toHaveBeenCalledWith(first));
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it('asks for the game on screen first and reports each schedule as it arrives', async () => {
+  vi.resetModules();
+  const { listLiveCalendarEvents: load } = await import('./liveCalendar');
+  let finishLead = () => {};
+  const lead = new Promise<void>(resolve => { finishLead = resolve; });
+  const feeds: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    const slug = url.match(/\/calendar\/feeds\/(\w+)$/)?.[1];
+    if (!slug) return ok([]);
+    feeds.push(slug);
+    if (slug === 'starrail') await lead;
+    if (slug === 'zenless') throw new Error('offline');
+    return ok(emptyFeed);
+  }));
+  const onProgress = vi.fn();
+  const result = load({ firstGame: 'Honkai: Star Rail', onProgress });
+
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(feeds).toEqual(['starrail']);
+  finishLead();
+  await expect(result).resolves.toEqual([]);
+  expect(feeds.sort()).toEqual(['genshin', 'petitplanet', 'starrail', 'zenless']);
+  expect(onProgress.mock.calls[0][0].pendingGames).toEqual(['Genshin Impact', 'Zenless Zone Zero', 'Petit Planet']);
+  // The failed feed never counts as an empty schedule.
+  expect(onProgress.mock.lastCall?.[0].pendingGames).toEqual(['Zenless Zone Zero']);
+});

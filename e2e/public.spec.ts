@@ -508,6 +508,31 @@ test('game switch reuses fresh schedules despite a failed third feed', async ({ 
   expect(calls.filter(path => path.startsWith('/calendar/versions/'))).toEqual(['/calendar/versions/ys', '/calendar/versions/sr']);
 });
 
+test('calendar shows the game on screen while other schedules are still loading', async ({ page }) => {
+  await mockApi(page);
+  const now = Math.floor(Date.now() / 1000);
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/v1/calendar/feeds/*', async route => {
+    const game = route.request().url().split('/').pop();
+    if (game === 'starrail') await held;
+    await route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: { banners: [], challenges: [], events: [{ id: 1, name: `Ивент ${game}`, start_time: now - 86400, end_time: now + 9 * 86400 }] },
+    });
+  });
+  await page.goto('/calendar?view=list');
+  const cards = page.locator('.calendar-card-copy');
+  await expect(cards.filter({ hasText: 'Ивент genshin' })).toBeVisible();
+
+  await page.locator('.calendar-game-choice').filter({ hasText: 'Honkai: Star Rail' }).click();
+  await expect(page.locator('.calendar-list .calendar-wish-hero').first()).toBeAttached();
+  await expect(page.locator('.calendar-empty')).toHaveCount(0);
+
+  release();
+  await expect(cards.filter({ hasText: 'Ивент starrail' })).toBeVisible();
+});
+
 async function mockFreshUpdate(page: Page, publishedAt: string) {
   await mockApi(page);
   await page.route('**/api/v1/news', route => route.fulfill({
