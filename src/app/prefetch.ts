@@ -1,16 +1,19 @@
 import { repository } from '../data/repository';
+import {
+  loadCalendarPage,
+  loadCharactersPage,
+  loadCommandsPage,
+  loadGalleryPage,
+  loadHelpPage,
+  loadInsightsPage,
+  loadLorePage,
+  loadNewsArticlePage,
+  loadNewsPage,
+  loadPlayersPage,
+  loadTierListsPage,
+  loadWishesPage,
+} from './pageLoaders';
 
-export const loadGalleryPage = () => import('../pages/GalleryPage');
-export const loadPlayersPage = () => import('../pages/PlayersPage');
-export const loadCharactersPage = () => import('../pages/CharactersPage');
-export const loadTierListsPage = () => import('../pages/TierListsPage');
-export const loadCalendarPage = () => import('../pages/CalendarPage');
-export const loadLorePage = () => import('../pages/LorePage');
-export const loadInsightsPage = () => import('../pages/InsightsPage');
-export const loadCommandsPage = () => import('../pages/CommandsPage');
-export const loadNewsPage = () => import('../pages/NewsPage');
-export const loadHelpPage = () => import('../pages/HelpPage');
-export const loadWishesPage = () => import('../pages/WishesPage');
 export const loadSiteSearch = () => import('./SiteSearch');
 
 type PrefetchTarget = {
@@ -66,7 +69,7 @@ const TARGETS: PrefetchTarget[] = [
     match: path => path === '/news' || path.startsWith('/news/'),
     preload: path => {
       if (path.startsWith('/news/')) {
-        void import('../pages/NewsArticlePage').catch(() => undefined);
+        void loadNewsArticlePage().catch(() => undefined);
         return;
       }
       void loadNewsPage().catch(() => undefined);

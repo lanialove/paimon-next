@@ -10,20 +10,23 @@ import { AccountSessionProvider } from '../data/accountSession';
 import { ScrollToTopButton } from '../components/ScrollToTopButton';
 import { UpdatePopoverHost } from '../components/updatePopover/UpdatePopoverHost';
 import {
+  loadAccountPage,
   loadCalendarPage,
   loadCharactersPage,
   loadCommandsPage,
   loadGalleryPage,
   loadHelpPage,
+  loadHomePage,
   loadInsightsPage,
   loadLorePage,
+  loadNewsArticlePage,
   loadNewsPage,
   loadPlayersPage,
   loadTierListsPage,
   loadWishesPage,
-} from './prefetch';
+} from './pageLoaders';
 
-const HomePage = lazy(() => import('../pages/HomePage').then(m => ({ default: m.HomePage })));
+const HomePage = lazy(() => loadHomePage().then(m => ({ default: m.HomePage })));
 const GalleryPage = lazy(() => loadGalleryPage().then(m => ({ default: m.GalleryPage })));
 const PlayersPage = lazy(() => loadPlayersPage().then(m => ({ default: m.PlayersPage })));
 const PlayerRoute = lazy(() => loadPlayersPage().then(m => ({ default: m.PlayerRoute })));
@@ -37,9 +40,9 @@ const LorePage = lazy(() => loadLorePage().then(m => ({ default: m.LorePage })))
 const InsightsPage = lazy(() => loadInsightsPage().then(m => ({ default: m.InsightsPage })));
 const CommandsPage = lazy(() => loadCommandsPage().then(m => ({ default: m.CommandsPage })));
 const NewsPage = lazy(() => loadNewsPage().then(m => ({ default: m.NewsPage })));
-const NewsArticlePage = lazy(() => import('../pages/NewsArticlePage').then(m => ({ default: m.NewsArticlePage })));
+const NewsArticlePage = lazy(() => loadNewsArticlePage().then(m => ({ default: m.NewsArticlePage })));
 const HelpPage = lazy(() => loadHelpPage().then(m => ({ default: m.HelpPage })));
-const AccountPage = lazy(() => import('../pages/AccountPage').then(m => ({ default: m.AccountPage })));
+const AccountPage = lazy(() => loadAccountPage().then(m => ({ default: m.AccountPage })));
 const WishesPage = lazy(() => loadWishesPage().then(m => ({ default: m.WishesPage })));
 
 class PageBoundary extends Component<{ children: ReactNode; pathname: string }, { failed: boolean }> {
