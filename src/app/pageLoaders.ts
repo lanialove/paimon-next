@@ -4,6 +4,9 @@
 export const loadHomePage = () => import.meta.env.MODE === 'staff'
   ? Promise.reject(new Error('Public page'))
   : import('../pages/HomePage');
+export const loadHomeHero = () => import.meta.env.MODE === 'staff'
+  ? Promise.reject(new Error('Public page'))
+  : import('../pages/homeHero');
 export const loadGalleryPage = () => import('../pages/GalleryPage');
 export const loadPlayersPage = () => import('../pages/PlayersPage');
 export const loadCharactersPage = () => import('../pages/CharactersPage');

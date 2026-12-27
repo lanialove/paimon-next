@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDownDoubleIcon, Search01Icon } from '@hugeicons/core-free-icons';
@@ -6,10 +6,7 @@ import { motion, useInView, useReducedMotion, useScroll, useTransform } from 'mo
 import { SmoothImage } from '../components/SmoothImage';
 import { CARD_SPRING, CONTROL_SPRING, SITE_EASE } from '../components/siteMotion';
 import { HomeSections } from './HomeSections';
-import hero1280 from '../assets/hero-1280.webp';
-import hero1920 from '../assets/hero-1920.webp';
-import hero2560 from '../assets/hero-2560.webp';
-import hero3840 from '../assets/hero-3840.webp';
+import { HERO_PORTRAIT, heroFor } from './homeHero';
 import avatar from '../assets/paimon-avatar.webp';
 import { prefetchRoute, prefetchSearch } from '../app/prefetch';
 import './home.css';
@@ -21,7 +18,12 @@ const heroButtonVariants = {
   tap: { y: 1, scale: 0.955 },
 };
 
-const heroSources = [`${hero1280} 1280w`, `${hero1920} 1920w`, `${hero2560} 2560w`, `${hero3840} 3840w`].join(', ');
+const isTallScreen = () => window.matchMedia(HERO_PORTRAIT).matches;
+function watchScreenShape(onChange: () => void) {
+  const query = window.matchMedia(HERO_PORTRAIT);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
 const titleReveal = { opacity: 1, y: 0, filter: 'blur(0px)' };
 const contentViewport = { once: true, amount: .14, margin: '0px 0px -24px 0px' } as const;
 
@@ -49,10 +51,11 @@ function HomeHero({ openSearch }: { openSearch: () => void }) {
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
   const artY = useTransform(scrollYProgress, [0, 1], ['0%', '10%']);
   const artScale = useTransform(scrollYProgress, [0, 1], [1, 1.22]);
+  const hero = heroFor(useSyncExternalStore(watchScreenShape, isTallScreen));
 
   return <section ref={heroRef} className="hero" aria-labelledby="hero-title">
     <motion.div className="hero-art" aria-hidden="true" style={reduced ? undefined : { y: artY, scale: artScale }}>
-      <SmoothImage src={hero1920} srcSet={heroSources} sizes="max(112vw, 177.78dvh)" alt="" width={3840} height={2160} priority />
+      <SmoothImage {...hero} alt="" priority />
     </motion.div>
     {visible && !reduced && <><ShootingStar side="right" delay={1.9} /><ShootingStar side="left" delay={7.9} /></>}
     <div className="hero-copy">

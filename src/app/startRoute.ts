@@ -6,6 +6,7 @@ import {
   loadCommandsPage,
   loadGalleryPage,
   loadHelpPage,
+  loadHomeHero,
   loadHomePage,
   loadInsightsPage,
   loadLorePage,
@@ -24,7 +25,10 @@ interface StartRoute {
 }
 
 const ROUTES: StartRoute[] = [
-  { path: /^\/$/, load: loadHomePage },
+  {
+    path: /^\/$/,
+    load: () => Promise.all([loadHomePage(), loadHomeHero().then(({ preloadHero }) => preloadHero())]),
+  },
   {
     path: /^\/media(?:\/[^/]+)?$/,
     load: loadGalleryPage,

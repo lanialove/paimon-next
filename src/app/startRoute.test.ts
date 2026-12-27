@@ -8,6 +8,7 @@ const repository = {
 };
 const loaders = vi.hoisted(() => ({
   loadHomePage: vi.fn(async () => ({})),
+  loadHomeHero: vi.fn(async () => ({ preloadHero: vi.fn() })),
   loadGalleryPage: vi.fn(async () => ({})),
   loadNewsPage: vi.fn(async () => ({})),
   loadNewsArticlePage: vi.fn(async () => ({})),
@@ -53,10 +54,11 @@ describe('preloadStartRoute', () => {
     expect(repository.listMediaPage).toHaveBeenCalledWith({ sort: 'newest' });
   });
 
-  it('loads only code on the home page and nothing for an unknown address', async () => {
+  it('loads code and the main picture on the home page, and nothing for an unknown address', async () => {
     preloadStartRoute('/', '');
     preloadStartRoute('/nowhere', '');
     expect(loaders.loadHomePage).toHaveBeenCalledTimes(1);
+    expect(loaders.loadHomeHero).toHaveBeenCalledTimes(1);
     await new Promise(resolve => setTimeout(resolve, 0));
     for (const request of Object.values(repository)) expect(request).not.toHaveBeenCalled();
   });
