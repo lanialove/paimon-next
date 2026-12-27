@@ -34,15 +34,28 @@ export function pickCandidates(news: readonly NewsItem[], limit = UPDATE_CANDIDA
     .slice(0, Math.max(0, limit));
 }
 
+function isRecent(publishedAt: string, now: number, maxAgeDays: number): boolean {
+  const publishedMs = parsePublishedMs(publishedAt);
+  return !Number.isNaN(publishedMs) && now - publishedMs <= maxAgeDays * DAY_MS;
+}
+
+/** Posts that could still be announced on their own: recent ones, newer than the update already seen. */
+export function pickAutoCandidates(news: readonly NewsItem[], seenId: string | null, now = Date.now()): NewsItem[] {
+  const candidates = pickCandidates(news);
+  const seenAt = candidates.findIndex(item => item.id === seenId);
+  return (seenAt < 0 ? candidates : candidates.slice(0, seenAt))
+    .filter(item => isRecent(item.publishedAt, now, UPDATE_MAX_AGE_DAYS));
+}
+
 export async function findLatestUpdate(
   repo: Pick<PaimonRepository, 'listNews' | 'getNews'>,
   signal?: AbortSignal,
+  select: (news: readonly NewsItem[]) => NewsItem[] = pickCandidates,
 ): Promise<NewsDetails | null> {
   if (signal?.aborted) return null;
   const items = await repo.listNews();
   if (signal?.aborted) return null;
-  const candidates = pickCandidates(items);
-  for (const candidate of candidates) {
+  for (const candidate of select(items)) {
     if (signal?.aborted) return null;
     try {
       const detail = await repo.getNews(candidate.id, signal);
@@ -65,9 +78,7 @@ export function shouldAutoShow(
   maxAgeDays = UPDATE_MAX_AGE_DAYS,
 ): boolean {
   if (!post.id || seenId === post.id) return false;
-  const publishedMs = parsePublishedMs(post.publishedAt);
-  if (Number.isNaN(publishedMs)) return false;
-  return now - publishedMs <= maxAgeDays * DAY_MS;
+  return isRecent(post.publishedAt, now, maxAgeDays);
 }
 
 export function readSeenUpdateId(): string | null {
@@ -109,6 +120,16 @@ export function getLatestUpdate(
     });
   }
   return cachedUpdatePromise;
+}
+
+/** The automatic check. Unlike the footer button, it never loads posts that cannot be announced. */
+export async function findUnseenUpdate(
+  repo: Pick<PaimonRepository, 'listNews' | 'getNews'> = repository,
+): Promise<NewsDetails | null> {
+  const post = await findLatestUpdate(repo, undefined, items => pickAutoCandidates(items, readSeenUpdateId()));
+  // Every newer post was checked, so the footer button can reuse the answer.
+  if (post) cachedUpdatePromise = Promise.resolve(post);
+  return post;
 }
 
 export function resetLatestUpdateCache(): void {

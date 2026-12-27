@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NewsDetails, NewsItem } from '../../data/types';
 import {
   findLatestUpdate,
+  findUnseenUpdate,
   getLatestUpdate,
   isUpdateTag,
   markUpdateSeen,
@@ -119,6 +120,40 @@ describe('findLatestUpdate', () => {
     expect(first?.id).toBe('1');
     expect(second?.id).toBe('1');
     expect(listNews).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('findUnseenUpdate', () => {
+  const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+  const tagged = () => vi.fn(async (id: string) => makeDetails(id, day(1), id === 'update' ? ['обновление'] : ['новость']));
+
+  it('loads no post details when every community post is older than 14 days', async () => {
+    const listNews = vi.fn(async () => [makeItem('old', day(20)), makeItem('update', day(30))]);
+    const getNews = tagged();
+
+    await expect(findUnseenUpdate({ listNews, getNews })).resolves.toBeNull();
+    expect(getNews).not.toHaveBeenCalled();
+    // The footer button still opens an old update.
+    await expect(getLatestUpdate({ listNews, getNews })).resolves.toMatchObject({ id: 'update' });
+  });
+
+  it('stops at the update already seen and only checks newer posts', async () => {
+    vi.stubGlobal('localStorage', { getItem: () => 'update', setItem: () => {} });
+    const listNews = vi.fn(async () => [makeItem('new', day(1)), makeItem('update', day(2)), makeItem('older', day(3))]);
+    const getNews = tagged();
+
+    await expect(findUnseenUpdate({ listNews, getNews })).resolves.toBeNull();
+    expect(getNews.mock.calls.map(([id]) => id)).toEqual(['new']);
+  });
+
+  it('returns a fresh update and hands it to the footer button without new requests', async () => {
+    const listNews = vi.fn(async () => [makeItem('new', day(1)), makeItem('update', day(2))]);
+    const getNews = tagged();
+
+    await expect(findUnseenUpdate({ listNews, getNews })).resolves.toMatchObject({ id: 'update' });
+    await expect(getLatestUpdate({ listNews, getNews })).resolves.toMatchObject({ id: 'update' });
+    expect(listNews).toHaveBeenCalledTimes(1);
+    expect(getNews).toHaveBeenCalledTimes(2);
   });
 });
 
