@@ -63,8 +63,12 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Если Chromium не установлен, в Git Bash на Windows можно использовать установленный Chrome:
-`PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`. Job `Browser E2E` в `deploy-staff.yml` запускает
+Команды выше работают на macOS, Linux и Windows. Вместо тестового Chromium можно взять установленный
+Chrome: `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e` (в Windows — из Git Bash). Полный набор запускает
+`python3`, в Windows — `python`; другой интерпретатор, например из виртуального окружения, задаётся
+через `E2E_PYTHON`. Проверка скрипта публикации: `bash deploy/publish.test.sh`.
+
+Job `Browser E2E` в `deploy-staff.yml` запускает
 полный набор в Chromium, включая сценарии с реальным тестовым бэкендом и проверки публичного интерфейса,
 выбирает одноимённую backend-ветку или `master` и сохраняет traces/screenshots при ошибке.
 

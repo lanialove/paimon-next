@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { BACKEND_DIR, BACKEND_URL, NEXT_URL, POSTGRES_DSN, STAFF_URL } from './e2e/config';
+import { BACKEND_DIR, BACKEND_URL, NEXT_URL, POSTGRES_DSN, PYTHON, STAFF_URL } from './e2e/config';
 
 export default defineConfig({
   testDir: './e2e',
@@ -21,7 +21,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "python -c \"import tests.postgres_support; import uvicorn; from web.app import create_app; uvicorn.run(create_app(), host='127.0.0.1', port=8010, log_level='warning')\"",
+      command: `"${PYTHON}" -c "import tests.postgres_support; import uvicorn; from web.app import create_app; uvicorn.run(create_app(), host='127.0.0.1', port=8010, log_level='warning')"`,
       cwd: BACKEND_DIR,
       url: `${BACKEND_URL}/api/staff/auth/session`,
       env: { TEST_POSTGRES_DSN: POSTGRES_DSN, PYTHONIOENCODING: 'utf-8' },
