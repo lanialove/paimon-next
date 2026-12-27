@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { AnimatePresence } from 'motion/react';
 import type { NewsDetails } from '../../data/types';
 import {
+  findUnseenUpdate,
   getLatestUpdate,
   markUpdateSeen,
   readSeenUpdateId,
@@ -81,7 +82,7 @@ export function UpdatePopoverHost({ searchOpen, openSignal }: UpdatePopoverHostP
     const startLookup = () => {
       cancelIdle = scheduleIdle(() => {
         if (!active) return;
-        getLatestUpdate()
+        findUnseenUpdate()
           .then(post => {
             if (!active || !post) return;
             if (isOnArticleRoute(pathnameRef.current, post.id)) {

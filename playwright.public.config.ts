@@ -5,7 +5,6 @@ import { NEXT_URL } from './e2e/config';
 export default defineConfig({
   testDir: './e2e',
   testMatch: '**/public.spec.ts',
-  workers: 3,
   use: { baseURL: NEXT_URL, reducedMotion: 'reduce', screenshot: 'only-on-failure' },
   projects: (['chromium', 'firefox', 'webkit'] as const).flatMap(browserName =>
     [1440, 390].map(width => ({

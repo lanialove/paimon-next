@@ -6,15 +6,18 @@ import '@fontsource-variable/outfit';
 import '@fontsource/playfair-display/400.css';
 import '@fontsource/playfair-display/400-italic.css';
 import './styles.css';
+import { preloadStartRoute } from './app/startRoute';
 
-// Start the home chunk alongside the shell only when entering through "/".
-if (import.meta.env.MODE !== 'staff' && window.location.pathname === '/') {
-  void import('./pages/HomePage').catch(() => undefined);
+function startPublicApp() {
+  // The shell goes first, so its stylesheet stays ahead of the page's one, as during navigation.
+  const shell = import('./app/App');
+  preloadStartRoute(window.location.pathname, window.location.search);
+  return lazy(() => shell.then(module => ({ default: module.App })));
 }
 
 const RootApp = import.meta.env.MODE === 'staff'
   ? lazy(() => import('./staff/StaffApp').then(module => ({ default: module.StaffApp })))
-  : lazy(() => import('./app/App').then(module => ({ default: module.App })));
+  : startPublicApp();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode><BrowserRouter><Suspense fallback={null}><RootApp /></Suspense></BrowserRouter></React.StrictMode>,

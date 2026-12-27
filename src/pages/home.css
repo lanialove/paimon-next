@@ -12,6 +12,10 @@
   height: 100%;
   object-fit: cover;
 }
+/* Same condition as HERO_PORTRAIT: the crop keeps every pixel where the wide frame had it. */
+@media (max-aspect-ratio: 4/5) {
+  .hero-art { width: max(100%, 80dvh); translate: -50% 0; transform-origin: 50% 50%; }
+}
 .hero-comet {
   position: absolute;
   width: clamp(3.75rem, 8.5vw, 8.5rem);

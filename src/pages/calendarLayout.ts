@@ -88,8 +88,9 @@ export function normalizeCalendarType(value: string | null): CalendarKind | '' {
   return calendarKinds.find(kind => kind === value) ?? '';
 }
 
-export function collectCalendarGames(events: CalendarEvent[]): string[] {
-  const present = new Set(events.flatMap(event => event.game ? [event.game] : []));
+/** `expected` keeps a place for games whose schedule is still loading. */
+export function collectCalendarGames(events: CalendarEvent[], expected: readonly string[] = []): string[] {
+  const present = new Set([...expected, ...events.flatMap(event => event.game ? [event.game] : [])]);
   const known = gameOrder.filter(game => present.has(game));
   const rest = [...present].filter(game => !gameOrder.includes(game)).sort((a, b) => a.localeCompare(b, 'ru'));
   return [...known, ...rest];

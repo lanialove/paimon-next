@@ -396,7 +396,7 @@ test('search finds lore titles before text, navigates with arrows and focuses th
   const calls = await mockApi(page);
   await page.goto('/');
   await expect(page.locator('#hello')).toBeAttached();
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('ControlOrMeta+k');
   const field = page.getByRole('searchbox', { name: 'Поиск по сайту' });
   await field.fill('звездный');
   await page.locator('.search-filters button').filter({ hasText: 'Лор' }).click();
@@ -419,7 +419,7 @@ test('lore outages leave other results available and retry uses cached search', 
   const calls = await mockApi(page, failures);
   await page.goto('/');
   await expect(page.locator('#hello')).toBeAttached();
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('ControlOrMeta+k');
   await page.getByRole('searchbox', { name: 'Поиск по сайту' }).fill('экспресс');
   await expect(page.getByRole('link', { name: 'Новость из поиска' })).toBeVisible();
   await expect(page.locator('.search-status button')).toBeVisible();
@@ -433,7 +433,7 @@ test('offline search keeps local links and offers a single retry and a working c
   await mockApi(page, ['/lore', '/search']);
   await page.goto('/');
   await expect(page.locator('#hello')).toBeAttached();
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('ControlOrMeta+k');
   const field = page.getByRole('searchbox', { name: 'Поиск по сайту' });
   await field.fill('новости');
   await expect(page.locator('.search-status')).toContainText('по материалам и лору');
@@ -482,7 +482,7 @@ test('keyboard search opens a migrated route from home and reuses the query', as
   await expect(page.locator('#hello')).toBeAttached();
   const field = page.getByRole('searchbox', { name: 'Поиск по сайту' });
   for (const action of ['Escape', 'Enter']) {
-    await page.keyboard.press('Control+k');
+    await page.keyboard.press('ControlOrMeta+k');
     await expect(field).toBeFocused();
     await field.fill('новости');
     await expect(page.locator('.results-pane a[href="/news"]')).toBeVisible();
@@ -506,6 +506,31 @@ test('game switch reuses fresh schedules despite a failed third feed', async ({ 
     await expect(page.locator('.calendar-version')).toBeVisible();
   }
   expect(calls.filter(path => path.startsWith('/calendar/versions/'))).toEqual(['/calendar/versions/ys', '/calendar/versions/sr']);
+});
+
+test('calendar shows the game on screen while other schedules are still loading', async ({ page }) => {
+  await mockApi(page);
+  const now = Math.floor(Date.now() / 1000);
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/v1/calendar/feeds/*', async route => {
+    const game = route.request().url().split('/').pop();
+    if (game === 'starrail') await held;
+    await route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: { banners: [], challenges: [], events: [{ id: 1, name: `Ивент ${game}`, start_time: now - 86400, end_time: now + 9 * 86400 }] },
+    });
+  });
+  await page.goto('/calendar?view=list');
+  const cards = page.locator('.calendar-card-copy');
+  await expect(cards.filter({ hasText: 'Ивент genshin' })).toBeVisible();
+
+  await page.locator('.calendar-game-choice').filter({ hasText: 'Honkai: Star Rail' }).click();
+  await expect(page.locator('.calendar-list .calendar-wish-hero').first()).toBeAttached();
+  await expect(page.locator('.calendar-empty')).toHaveCount(0);
+
+  release();
+  await expect(cards.filter({ hasText: 'Ивент starrail' })).toBeVisible();
 });
 
 async function mockFreshUpdate(page: Page, publishedAt: string) {
@@ -603,7 +628,7 @@ test('update popover defers while search is open, skips its own article, and ope
   await page.evaluate(() => localStorage.removeItem('paimon-update-seen'));
   await page.goto('/');
   await expect(page.locator('#hello')).toBeAttached();
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('ControlOrMeta+k');
   await expect(page.getByRole('searchbox', { name: 'Поиск по сайту' })).toBeFocused();
   await page.waitForTimeout(2200);
   const dialog = page.getByRole('dialog', { name: 'Большое обновление сайта' });
@@ -644,7 +669,7 @@ test('search ArrowDown focuses the first recent query chip instead of clear hist
   await page.goto('/');
   await expect(page.locator('#hello')).toBeAttached();
   await page.evaluate(() => localStorage.setItem('paimon-search-history', JSON.stringify(['паймон'])));
-  await page.keyboard.press('Control+k');
+  await page.keyboard.press('ControlOrMeta+k');
   const field = page.getByRole('searchbox', { name: 'Поиск по сайту' });
   await expect(field).toBeFocused();
   await field.press('ArrowDown');

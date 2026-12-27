@@ -32,6 +32,7 @@ import { CalendarBannerImage } from './CalendarBannerImage';
 import { CalendarDetailDialog } from './CalendarDetailDialog';
 import { measureCard } from '../components/measureCard';
 import { PublicAvatar } from '../components/PublicAvatar';
+import { Skeleton } from '../components/Skeleton';
 import { SmoothImage } from '../components/SmoothImage';
 import { formatCalendarDate, formatCalendarRange } from './calendarLayout';
 import { bannerGroupName, calendarBannerTitle, calendarListSections, calendarTiming, calendarVersionProgress, groupCalendarBanners, calendarActivityGroup, type CalendarSection } from './calendarListLayout';
@@ -68,7 +69,9 @@ export function CalendarVersionTile({ game, date, bannerVersion, events, onShowB
     const refresh = () => {
       repository.getCalendarVersion(game, date, bannerVersion).then(data => {
         if (active) setState(current => data || current?.key !== key ? { key, data } : current);
-      }).catch(() => undefined);
+      }).catch(() => {
+        if (active) setState(current => current?.key !== key ? { key, data: null } : current);
+      });
     };
     const stop = scheduleCalendarRefresh(refresh);
     return () => { active = false; stop(); };
@@ -76,21 +79,24 @@ export function CalendarVersionTile({ game, date, bannerVersion, events, onShowB
 
   const version = state?.key === key && state.data ? state.data : bannerVersion ? { version: bannerVersion } : null;
   if (!version) return null;
+  // Until the answer arrives the tile already takes the room its cover will need.
+  const loading = state?.key !== key;
   const cover = [version.image, version.imageFallback].find((src): src is string => !!src && !brokenCovers.includes(src));
   const remaining = calendarVersionProgress(version, date);
   const percent = remaining === undefined ? undefined : Math.ceil(remaining * 100);
   const banners = events.filter(event => event.game === game && event.kind === 'banner' && event.end >= date && (!event.banner?.version || event.banner.version === version.version));
   const hasOverview = !!version.summary || !!version.sourceUrl || banners.length > 0 || (!!version.start && !!version.end);
   return <motion.section className="calendar-versions" aria-label="Текущая версия" {...detailPortraitReveal(reduced)}>
-    <div ref={measureCard} className="calendar-version card-surface" data-has-art={!!cover || undefined}>
+    <div ref={measureCard} className="calendar-version card-surface" data-has-art={!!cover || loading || undefined}>
       {cover ? <span className="calendar-version-art" aria-hidden="true">
         <SmoothImage key={cover} src={cover} alt="" priority referrerPolicy="no-referrer" skeletonShape="inherit"
           onError={() => setBrokenCovers(previous => [...previous, cover])} />
-      </span> : null}
+      </span> : loading ? <span className="calendar-version-art" aria-hidden="true"><Skeleton fill shape="inherit" /></span> : null}
       <span className="calendar-version-content">
         <span className="calendar-version-header">
           <span className="calendar-version-main">
-            {version.title ? <span className="calendar-version-number"><span className="sr-only">Версия </span>{version.version}</span> : null}
+            {version.title ? <span className="calendar-version-number"><span className="sr-only">Версия </span>{version.version}</span>
+              : loading ? <span className="calendar-version-number calendar-version-hold" aria-hidden="true">{version.version}</span> : null}
             <strong className="calendar-version-title">{version.title ?? `Версия ${version.version}`}</strong>
           </span>
           {hasOverview ? <motion.button type="button" className="button button-light calendar-version-more" aria-haspopup="dialog" data-motion-control="" onClick={() => setOpenVersion(version.version)} {...hoverProps} {...tapMotion(reduced)}><span>Подробнее</span><motion.span style={{ display: 'inline-flex' }} animate={nudgeAnimate} transition={CONTROL_SPRING} aria-hidden="true"><HugeiconsIcon icon={ArrowRight01Icon} size={17} aria-hidden="true" /></motion.span></motion.button> : null}
@@ -101,7 +107,7 @@ export function CalendarVersionTile({ game, date, bannerVersion, events, onShowB
             aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
             aria-valuetext={`До ${formatCalendarDate(version.end, true)}, осталось ${percent}%`}
             style={{ '--remaining': `${remaining * 100}%` } as CSSProperties} />
-        </span> : null}
+        </span> : loading ? <span className="calendar-version-progress calendar-version-hold" aria-hidden="true"><span className="calendar-version-track" /></span> : null}
       </span>
     </div>
     <AnimatePresence>
@@ -257,7 +263,9 @@ function CharacterBanner({ event, hero, single, singleHero, weapon, index = 0, o
   const splash = [hero?.illustration, hero?.illustrationFallback];
   const genshin = event.game === 'Genshin Impact';
   const sources = genshin ? [official, ...splash] : [...splash, official];
-  const art = sources.find((value): value is string => !!value && !failed.includes(value));
+  // Only Genshin starts from the official picture; the others wait for their splash instead of swapping.
+  const waiting = !!event.artPending && !genshin && !hero?.illustration;
+  const art = waiting ? undefined : sources.find((value): value is string => !!value && !failed.includes(value));
   const backdrop = singleHero && art && art !== official ? { '--calendar-wish-backdrop': `url(${JSON.stringify(art)})` } as CSSProperties : undefined;
   const weaponLabel = weapon?.item.kind === 'light_cone' ? 'открыть прыжок световых конусов'
     : weapon?.item.kind === 'w_engine' ? 'открыть поиск амплификаторов' : 'открыть молитву оружия';
@@ -271,6 +279,7 @@ function CharacterBanner({ event, hero, single, singleHero, weapon, index = 0, o
         <SmoothImage key={art} src={art} alt="" className={art === official ? 'calendar-wish-official' : 'calendar-wish-render'}
           loading="eager" priority={genshin} referrerPolicy="no-referrer" onError={() => setFailed(previous => [...previous, art])} />
       </motion.span>}
+      {!art && event.artPending && <span className="calendar-wish-art-wrap" aria-hidden="true"><Skeleton fill shape="inherit" /></span>}
       <span className="calendar-wish-character-name">{hero?.name ?? calendarBannerTitle(event)}</span>
     </motion.button>
     {weapon && <motion.button type="button" className="calendar-wish-weapon" aria-label={`${weapon.item.name}, ${weaponLabel}`}
@@ -311,12 +320,15 @@ function CalendarCard({ event, section, timing, open, onOpen, preview, hideTimin
   }
   const cover = event.image;
   const showCover = !!cover && cover !== brokenCover;
-  return <motion.div ref={measureCard} className="calendar-card card-surface" data-section={section} data-layout={showCover ? 'showcase' : 'compact'}
+  // Keeps the tall layout while a picture may still arrive, so the list does not jump.
+  const waiting = !cover && !!event.artPending;
+  return <motion.div ref={measureCard} className="calendar-card card-surface" data-section={section} data-layout={showCover || waiting ? 'showcase' : 'compact'}
     initial="rest" whileHover={reduced ? undefined : 'hover'} whileTap={reduced ? undefined : 'tap'}
     variants={calendarCardVariants} transition={CARD_SPRING}>
     <button className="calendar-card-main" type="button" aria-haspopup="dialog" aria-expanded={open} onClick={e => onOpen(event, e.currentTarget)}>
       <motion.span className="calendar-card-art" aria-hidden="true" variants={showCover ? coverZoomVariants : undefined} transition={MEDIA_SPRING}>
         {showCover ? <SmoothImage className="calendar-card-cover" src={cover} alt="" loading="lazy" referrerPolicy="no-referrer" skeletonShape="inherit" onError={() => setBrokenCover(cover)} />
+          : waiting ? <Skeleton fill shape="inherit" />
           : <HugeiconsIcon className="calendar-card-placeholder" icon={sectionIcons[section]} size={24} />}
       </motion.span>
       <span className="calendar-card-copy"><span className="calendar-card-bottom"><strong>{title}</strong>

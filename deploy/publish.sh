@@ -11,12 +11,34 @@ validate_release_id() {
     }
 }
 
+# The server runs GNU tools, while the test of this script also runs on macOS
+# (bash 3.2 and BSD tools), so only features common to both are used here.
+hashed_asset='^[^/]+-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$'
+
 list_build_assets() {
     local asset_dir=$1
     shift
     [[ -d $asset_dir ]] || return 0
-    find "$asset_dir" -maxdepth 1 -regextype posix-extended -type f \
-        -regex '.*/[^/]+-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+' "$@" -printf '%f\0'
+    local path
+    find "$asset_dir" -maxdepth 1 -type f "$@" -print0 | while IFS= read -r -d '' path; do
+        if [[ ${path##*/} =~ $hashed_asset ]]; then printf '%s\0' "${path##*/}"; fi
+    done
+}
+
+link_assets() {
+    local source_dir=$1 asset_dir=$2 name
+    while IFS= read -r -d '' name; do
+        [[ -e $asset_dir/$name ]] || ln -- "$source_dir/$name" "$asset_dir/$name"
+    done
+}
+
+# Replaces the "current" link itself; a plain mv would move the new link into its target.
+replace_link() {
+    if mv --version > /dev/null 2>&1; then
+        mv -Tf "$1" "$2"
+    else
+        mv -fh "$1" "$2"
+    fi
 }
 
 remember_build() {
@@ -25,7 +47,7 @@ remember_build() {
     mkdir -p "$root/build-assets"
     if [[ ! -f $inventory ]]; then
         list_build_assets "$release_dir/assets" > "$inventory.tmp.$$"
-        mv -Tf "$inventory.tmp.$$" "$inventory"
+        mv -f "$inventory.tmp.$$" "$inventory"
     fi
     touch -- "$inventory"
 }
@@ -33,8 +55,7 @@ remember_build() {
 retain_recent_assets() {
     local release_dir=$1
     local asset_dir="$release_dir/assets"
-    local source inventory name
-    local names=()
+    local source inventory
     mkdir -p "$asset_dir"
 
     for source in "$root"/releases/*; do
@@ -43,14 +64,11 @@ retain_recent_assets() {
         if [[ -f $inventory ]]; then
             # Inventories contain only the original build, dated when it was last served.
             [[ -n $(find "$inventory" -mtime -7 -print) ]] || continue
-            mapfile -d '' -t names < "$inventory"
+            link_assets "$source/assets" "$asset_dir" < "$inventory"
         else
             # Builds published before inventories existed still have their original files.
-            mapfile -d '' -t names < <(list_build_assets "$source/assets" -mtime -7)
+            link_assets "$source/assets" "$asset_dir" < <(list_build_assets "$source/assets" -mtime -7)
         fi
-        for name in "${names[@]}"; do
-            [[ -e $asset_dir/$name ]] || ln -- "$source/assets/$name" "$asset_dir/$name"
-        done
     done
 }
 
@@ -68,7 +86,7 @@ switch_release() {
     fi
     retain_recent_assets "$release_dir"
     ln -s "$release_dir" "$next_link"
-    mv -Tf "$next_link" "$root/current"
+    replace_link "$next_link" "$root/current"
 }
 
 case "$command" in

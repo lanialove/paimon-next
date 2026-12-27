@@ -3,6 +3,7 @@ import type {
   CalendarBannerItem,
   CalendarBannerItemKind,
   CalendarEvent,
+  CalendarLoadOptions,
   CalendarVersion,
 } from './types';
 import { loadZenlessBannerAssets, starRailBannerAssets } from './calendarBannerAssets';
@@ -15,6 +16,8 @@ const sources = [
   ['petitplanet', 'Petit Planet', ''],
 ] as const;
 export const liveCalendarGames = sources.map(([, game]) => game);
+export const calendarStartGame = (requested: string | null): string =>
+  liveCalendarGames.find(game => game === requested) ?? liveCalendarGames[0];
 export const CALENDAR_REFRESH_MS = 15 * 60 * 1000;
 const STALE_LIMIT = 48 * 60 * 60 * 1000;
 const ART_RETRY_MS = 30 * 1000;
@@ -340,10 +343,23 @@ function matchAnnouncementBanner(event: CalendarEvent, posts: NewsPost[]): strin
   }
 }
 
+const needsArt = (event: CalendarEvent) => !event.cycle && (
+  event.banner ? !event.banner.artwork && event.banner.category === 'character'
+    : !event.image || event.image.startsWith('/assets/calendar/event-'));
+
+/** The schedule as it is shown while the rest of the artwork is still loading. */
+function draftEvents(slug: CalendarSource, events: CalendarEvent[]): CalendarEvent[] {
+  return events.map(event => {
+    if (!needsArt(event) && !event.banner?.featured.some(item => item.kind === 'character')) return event;
+    // Honkai: Star Rail portraits need no request, so they are final from the start.
+    const banner = event.banner && slug === 'starrail'
+      ? { ...event.banner, featured: event.banner.featured.map(starRailBannerAssets), items: event.banner.items.map(starRailBannerAssets) }
+      : event.banner;
+    return { ...event, banner, artPending: true };
+  });
+}
+
 async function enrichArtwork(slug: CalendarSource, events: CalendarEvent[]): Promise<{ events: CalendarEvent[]; retryArtwork: boolean }> {
-  const needsArt = (event: CalendarEvent) => !event.cycle && (
-    event.banner ? !event.banner.artwork && event.banner.category === 'character'
-      : !event.image || event.image.startsWith('/assets/calendar/event-'));
   const needsCharacters = slug === 'genshin' && events.some(event => event.banner?.featured.some(item => item.kind === 'character'));
   const [posts, characters, zenless] = await Promise.all([
     events.some(needsArt)
@@ -410,28 +426,56 @@ function readCache(): Cache {
   try { const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return value && typeof value === 'object' && !Array.isArray(value) ? value as Cache : {}; } catch { return {}; }
 }
 
-const calendarRequests = new Map<string, Promise<CalendarEvent[]>>();
+const calendarRequests = new Map<string, { draft: Promise<CalendarEvent[]>; result: Promise<CalendarEvent[]> }>();
 
-export async function listLiveCalendarEvents(): Promise<CalendarEvent[]> {
-  const entries = await Promise.allSettled(sources.map(([, game]) => listLiveCalendarGameEvents(game)));
+export async function listLiveCalendarEvents({ firstGame, onProgress }: CalendarLoadOptions = {}): Promise<CalendarEvent[]> {
+  const shown = new Map<string, CalendarEvent[]>();
+  const pending = new Set<string>(liveCalendarGames);
+  // A failed game stays pending: only the complete answer can say it has no schedule.
+  const report = (game: string, events: CalendarEvent[]) => {
+    shown.set(game, events);
+    pending.delete(game);
+    onProgress?.({ events: liveCalendarGames.flatMap(name => shown.get(name) ?? []), pendingGames: [...pending] });
+  };
+  const load = (game: string, arrived?: () => void) => listLiveCalendarGameEvents(game, draft => {
+    report(game, draft);
+    arrived?.();
+  }).then(
+    events => { report(game, events); arrived?.(); return events; },
+    error => { arrived?.(); throw error; },
+  );
+
+  // The other games wait until the one on screen has something to show.
+  const lead = liveCalendarGames.find(game => game === firstGame);
+  let release = () => {};
+  const turn = new Promise<void>(resolve => { release = resolve; });
+  const leading = lead ? load(lead, release) : undefined;
+  if (!leading) release();
+  const entries = await Promise.allSettled(liveCalendarGames.map(game =>
+    leading && game === lead ? leading : turn.then(() => load(game))));
   const available = entries.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
   if (!available.length) throw new Error('All calendar feeds unavailable');
   return available.flat();
 }
 
-export function listLiveCalendarGameEvents(game: string): Promise<CalendarEvent[]> {
+export function listLiveCalendarGameEvents(game: string, onDraft?: (events: CalendarEvent[]) => void): Promise<CalendarEvent[]> {
   const source = sources.find(([, name]) => name === game);
   if (!source) return Promise.reject(new Error('Unknown calendar game'));
   const [slug] = source;
   let request = calendarRequests.get(slug);
   if (!request) {
-    request = fetchCalendar(slug, game).finally(() => { calendarRequests.delete(slug); });
+    let publish: (events: CalendarEvent[]) => void = () => {};
+    const draft = new Promise<CalendarEvent[]>(resolve => { publish = resolve; });
+    const result = fetchCalendar(slug, game, publish).finally(() => { calendarRequests.delete(slug); });
+    request = { draft, result };
     calendarRequests.set(slug, request);
   }
-  return request;
+  // Stays silent when the answer is complete at once, for example from a fresh cache.
+  if (onDraft) void request.draft.then(onDraft);
+  return request.result;
 }
 
-async function fetchCalendar(slug: CalendarSource, game: string): Promise<CalendarEvent[]> {
+async function fetchCalendar(slug: CalendarSource, game: string, publish: (events: CalendarEvent[]) => void): Promise<CalendarEvent[]> {
   const cache = readCache();
   const now = Date.now();
   const old = cache[slug];
@@ -440,19 +484,23 @@ async function fetchCalendar(slug: CalendarSource, game: string): Promise<Calend
   const retryArtwork = usable && (old.retryArtwork ?? (slug === 'genshin' && old.events.some(event =>
     event.banner?.category === 'character' && event.banner.featured.some(item => item.kind === 'character' && !item.illustration))));
   if (usable && age < (retryArtwork ? ART_RETRY_MS : CALENDAR_REFRESH_MS)) return old.events;
+  // A recent earlier schedule is worth showing while the new one loads.
+  const previous = usable && age < STALE_LIMIT ? old.events : undefined;
+  if (previous) publish(previous);
   try {
     const response = await fetch(`${API}/feeds/${slug}`, { signal: AbortSignal.timeout(25000) });
     if (!response.ok) throw new Error(`Calendar HTTP ${response.status}`);
     const converted = convertFeed(await response.json(), slug, game);
+    if (!previous) publish(draftEvents(slug, converted));
     const enriched = await enrichArtwork(slug, converted);
-    const events = usable && age < STALE_LIMIT ? preserveArtwork(enriched.events, old.events) : enriched.events;
+    const events = previous ? preserveArtwork(enriched.events, previous) : enriched.events;
     // Merge against the latest cache so parallel feeds cannot overwrite one another.
     const latest = readCache();
     latest[slug] = { fetchedAt: now, schema: CACHE_SCHEMA, events, retryArtwork: enriched.retryArtwork };
     try { localStorage.setItem(KEY, JSON.stringify(latest)); } catch { /* storage is optional */ }
     return events;
   } catch (error) {
-    if (usable && age < STALE_LIMIT) return old.events;
+    if (previous) return previous;
     throw error;
   }
 }
