@@ -36,8 +36,7 @@ function revealOnScroll(reduced: boolean | null, delay = 0, blur = false) {
 
 function ShootingStar({ side, delay }: { side: 'left' | 'right'; delay: number }) {
   return <div className={`hero-comet hero-comet--${side}`} aria-hidden="true">
-    <motion.span initial={{ x: '-55%', opacity: 0 }} animate={{ x: '135%', opacity: [0, 1, .9, 0] }}
-      transition={{ type: 'tween', duration: 1, delay, repeat: Infinity, repeatDelay: 11, ease: 'linear' }} />
+    <span style={{ animationDelay: `${delay}s` }} />
   </div>;
 }
 
@@ -99,11 +98,9 @@ function HomeHero({ openSearch }: { openSearch: () => void }) {
     </div>
     <a className="hero-scroll" href="#hello">
       <span>Внизу ещё есть</span>
-      <motion.span className="hero-scroll-glyph" aria-hidden="true"
-        animate={visible && !reduced ? { y: [0, 7, 0, 4, 0], opacity: [.7, 1, .7, 1, .7] } : { y: 0, opacity: 1 }}
-        transition={visible && !reduced ? { type: 'tween', duration: .9, delay: 2.1, repeat: Infinity, repeatDelay: 3.8, ease: 'easeInOut' } : { duration: 0 }}>
+      <span className="hero-scroll-glyph" data-animated={visible && !reduced} aria-hidden="true">
         <HugeiconsIcon icon={ArrowDownDoubleIcon} size={24} />
-      </motion.span>
+      </span>
     </a>
   </section>;
 }

@@ -274,6 +274,8 @@ main[tabindex='-1']:focus {
 .text-link:is(:hover, :active) { border-bottom-color: var(--accent-hover); }
 
 .inner-page { width:calc(100% - 2 * var(--gutter)); margin:auto; padding-block:calc(var(--nav-height) + 3rem) 4rem; min-height:65dvh; }
+/* The footer appears once the page has its final height, so it does not jump during loading. */
+main[aria-busy='true'] ~ .site-footer { visibility:hidden; }
 .inner-page h1 { font:400 var(--text-3xl)/var(--leading-tight) var(--display); letter-spacing: var(--tracking-display); color: var(--heading); text-wrap: balance; }
 .inner-page dl > div { padding-block:1rem; border-bottom:1px solid var(--line); }
 .inner-page dt { font-weight:var(--weight-heading); color: var(--heading); }
