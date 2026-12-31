@@ -24,6 +24,14 @@
   position: relative;
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--accent));
+  animation: hero-comet 12s linear infinite backwards;
+}
+/* The hero loops run on the compositor. Each cycle is a short move and a long pause. */
+@keyframes hero-comet {
+  0% { transform: translateX(-55%); opacity: 0; }
+  2.778% { opacity: 1; }
+  5.556% { opacity: .9; }
+  8.333%, 100% { transform: translateX(135%); opacity: 0; }
 }
 .hero-comet span::after {
   content: '';
@@ -46,6 +54,13 @@
 }
 .hero-scroll { padding-inline: .65rem; text-shadow: 0 1px 6px rgb(0 0 0 / .8); }
 .hero-scroll-glyph { display: grid; }
+.hero-scroll-glyph[data-animated="true"] { animation: hero-scroll-glyph 4.7s ease-in-out 2.1s infinite; }
+@keyframes hero-scroll-glyph {
+  0%, 9.574% { transform: none; opacity: .7; }
+  4.787% { transform: translateY(7px); opacity: 1; }
+  14.362% { transform: translateY(4px); opacity: 1; }
+  19.149%, 100% { transform: none; opacity: .7; }
+}
 .hero-scroll:focus-visible { outline: none; box-shadow: none; text-decoration: underline; text-underline-offset: .25em; }
 .intro .sparkles { display: flex; justify-content: center; gap: .7rem; }
 @media (hover: hover) {
